@@ -4,6 +4,8 @@ extends Node3D
 ## boss. Four iron lamp-posts that light it and that its magnet slams onto, the mine's iron on the walls, the roof, and the
 ## great lamps that roll free of its back.
 ##   A post is LIT, then DARK after one slam (it still stands, and still catches), then FELLED by the second.
+## Step 667: its own hazards are the LodeRoom's (`room`: ore carts, dragged iron, the roof), and small lights lie about in it: what crawls in with a
+## lamp on its back drops it where it dies (`carry`, `drops`). They burn down; the Warden drives both clocks (`burn`, `room.run`).
 ## With a DeepLight (the Deep) every lamp is a safe circle in the Hush; without one (a test, another mode) it is only a lamp.
 
 enum Post { LIT, DARK, FELLED }
@@ -31,6 +33,10 @@ var irons: Array[Dictionary] = []        # {at (the floor below it, in the hall'
 var iron_home := true                    # on the walls (false: the Warden wears it)
 var free_lamps: Array[Dictionary] = []   # {node, omni, circle, to}
 var falls: Array[DeepFall] = []
+var room: LodeRoom
+var drops: Array[Dictionary] = []        # {node, omni, circle, left, seen (a Rush has gone for it)}
+var carried: Array[Dictionary] = []      # {who, node, circle}
+var drops_made := 0
 var drunk := false
 var _rng := Sim.dice()
 var _all := {}                           # the circle that lights the whole hall once it is won
@@ -47,6 +53,9 @@ func _ready() -> void:
 		irons.append({"at": Vector3(w[0].x * half.x, 0, w[0].z * half.y), "yaw": deg_to_rad(w[1]), "node": n})
 		add_child(n)
 		_hang(irons.back())
+	room = LodeRoom.new()
+	room.hall = self
+	add_child(room)
 	_all = _circle(null, maxf(half.x, half.y) * 1.5, 0.0, Vector3.ZERO)
 
 
@@ -54,7 +63,7 @@ func _exit_tree() -> void:
 	if light == null or not is_instance_valid(light):
 		return
 	light.remove_lamp(_all)
-	for l in posts + free_lamps:
+	for l in posts + free_lamps + drops + carried:
 		light.remove_lamp(l.circle)
 
 
@@ -165,6 +174,8 @@ func restore() -> void:
 	drunk = false
 	asleep = false
 	clear_falls()
+	clear_lights()
+	room.clear()
 	for i in posts.size():
 		_after(0.5 + 0.35 * i, _light_post.bind(i))
 	if is_inside_tree():
@@ -177,6 +188,8 @@ func restore() -> void:
 ## As it was before the fight (you fell, and will try again).
 func reset() -> void:
 	clear_falls()
+	clear_lights()
+	room.clear()
 	drunk = false
 	for f in free_lamps:
 		if light != null:
@@ -377,17 +390,158 @@ func clear_falls() -> void:
 func drink(mouth: Node3D) -> void:
 	drunk = true
 	for i in posts.size():
-		var p := posts[i]
-		if p.state != Post.LIT:
-			continue
-		p.state = Post.DARK
-		(p.node as MeshInstance3D).mesh = DeepKit.mesh(&"gate_post")
-		_fade(p, 0.0, 0.0, 0.9 + 0.2 * i)
-		if is_inside_tree():
-			RewardFx.motes_to(self, world(p.at + Vector3(0, POST_LAMP, 0)), mouth, FLAME, 12)
+		put_out(i, mouth, 0.9 + 0.2 * i)
 	if is_inside_tree() and is_instance_valid(beetle):
 		RewardFx.motes_to(self, beetle.global_position + Vector3(0, 1.8, 0), mouth, FLAME, 14)
 	_beetle_light(0.0, 1.4)
+
+
+## Post `i` burns no more, its light gone into `mouth`; it still stands.
+func put_out(i: int, mouth: Node3D, seconds := 0.35) -> bool:
+	var p := posts[i]
+	if p.state != Post.LIT:
+		return false
+	p.state = Post.DARK
+	(p.node as MeshInstance3D).mesh = DeepKit.mesh(&"gate_post")
+	_fade(p, 0.0, 0.0, seconds)
+	if is_inside_tree():
+		RewardFx.motes_to(self, world(p.at + Vector3(0, POST_LAMP, 0)), mouth, FLAME, 12)
+	return true
+
+
+## Post `i`'s lamp gutters for `seconds`: it is what the Warden is after.
+func gutter(i: int, seconds: float) -> void:
+	if not is_inside_tree():
+		return
+	var p := posts[i]
+	var o := p.omni as OmniLight3D
+	Sfx.play("flame_gutter", world(p.at + Vector3(0, POST_LAMP, 0)), 3.0)
+	create_tween().tween_method(func(k: float) -> void:
+		if p.state == Post.LIT:
+			o.light_energy = POST_ENERGY * (0.65 + 0.45 * sin(k * 34.0) * sin(k * 21.0)), 0.0, seconds, seconds)
+	var ring := GroundFx.decal(GroundFx.Shape.CIRCLE, GroundFx.Mode.CLOSING, Vector2.ONE * 2.4, FLAME, Color(FLAME, 0.1), 0.1, 0.04)
+	ring.position = p.at + Vector3(0, 0.04, 0)
+	add_child(ring)
+	var t := create_tween()
+	t.tween_method(func(k: float) -> void: GroundFx.set_param(ring, &"progress", k), 0.0, 1.0, seconds)
+	t.tween_callback(ring.queue_free)
+
+
+# --- Small lights ------------------------------------------------------------------------------------------
+
+## `e` comes in with a lamp on its back: a small circle that goes where it goes. Killed, it drops it.
+func carry(e: Enemy) -> void:
+	var n := piece(&"great_lamp")
+	n.position = Vector3(0, 1.15, 0.15)
+	n.scale = Vector3.ONE * 0.75
+	e.add_child(n)
+	var o := OmniLight3D.new()
+	o.light_color = DeepKit.WICK
+	o.light_energy = 1.6
+	o.omni_range = 4.0
+	o.position = Vector3(0, 1.6, 0)
+	e.add_child(o)
+	var c := {"who": e, "node": n, "circle": _circle(e, Tuning.LW_BEARER_LIGHT, 1.0, here(e.global_position) if e.is_inside_tree() else Vector3.ZERO)}
+	carried.append(c)
+	e.died.connect(func(_w) -> void:
+		n.hide()
+		o.hide())
+	e.died.connect(_dropped.bind(c))
+	e.tree_exiting.connect(_lay_down.bind(c))
+
+
+func _dropped(e: Enemy, c: Dictionary) -> void:
+	if not _lay_down(c).is_empty():
+		drop_light(e.global_position)
+
+
+## Its light no longer counts. Returns it, or {} if it was gone already.
+func _lay_down(c: Dictionary) -> Dictionary:
+	for i in carried.size():
+		if is_same(carried[i], c):
+			carried.remove_at(i)
+			if light != null and is_instance_valid(light):
+				light.remove_lamp(c.circle)
+			return c
+	return {}
+
+
+## A dropped light at `at` (world): it burns LW_DROP_BURN s, and any Hush on you goes while you stand in it.
+func drop_light(at: Vector3) -> Dictionary:
+	var a := here(at)
+	a = Vector3(clampf(a.x, -half.x + 0.6, half.x - 0.6), FREE_R * 0.7, clampf(a.z, -half.y + 0.6, half.y - 0.6))
+	var n := piece(&"great_lamp")
+	n.position = a
+	n.rotation = Vector3(0.5, a.x, 0.3)
+	n.scale = Vector3.ONE * 0.75
+	add_child(n)
+	var d := {"node": n, "omni": _omni(a + Vector3(0, 0.7, 0), FREE_ENERGY, 6.0), "circle": _circle(n, Tuning.LW_DROP_LIGHT, 1.0, a), "left": Tuning.LW_DROP_BURN, "seen": false}
+	drops.append(d)
+	drops_made += 1
+	if is_inside_tree():
+		Sfx.play("lamp_catch", world(a), 0.0, 1.25)
+		RewardFx.burst(self, world(a) + Vector3(0, 0.4, 0), FLAME, 16, 3.5, 0.7)
+	return d
+
+
+## `delta` seconds of burning. The Warden's to call, so they wait when it does.
+func burn(delta: float) -> void:
+	for i in range(drops.size() - 1, -1, -1):
+		var d := drops[i]
+		d.left -= delta
+		var k := clampf(d.left / Tuning.LW_DROP_FADE, 0.0, 1.0)
+		d.circle.power = k
+		(d.omni as OmniLight3D).light_energy = FREE_ENERGY * k
+		if d.left <= 0.0:
+			_douse(i)
+
+
+func _douse(i: int) -> void:
+	var d := drops[i]
+	drops.remove_at(i)
+	if light != null and is_instance_valid(light):
+		light.remove_lamp(d.circle)
+	if is_instance_valid(d.node):
+		(d.node as Node3D).queue_free()
+		(d.omni as Node3D).queue_free()
+
+
+## The nearest dropped light a Rush from `from` has not gone for yet, or {}.
+func bait(from: Vector3) -> Dictionary:
+	var best := {}
+	var near: float = Tuning.LW_BAIT.y
+	for d in drops:
+		var off := world((d.node as Node3D).position) - from
+		off.y = 0.0
+		if not d.seen and d.left > 1.5 and off.length() > Tuning.LW_BAIT.x and off.length() < near:
+			near = off.length()
+			best = d
+	return best
+
+
+## A rush ran from `from` to `to` (world): the dropped lights in its way are out.
+func trample(from: Vector3, to: Vector3, width: float) -> int:
+	var n := 0
+	var way := to - from
+	for i in range(drops.size() - 1, -1, -1):
+		if AttackTelegraph.point_in_line(world((drops[i].node as Node3D).position), from, way.normalized(), way.length() + 1.5, width):
+			_douse(i)
+			n += 1
+	return n
+
+
+## Whether a dropped light still burns for more than `seconds`.
+func light_lies(seconds: float) -> bool:
+	return drops.any(func(d: Dictionary) -> bool: return d.left > seconds)
+
+
+func clear_lights() -> void:
+	for i in range(drops.size() - 1, -1, -1):
+		_douse(i)
+	for c in carried.duplicate():
+		_lay_down(c)
+		if is_instance_valid(c.node):
+			(c.node as Node3D).visible = false
 
 
 func _beetle_light(power: float, seconds: float) -> void:

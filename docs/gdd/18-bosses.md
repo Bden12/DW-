@@ -91,7 +91,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
 | Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
-| Lode Warden | Posts, light, the Hush | No new event | Weak | B4 |
+| Lode Warden | Ore carts and dragged iron from the start, more in phase 2, the roof in phase 3 | Iron through where you stand, and a cart if it hangs across a rail; half pace in a topple | Rebuilt, not played yet | done (667) |
 | Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
 | Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
 | Bellwether | None in phase 1; soured ground | Old patches | Weak | B7 |

@@ -1,7 +1,7 @@
 class_name LodeMoves
 extends RefCounted
 ## The Lode Warden's three moves of its own (step 435, GDD 20), on the boss move kit (BossMove): the Rush its magnet spoils, the
-## Pull, and the Burrow. Its rake, slam and throw are plain PatternMoves (LodeWarden).
+## Pull, and the Burrow; and the Snuff (step 667). Its rake, slam and throw are plain PatternMoves (LodeWarden).
 
 
 ## A red lane from it, through you, to the wall; it runs it. An iron post in the lane stops it dead: `post`, and the long
@@ -10,6 +10,7 @@ class Rush extends LaneRush:
 	var hall: LodeHall
 	var post := -1             # the post it runs onto (-1: none in the lane)
 	var caught := false
+	var lure := {}            # a dropped light it has not been at yet (LodeHall.drops): the first lane goes there, not to you
 
 	func _init(p_hall: LodeHall, p_legs: int) -> void:
 		super("rush", Enums.Element.GROUND)
@@ -24,13 +25,44 @@ class Rush extends LaneRush:
 		sound = "lode_run"
 
 	func _aim_leg() -> void:
+		var you := target
+		if leg == 0 and not lure.is_empty() and is_instance_valid(lure.node):
+			lure.seen = true
+			target = lure.node
 		super()
+		target = you
 		post = hall.post_in_lane(from, dir, from.distance_to(to), width) if hall != null else -1
 		if post >= 0:
 			to = from + dir * maxf(_flat(hall.post_at(post) - from).dot(dir) - Tuning.LW_POST_STAND, 0.5)
 
 	func _proposed_opening() -> float:
 		return Tuning.LW_STUCK if caught else Tuning.LW_SKID
+
+
+## It goes for a lamp that burns (step 667): a red lane to the post, up to it and no further. It eats the light, and never fells the post.
+class Snuff extends LaneRush:
+	var hall: LodeHall
+	var post := 0
+
+	func _init(p_hall: LodeHall, p_post: int) -> void:
+		super("snuff", Enums.Element.GROUND)
+		hall = p_hall
+		post = p_post
+		legs = 1
+		first_tell = Tuning.LW_SNUFF_TELL
+		run_speed = Tuning.LW_RUSH_SPEED
+		width = Tuning.LW_RUSH_WIDTH
+		stuck = Tuning.LW_SNUFF_OPEN
+		blow = Tuning.LW_BLOWS.rush
+		sound = "lode_run"
+
+	func _aim_leg() -> void:
+		from = _flat(host.move_origin())
+		_at = from
+		var way := _flat(hall.post_at(post)) - from
+		dir = way.normalized()
+		to = from + dir * maxf(way.length() - Tuning.LW_POST_STAND, 0.5)
+		leg_started.emit(leg, dir)
 
 
 ## The iron comes off the walls to it, each piece down a red lane of its own, and it drags you in all the while. A red ring round

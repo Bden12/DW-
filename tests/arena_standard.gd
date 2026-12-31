@@ -10,11 +10,11 @@ const EDGE_POINTS := 36
 const STEP := 0.05
 
 ## Not rebuilt yet: known failures, each with its row of docs/PLAN-playtest-6.md. A row that rebuilds one gives it a line in `dangers()` and takes it off here.
-const NOT_YET := {"Custodian": "B6", "Thornwarden": "B6", "Lode Warden": "B4",
+const NOT_YET := {"Custodian": "B6", "Thornwarden": "B6",
 	"Tolmarrow": "B5", "Sluiceguard": "B7", "Bellwether": "B7", "Wickgulper": "B7", "Lunarch": "B7", "Zenith Sovereign": "B7"}
 ## Passed by the review of the plan, by reading, not by this check: their hazards belong to their dungeon's room, which it doesn't build.
 const BY_REVIEW := ["Gloam Matriarch", "Spire Leviathan", "Solarch"]
-const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch"]
+const REBUILT := ["Klaxon", "Vesper", "Patient Nine", "Specimen Zero", "Astrarch", "Lode Warden"]
 
 
 ## [{key, at, half (a square's half-size) or r (a circle's), live}], or a line: [{key, a, b, w, live}]
@@ -36,6 +36,8 @@ static func dangers(e: Enemy) -> Array:
 		for v: FloorHazard in e.vents:
 			if v.look() == "warn":
 				out.append({"key": v, "at": v.global_position, "r": FloorHazard.GEYSER_RADIUS, "live": false})
+	elif e is LodeWarden:
+		out = e.hall.room.shapes()
 	elif e is SpecimenZero:
 		out = _zero(e)
 	elif e is Astrarch:

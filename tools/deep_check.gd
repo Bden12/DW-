@@ -6,7 +6,7 @@ extends SceneTree
 ## caves, step 408: each played from the shaft to the lampstead and home; at depths and kinds from the chart, step 413),
 ## -- endless [depth...] (step 446: the same played below the Drowned Gate, the Basalt Organ first),
 ## -- bad [depth...] (step 460: the same in a hazard cave),
-## -- gate (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
+## -- gate [hard] (step 435: the Lode Warden's hall as a trip meets it: bars, posts, each phase, the way home),
 ## -- colossus [depth] [nightmare] (step 474: the Wickgulper as a trip meets it, and the Fault Key it drops),
 ## and -- chart (step 413: choosing, paying, pressing on from a held lampstead, great lamps, glowmoss from region 1).
 
@@ -68,7 +68,7 @@ func _fell(e: Enemy) -> void:
 
 
 func _heal() -> void:
-	if colossus:      # its blows are boss_hits.gd's to judge: at this level one on Nightmare would end the trip
+	if colossus or (gate and "hard" in OS.get_cmdline_user_args()):      # its blows are boss_hits.gd's to judge: at this level one on Nightmare would end the trip
 		p.max_hp = 1.0e7
 	p.hp = p.max_hp
 
@@ -588,6 +588,9 @@ func _open_the_gate(d: DeepDungeon) -> void:
 func _gate_run() -> void:
 	var pr: PlayerProgress = arena.progress
 	pr.deep_best = 11
+	if "hard" in OS.get_cmdline_user_args():
+		arena.mode = Enums.Mode.HARD
+		_heal()
 	_ok(arena.enter_deep(p, DeepChart.GATE), "down to the gate")
 	var d := _deep()
 	_ok(d.hall != null and d.hall.lit_posts() == 4 and d.hall.asleep, "its hall waits in the dark")
@@ -670,13 +673,28 @@ func _gate_run() -> void:
 	await _wait(func(): return false, 2.5)
 	_ok(ok and h.lit_posts() == 0 and d.seg.beetle.circle.power < 0.01, "at 30% it drinks every lamp")
 	_ok(d.seg.light.light_at(h.free_lamps[0].node.global_position) > 2.0 and d.seg.light.light_at(b.global_position) > 2.0, "but not the one you freed, nor its own")
-	ok = await _wait(func(): return b.under, 20.0)
-	_ok(ok and b.out_of_reach() and not b.is_in_group("enemies") and not d.stead.is_cleared() and d.stead.alive() == 1, "it goes under, out of reach, and the fight goes on")
+	# What crawls in for the dark carries light (step 667).
+	ok = await _wait(func(): return not h.carried.is_empty(), 12.0)
+	_ok(ok and b.bearers_alive() <= Tuning.LW_BEARERS_MAX, "things crawl in with lamps on their backs (%d)" % b.bearers_alive())
+	if ok:
+		var g: Enemy = h.carried[0].who
+		var there := g.global_position
+		_ok(d.seg.light.light_at(there) > 1.0 and not g.is_queued_for_deletion(), "a small light goes with it")
+		g.receive({"damage": g.max_hp * 4.0, "crit": false, "blocked": false}, p)
+		await _frames(5)
+		_ok(h.drops.size() == 1 and d.seg.light.light_at(h.drops[0].node.global_position) > 3.0 and is_equal_approx(d.hush.strength, 1.0), "killed, it leaves its light, and the Hush is at full strength")
+	ok = await _wait(func(): return b.under, 40.0)
+	_ok(ok and b.out_of_reach() and not b.is_in_group("enemies") and not d.stead.is_cleared() and d.stead.alive() == 1 + b.bearers_alive(), "it goes under, out of reach, and the fight goes on")
 	ok = await _wait(func(): return not b.under, 10.0)
 	_ok(ok and b.is_in_group("enemies"), "and comes up again")
 	var far := h.global_position + Vector3(13.0, 0, 10.5)
 	b.hold = true
 	b.moves.cancel_all()
+	# None of its bearers about: one that walks up to you brings its light, and the Hush never starts (step 667).
+	for adds in b._bearers:
+		if is_instance_valid(adds):
+			adds.dismiss()
+	h.clear_lights()
 	_stand(far)
 	print("     falls %d, HP %d" % [h.falls.size(), roundi(p.hp)])
 	await _wait(func(): return d.hush.count() > 0, 8.0)

@@ -1995,8 +1995,8 @@ func _track_warden(w: LodeWarden) -> void:
 			hud.message("Its back is bare: every lamp is free.", 4.0))
 	w.phase_changed.connect(func(ph):
 		_stinger(&"boss_phase")
-		hud.message("It pulls! Walk away from it, and watch for the iron off the walls." if ph == 2
-			else "It drinks every light. Stay by its glow or a lamp you broke free: the Hush has the rest.", 6.0))
+		hud.message("It pulls, and it hunts the lamps! What crawls in after one dies carries a light: kill it and stand where it falls." if ph == 2
+			else "It drinks every light. Kill what carries a lamp and stay by what it drops, or by a lamp you broke free: the Hush has the rest.", 7.0))
 
 
 ## Step 474: and what the colossus's does.

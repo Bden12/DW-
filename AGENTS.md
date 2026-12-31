@@ -11,7 +11,7 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
   walls; built far from the field, entered through a `DungeonDoor` that asks first (`MenuScreen.ask`).
 - **Second floors** (Hard and up; GDD 09 "Second floors", `docs/PLAN-knellborn.md`): `UnderFloor` + a `Knellborn`, reached by the stair the upper boss leaves; `RegionDef.lower`, never in `dungeons`.
 - **Bosses** follow GDD 18: tell → attack → opening its own move creates, a break gauge, a breakable
-  part, three phases that change the arena, the dungeon's hazards combined, no padding adds (the Royals' guards, the Sovereign's phase 1 warband and Patient Nine's two Elite gates are the owner's exceptions)
+  part, three phases that change the arena, the dungeon's hazards combined, no padding adds (the Royals' guards, the Sovereign's phase 1 warband and Patient Nine's two Elite gates are the owner's exceptions; the Lode Warden's light bearers carry the light)
   (the Spire Leviathan is the template). The room's own hazards run from phase 1 and through openings, half pace in a topple (GDD 18 "The boss arena standard"; on trial on Klaxon and Vesper).
 - **Regions** (skills `region`, `field-area`): the Frontier Camp is a standalone hub, never loaded with
   a region; its Realm Portal lists the `RegionDef`s (`TestArena.regions()`; regions only, dungeons are reached on foot).
