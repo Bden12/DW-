@@ -52,6 +52,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "".join(g.layers().map(func(l): return "  ·  " + l)),
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
+		"gear": g,   # step 686: the card shows its picture, marks and blocks (GearCard)
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
 	# Gear with chips in it: the C key / pad R3 takes them all out (the menu asks first).
@@ -131,10 +132,20 @@ static func chips_with_headers(chips: Array) -> Array:
 # --- Bag & equipment ------------------------------------------------------------------
 
 ## `scene` (optional) is the map, for the save entries; it needs autosave() and new_game().
+## Step 688: the pages drawn as the Bag (MenuScreen "paper": the number of columns).
+const PAPER := {"paper": 2}
+const PAPER_LIST := {"paper": 1}
+const PAPER_FORGE := {"paper": 1, "slots": false}   ## step 689: your creature and one panel
+const PAPER_PAUSE := {"paper": 1, "slots": false, "stats": true}   ## step 690
+const PAPER_MODES := {"paper": 1, "slots": false}
+const PAPER_QUESTS := {"paper": 1, "slots": false, "who": &"keeper_shard", "who_name": "The Shardkeeper"}
+
+
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Menu", func(): return _bag_root(menu, player, scene))
+	menu.dress(PAPER_PAUSE, false)
 
 
 ## Step 458: someone tells you something, a page at a time, with their portrait beside it. `done` runs once the last page is
@@ -304,14 +315,14 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"id": "equipment", "text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 			"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
-			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
+			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene), "", false, Callable(), PAPER_LIST)})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	if p.challenge != null:   # step 545
 		out.append(ChallengePages.pause_row(menu, p, scene))
 	var step := QuestLog.current(p)   # step 458
 	out.append({"text": "Quest log", "icon": "map", "tag": "" if not step.is_empty() else "DONE", "subtitle": step[1] if not step.is_empty() else "",
 		"desc": "The story so far, and what to do next.",
-		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p))})
+		"action": func(): menu.push(QuestLog.page_title(p), func(): return quest_page(p), "", false, Callable(), PAPER_QUESTS)})
 	out.append({"id": "compendium", "text": "Compendium", "icon": "book", "desc": "A book of every stat, rule, status, modifier, weapon and enemy you have met, with the real formulas and worked examples from your own numbers.",
 		"action": func(): Compendium.push(menu, p)})
 	out.append({"text": "Options", "icon": "controls", "desc": "Sound, display, camera, colours, the loot filter and your controls. Nothing here ends a run.",
@@ -413,13 +424,13 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
 	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.row_name(), "tag": short_new_tag(p.inventory.weapons(), "WEAPON", ""), "equipped": false,
-		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))})
+		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu), "", false, Callable(), PAPER)})
 	held.sections.append({"title": "Tech", "lines": [StatHelp.what("TECH")], "last": true})
 	out.append(held)
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
 		var label: String = SLOT_NAMES[1 + slot]
-		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot))
+		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot), "", false, Callable(), PAPER)
 		var slot_tag := short_new_tag(p.inventory.armor(slot), label.to_upper(), "CORE" if slot == ArmorDef.Slot.CORE else "BOARD")
 		if worn:
 			out.append(gear_entry(player, worn, {"id": ["core", "board"][slot], "tag": slot_tag, "equipped": false, "action": go}))
@@ -455,7 +466,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 		"desc": "Look through all your weapons and armor.",
-		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
+		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene), "", false, Callable(), PAPER)})
 	out.append({"text": "Mark to sell or dismantle", "icon": "bag", "tag": "BULK",
 		"desc": "Mark many bag items, then sell or dismantle them all with one confirm. Equipped and locked items can't be marked.",
 		"action": func():
@@ -1396,6 +1407,11 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 
 # --- Shops ------------------------------------------------------------------------------
 
+## Step 693: who stands behind each counter; a field trader's shop gets the traveller.
+const SHOP_KEEPERS := {&"disk_shop": &"keeper_disk", &"chip_shop": &"keeper_chip", &"armory": &"keeper_armory",
+	&"arms_dealer": &"keeper_arms", &"curio": &"keeper_curio"}
+
+
 static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
@@ -1406,6 +1422,7 @@ static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) ->
 			"action": func(): menu.push(shop.display_name + ": sell", func(): return _sell_page(menu, player))},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], shop.greeting)
+	menu.dress({"who": SHOP_KEEPERS.get(shop.id, &"traveler"), "who_name": shop.display_name})
 
 
 static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, group: String = "") -> Array:
@@ -2289,6 +2306,7 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 			["bag", "%d / %d" % [player.progress.inventory.gear.size(), player.progress.inventory.capacity]]]
 	menu.open("Forge", func(): return _forge_root(menu, player),
 		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
+	menu.dress(PAPER_FORGE)
 
 
 static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
@@ -2348,7 +2366,8 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		fe.erase("compare")
 		fe["action"] = func():
 				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
-				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked))
+				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked), "", false, Callable(),
+					{"paper": 2, "slots": false, "hold": g})
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "(no Prime weapons in the bag)", "icon": "lock",
@@ -2733,7 +2752,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
 		info.append("Extra points carry over to the next level.")
 	out.append({"text": head, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
-		"disabled": why != "",
+		"disabled": why != "", "span": true,
 		"action": func():
 			if PrimeUpgrade.upgrade(g, picked, p):
 				picked.clear()
@@ -2754,7 +2773,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
 			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
 			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
-			"disabled": why2 != "",
+			"disabled": why2 != "", "span": true,
 			"action": func():
 				if PrimeEffects.choose(g, tier, other, p):
 					player.recompute_stats()
@@ -2762,15 +2781,19 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 					menu.refresh()
 				else:
 					menu.flash("Not yet: %s." % why2)})
-	out.append({"text": "Auto-select fodder (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
+	out.append({"text": "Auto-select (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
 		"action": func():
 			picked.clear()
 			picked.append_array(PrimeUpgrade.auto_pick(g, p))})
 	out.append({"text": "Clear selection", "icon": "back", "desc": "", "action": func(): picked.clear()})
+	if next <= Tuning.PRIME_MAX_LEVEL:
+		var need := PrimeUpgrade.fodder_needed(next)
+		out.append({"header": true, "disabled": true, "text": "FODDER %d / %d  ·  %d CHOSEN" % [roundi(total), need, picked.size()],
+			"tag": "", "desc": "", "meter": [total, need]})
 	for f in PrimeUpgrade.fodder_candidates(g, p):
 		var on := picked.has(f)
-		var fo := gear_entry(player, f, {"text": ("✓ " if on else "") + f.full_name(), "tag": "%d pts" % roundi(PrimeUpgrade.item_value(f)),
-			"danger": on, "desc": "Fodder is destroyed."})
+		var fo := gear_entry(player, f, {"text": f.full_name(), "tag": "%s%d pts" % ["✓ " if on else "", roundi(PrimeUpgrade.item_value(f))],
+			"tag_color": UiStyle.GOLD if on else UiStyle.DIM, "picked": on, "desc": "Fodder is destroyed."})
 		fo.erase("compare")
 		if Loadouts.badge(p, f) != "":
 			fo["badge"] = Loadouts.badge(p, f)
@@ -2787,9 +2810,11 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 # --- Mode Stone (GDD 10) ------------------------------------------------------------------
 
 static func open_modes(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
+	menu.hero = player
 	menu.footer = footer_for(player)
 	menu.open("Mode Stone", func(): return _modes_page(menu, player, scene),
 		"Your level, tech, gear and records carry across modes.")
+	menu.dress(PAPER_MODES)
 
 
 static func _modes_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:

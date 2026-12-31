@@ -43,7 +43,19 @@ var _hp_bar: ProgressBar
 var _mp_bar: ProgressBar
 var _stat_grid: GridContainer
 var _stat_cells := {}         # stat name -> [value Label, change Label]
-var _list: VBoxContainer
+var _list: MenuList
+## Step 688 (the owner's pick C): a page with "paper" rows of columns shows your creature large with its
+## worn gear round it; its card is one press away (RT or V) and stands where the creature was.
+var _paper := 0
+var _full_card := false
+var _slots: Control
+var _slot_of := {}              ## "weapon" / "core" / "board" / "relic1" / "relic2" -> GearSlot
+var _info_box: ScrollContainer
+var _info: RichTextLabel
+var _preview: GearItem          ## the focused weapon your creature is trying
+var _preview_wait := 0.0
+var _held_preview: GearItem     ## what the model holds in its place, if anything
+var _thumbs: GearThumbs
 var _scroll: ScrollContainer
 var _card: PanelContainer
 var _card_icon: UiIcon
@@ -51,6 +63,7 @@ var _card_title: Label
 var _card_sub: Label
 var _detail: RichTextLabel
 var _detail_scroll: ScrollContainer
+var _gear_card: GearCard   ## step 686: stands in for the icon, title and text on a piece of gear
 ## False on the title screen, where the world behind keeps running (the Compendium opens there).
 var pauses_tree := true
 var _status: Label
@@ -145,11 +158,13 @@ func _ready() -> void:
 	# used to stay put when you pressed Down).
 	_scroll.follow_focus = true
 	body.add_child(_scroll)
-	_list = VBoxContainer.new()
+	_list = MenuList.new()
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list.add_theme_constant_override("separation", 2)
 	_scroll.add_child(_list)
 	_build_card(body)
+	_thumbs = GearThumbs.new()
+	add_child(_thumbs)
 	var foot := HBoxContainer.new()
 	v.add_child(foot)
 	_status = UiStyle.label(foot, "", 18, UiStyle.GOLD, UiStyle.font(0.3, 1))
@@ -172,7 +187,7 @@ func apply_text_size() -> void:
 
 
 func _size_columns() -> void:
-	_portrait.custom_minimum_size.y = 300.0 - UiStyle.grown(133.0)
+	_portrait.custom_minimum_size.y = (360.0 - UiStyle.grown(40.0)) if _paper > 0 else (300.0 - UiStyle.grown(133.0))
 	_stat_grid.add_theme_constant_override("h_separation", 8 if UiStyle.text_scale() <= 1.0 else 4)
 	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if _full else 420.0 - UiStyle.grown(267.0)
 	var wraps := UiStyle.text_scale() > 1.0
@@ -195,6 +210,9 @@ const WIDE_GROWS := 400.0
 ## The row list widens with the text, so names are not cut off beside their badges.
 func _list_width() -> void:
 	if _compact:
+		return
+	if _paper > 0:
+		_scroll.custom_minimum_size.x = 500.0
 		return
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	_scroll.custom_minimum_size.x = 400.0 + UiStyle.grown(WIDE_GROWS) if wide else 500.0 + UiStyle.grown(270.0)
@@ -274,6 +292,7 @@ func _build_hero(body: HBoxContainer) -> void:
 	_hero_line = UiStyle.label(_hero_col, "", 15, UiStyle.DIM)
 	_hp_bar = _bar(_hero_col, SignalPalette.get_color("hp_ok"), 10)
 	_mp_bar = _bar(_hero_col, UiStyle.MP, 6)
+	_build_paper(frame)
 	_stat_grid = GridContainer.new()
 	_stat_grid.columns = 6
 	_stat_grid.add_theme_constant_override("h_separation", 8)
@@ -286,6 +305,53 @@ func _build_hero(body: HBoxContainer) -> void:
 		var ch := UiStyle.label(_stat_grid, "", 14, UiStyle.gain(), UiStyle.font(0.3, 0))
 		ch.custom_minimum_size = Vector2(34, 0)
 		_stat_cells[st] = [val, ch]
+	_info_box = ScrollContainer.new()
+	_info_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_info_box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_info_box.visible = false
+	_hero_col.add_child(_info_box)
+	_info = RichTextLabel.new()
+	_info.bbcode_enabled = true
+	_info.fit_content = true
+	_info.scroll_active = false
+	_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.rich_size(_info, 16)
+	_info.add_theme_font_override("normal_font", UiStyle.font(0.1, 1))
+	_info.add_theme_font_override("bold_font", UiStyle.font(0.45, 1))
+	_info_box.add_child(_info)
+
+
+## The five worn slots, down both sides of the portrait.
+func _build_paper(frame: PanelContainer) -> void:
+	_slots = Control.new()
+	_slots.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_slots.visible = false
+	frame.add_child(_slots)
+	for side in 2:
+		var col := VBoxContainer.new()
+		col.alignment = BoxContainer.ALIGNMENT_CENTER
+		col.add_theme_constant_override("separation", 6)
+		col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.set_anchors_preset(Control.PRESET_LEFT_WIDE if side == 0 else Control.PRESET_RIGHT_WIDE)
+		col.offset_left = 8.0 if side == 0 else -108.0
+		col.offset_right = 108.0 if side == 0 else -8.0
+		_slots.add_child(col)
+		for id in [["weapon", "core", "board"], ["relic1", "relic2"]][side]:
+			var slot := GearSlot.make({"weapon": "WEAPON", "core": "CORE", "board": "BOARD", "relic1": "RELIC 1", "relic2": "RELIC 2"}[id])
+			col.add_child(slot)
+			_slot_of[id] = slot
+
+
+func _refresh_slots() -> void:
+	var p := hero.progress
+	var eq := p.equipment
+	(_slot_of.weapon as GearSlot).show_slot(eq.weapon, "bag", UiStyle.FAINT)
+	(_slot_of.core as GearSlot).show_slot(eq.core, "core", UiStyle.FAINT)
+	(_slot_of.board as GearSlot).show_slot(eq.board, "board", UiStyle.FAINT)
+	(_slot_of.relic1 as GearSlot).show_slot(null, "relic", UiStyle.GOLD if hero.relic else UiStyle.FAINT)
+	(_slot_of.relic2 as GearSlot).show_slot(null, "relic" if RelicDef.slot2_open(p) else "lock", UiStyle.GOLD if hero.relic2 else UiStyle.FAINT)
+
 
 
 func _bar(parent: Node, fill: Color, h: float) -> ProgressBar:
@@ -346,7 +412,14 @@ func _build_card(body: HBoxContainer) -> void:
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_detail_scroll.add_child(_detail)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pages.add_child(_detail)
+	_gear_card = GearCard.new()
+	_gear_card.visible = false
+	pages.add_child(_gear_card)
+	_detail_scroll.add_child(pages)
 	cv.add_child(_detail_scroll)
 
 
@@ -377,14 +450,28 @@ func open(title: String, build: Callable, subtitle: String = "", wide: bool = fa
 func push(title: String, build: Callable, subtitle: String = "", wide: bool = false, view: Callable = Callable(), extra: Dictionary = {}) -> void:
 	if not _stack.is_empty():
 		_stack[-1].focus = _view.focus if _view != null else _focused_index()
+	_full_card = false
 	_stack.append({"title": title, "subtitle": subtitle, "build": build, "focus": 0, "wide": wide})
 	if view.is_valid():
 		_stack[-1]["view"] = view
+	if _stack.size() > 1 and _stack[-2].has("inherit") and not extra.has("paper"):
+		_stack[-1].merge(_stack[-2].inherit)
+		_stack[-1]["inherit"] = _stack[-2].inherit
 	_stack[-1].merge(extra)
 	refresh()
 	if _stack.size() > 1:
 		create_tween().tween_property(_list, "position:x", 0.0, 0.18).from(18.0)\
 			.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+
+
+## Step 689: draws the open page as a "paper" page; with `inherit` (the Forge) every page opened from it too.
+## `look`: "paper" columns, "slots" the worn gear round your creature, "stats" its numbers, "who" a person's
+## model to stand there in its place (step 690), with "who_name" under them.
+func dress(look: Dictionary, inherit := true) -> void:
+	_stack[-1].merge(look)
+	if inherit:
+		_stack[-1]["inherit"] = look
+	refresh()
 
 
 ## Rebuilds the page with the cursor on row `i`.
@@ -406,6 +493,7 @@ func _reveal_focus() -> void:
 
 func back() -> void:
 	_stack.pop_back()
+	_full_card = false
 	_pending_focus = -1
 	if _stack.is_empty():
 		close()
@@ -464,6 +552,8 @@ func close() -> void:
 	_stack.clear()
 	_pending_focus = -1
 	_shown_page = null
+	_preview = null
+	_set_paper(0)
 	if _view == _full_view:
 		_view = null
 	_drop_full()
@@ -586,6 +676,8 @@ func refresh(restore := false) -> void:
 		_drop_full()
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
+	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
+	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
 	_title.text = page.title
 	_subtitle.text = page.subtitle
@@ -593,6 +685,8 @@ func refresh(restore := false) -> void:
 	for c in _list.get_children():
 		_list.remove_child(c)
 		c.queue_free()
+	_preview = null
+	_list.columns = 1 if UiStyle.text_scale() > 1.2 else maxi(_paper, 1)
 	_entries = page.build.call()
 	if _view != null:
 		_view.queue_free()
@@ -607,6 +701,12 @@ func refresh(restore := false) -> void:
 		return
 	for i in _entries.size():
 		_list.add_child(_make_row(_entries[i], i))
+		if _entries[i].get("header", false):
+			_list.get_child(i).set_meta("header", true)
+		elif _paper > 0 and _entries[i].get("span", false):
+			_list.get_child(i).set_meta("span", true)
+	if _paper > 0:
+		_list.wire()
 	_refresh_money()
 	_refresh_hero()
 	if _list.get_child_count() > 0:
@@ -736,6 +836,8 @@ func _selectable(i: int, dir: int) -> int:
 
 ## A group heading (step 361): icon, spaced capitals, the count and a rule. Never focused or clicked.
 func _make_header(e: Dictionary) -> Control:
+	if e.has("meter"):
+		return _make_meter(e)
 	var h := HBoxContainer.new()
 	h.custom_minimum_size = Vector2(0, 34)
 	h.add_theme_constant_override("separation", 10)
@@ -755,13 +857,30 @@ func _make_header(e: Dictionary) -> Control:
 	return h
 
 
+## A heading with a bar under it (the Forge's fodder): `meter` is [have, need]; the words say the numbers.
+func _make_meter(e: Dictionary) -> Control:
+	var v := VBoxContainer.new()
+	v.custom_minimum_size = Vector2(0, 44)
+	v.add_theme_constant_override("separation", 4)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UiStyle.label(v, e.text, 14, UiStyle.AQUA, UiStyle.heading_font())
+	var bar := _bar(v, UiStyle.GOLD, 10)
+	bar.custom_minimum_size.x = 0.0
+	bar.max_value = maxf(e.meter[1], 1.0)
+	bar.value = e.meter[0]
+	return v
+
+
 func _make_row(e: Dictionary, i: int) -> Control:
 	if e.get("header", false):
 		return _make_header(e)
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_ALL
-	b.custom_minimum_size = Vector2(0, 46)
-	var empty := StyleBoxEmpty.new()
+	var tile: GearItem = e.get("gear") if _paper > 0 else null
+	b.custom_minimum_size = Vector2(0, 58 if tile else 46)
+	var empty: StyleBox = StyleBoxEmpty.new()
+	if _paper > 0:   # each cell is its own plate, so two columns read as two
+		empty = UiStyle.panel(Color(0.07, 0.12, 0.21, 0.9), Color(0, 0, 0, 0), Color(0, 0, 0, 0), 5, 0)
 	var lit := StyleBoxFlat.new()
 	var accent: Color = UiStyle.danger() if e.get("danger", false) else UiStyle.AQUA
 	lit.bg_color = Color(accent, 0.13)
@@ -775,6 +894,10 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	b.add_theme_stylebox_override("hover", hov)
 	b.add_theme_stylebox_override("focus", lit)
 	b.add_theme_stylebox_override("disabled", empty)
+	if e.get("picked", false):   # step 689: chosen as fodder: an amber edge here, a tick in the tag
+		var amber := UiStyle.panel(Color(UiStyle.GOLD, 0.16), UiStyle.GOLD, Color(0, 0, 0, 0), 5, 0)
+		amber.set_border_width_all(2)
+		b.add_theme_stylebox_override("normal", amber)
 	var h := HBoxContainer.new()
 	h.set_anchors_preset(Control.PRESET_FULL_RECT)
 	h.offset_left = 10
@@ -789,25 +912,47 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	if disabled:
 		col = col.lerp(UiStyle.FAINT, 0.65)
 	var kind: String = e.get("icon", "")
-	if kind != "":
+	if tile:
+		_thumb(h, tile, kind, col, e.get("pips", 0))
+	elif kind != "":
 		var icon := UiIcon.make(kind, col if e.has("color") or e.get("danger", false) else UiStyle.AQUA.lerp(UiStyle.FAINT, 0.6 if disabled else 0.0), 32, e.get("pips", 0))
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(icon)
-	var name_l := UiStyle.label(h, e.text, 19, col, UiStyle.font(0.22, 1))
+	var into: BoxContainer = h
+	if tile:   # two lines: the name, then its diamonds and rarity in words
+		into = VBoxContainer.new()
+		into.add_theme_constant_override("separation", 0)
+		into.alignment = BoxContainer.ALIGNMENT_CENTER
+		into.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		into.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		h.add_child(into)
+	var shown: String = e.text
+	if tile and shown.begins_with(Enums.RARITY_NAMES[tile.rarity] + " "):
+		shown = shown.trim_prefix(Enums.RARITY_NAMES[tile.rarity] + " ")
+	var name_l := UiStyle.label(into, shown, 17 if tile else 19, col, UiStyle.font(0.22, 1))
 	name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	name_l.clip_text = true
 	name_l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var badges: HBoxContainer = h   # on a two-line tile the badges sit under the name, which keeps its width
+	if tile:
+		var marks := HBoxContainer.new()
+		marks.add_theme_constant_override("separation", 6)
+		badges = marks
+		marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		marks.add_child(GearMarks.make(GearMarks.Kind.PIPS, tile.rarity + 1, col))
+		UiStyle.label(marks, UiStyle.RARITY_NAMES[tile.rarity], 12, UiStyle.DIM, UiStyle.font(0.25, 1))
+		into.add_child(marks)
 	if e.get("locked", false):   # a padlock beside the name (shape, not colour, says it)
 		var pad := UiIcon.make("lock", UiStyle.GOLD, 22)
 		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(pad)
 	var badge_text: String = e.get("badge", "EQUIPPED" if e.get("equipped", false) else "")
 	if badge_text != "":
-		_badge(h, badge_text, UiStyle.AQUA)
+		_badge(badges, badge_text, UiStyle.AQUA)
 	var piece: GearItem = e.get("new_of")
 	if piece != null and (piece.is_new or piece == _new_held):
-		b.set_meta("new_badge", _badge(h, "NEW", UiStyle.GOLD))
+		b.set_meta("new_badge", _badge(badges, "NEW", UiStyle.GOLD))
 	var tag: String = e.get("tag", "")
 	if tag != "":
 		var t := UiStyle.label(h, tag, 16, e.get("tag_color", UiStyle.DIM if not disabled else UiStyle.FAINT), UiStyle.font(0.25, 1))
@@ -823,6 +968,32 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	if action.is_valid():
 		b.pressed.connect(func(): _run(action))
 	return b
+
+
+## A gear row's picture: the icon, and over it the weapon's own render once it is drawn.
+func _thumb(h: HBoxContainer, g: GearItem, kind: String, col: Color, pips: int) -> void:
+	var bar := ColorRect.new()
+	bar.color = col
+	bar.custom_minimum_size = Vector2(4, 40)
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(bar)
+	var box := Control.new()
+	box.custom_minimum_size = Vector2(52, 52)
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	h.add_child(box)
+	var icon := UiIcon.make(kind, col, 36, pips)
+	icon.position = Vector2(8, 8)
+	icon.size = Vector2(36, 36)
+	box.add_child(icon)
+	var pic := TextureRect.new()
+	pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	pic.set_anchors_preset(Control.PRESET_FULL_RECT)
+	pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_child(pic)
+	_thumbs.ask(g, pic)
 
 
 ## A boxed word on a row (EQUIPPED, MARKED, NEW).
@@ -872,6 +1043,7 @@ func _show_detail(i: int) -> void:
 		_card_title.text = ""
 		_card_sub.text = ""
 		_detail.text = ""
+		_show_gear_card({}, "")
 		_show_compare({})
 		return
 	var e: Dictionary = _entries[i]
@@ -886,6 +1058,7 @@ func _show_detail(i: int) -> void:
 	var bb := CompendiumBB.fit(desc) if e.get("rich", false) else desc.replace("[", "[lb]")
 	if not e.get("buy", {}).is_empty():
 		bb = buy_block_bb(e.buy) + "\n\n" + bb
+	var above := bb   # what the page itself says (a price, a LOCKED reason), over a gear card's blocks
 	bb = _join_blocks(bb, sections_bb(e.get("sections", []), false))
 	var cmp: Dictionary = e.get("compare", {})
 	var lines: Array = e.get("compare_lines", [])
@@ -902,8 +1075,101 @@ func _show_detail(i: int) -> void:
 		bb += "\n\n[color=#%s]%s[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), e.get("compare_label", "COMPARED WITH WHAT YOU WEAR"),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
 	_detail.text = _join_blocks(bb, sections_bb(e.get("sections", []), true))
+	_show_gear_card(e, above)
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
+	_show_info(e)
+
+
+## Step 688: the Bag pages' short answer under your creature (what changes, why it is locked, what the row
+## does), and the focused weapon in its hands a moment later.
+func _show_info(e: Dictionary) -> void:
+	if _paper == 0:
+		return
+	var g: GearItem = e.get("gear")
+	var parts: Array[String] = []
+	var desc: String = e.get("desc", "")
+	var held: GearItem = _stack[-1].get("hold")
+	if g != null:
+		if e.get("equipped", false):
+			parts.append("[color=#%s]You are wearing this.[/color]" % UiStyle.hex(UiStyle.AQUA))
+		if desc != "":
+			parts.append(desc.replace("[", "[lb]"))
+		for r in e.get("compare_lines", []):
+			parts.append("[color=#%s]%s[/color]" % [UiStyle.hex(UiStyle.gain() if r.good else UiStyle.loss()), r.text])
+	else:
+		parts.append(_detail.text)   # the price, the words, the blocks: whatever the card says
+	var key := PlayerInput.pad_text("RT") if PlayerInput.using_pad() else "V"
+	if g != null or e.get("rich", false) or _full_card:   # elsewhere the words below are all the card would say
+		parts.push_front("[color=#%s]%s: %s[/color]" % [UiStyle.hex(UiStyle.DIM), key, "back" if _full_card else "full card"])
+	_info.text = "\n".join(parts)
+	_info_box.scroll_vertical = 0
+	if held != null:   # the Forge's upgrade page: the piece on the anvil stays in hand
+		g = held
+	var want: GearItem = g if g != null and g.is_weapon() and g != hero.weapon_item else null
+	_preview = want
+	_preview_wait = 0.15 if want != _held_preview else 0.0
+
+
+## The model in the hero column holds `_preview`, or what you really hold.
+func _hold_preview() -> void:
+	if hero == null or _model_pivot.get_child_count() == 0 or _model_key.begins_with("who/"):
+		return
+	var m := _model_pivot.get_child(_model_pivot.get_child_count() - 1) as CreatureModel
+	if m == null:
+		return
+	var w: WeaponDef = _preview.weapon if _preview else hero.weapon
+	if w == null:
+		return
+	var shape := func() -> Node3D: return ModelLibrary.item_shape(_preview) if _preview else hero._held_shape()
+	_held_preview = _preview
+	m.hold(shape.call())
+	m.hold_off(shape.call() if MoveSets.of(w.family).get("dual", false) else null)
+
+
+func _set_paper(columns: int) -> void:
+	var on := columns > 0
+	_paper = columns
+	_slots.visible = on
+	_info_box.visible = on
+	_hp_bar.visible = not on
+	_mp_bar.visible = not on
+	_card.visible = not _compact and (not on or _full_card)
+	if on and _full_card:
+		_hero_col.visible = false
+	_card.size_flags_horizontal = Control.SIZE_FILL if on else (_card.size_flags_horizontal if _full else Control.SIZE_EXPAND_FILL)
+	_card.custom_minimum_size.x = 500.0 if on else (FULL_CARD.x if _full else 0.0)
+	var body := _card.get_parent()
+	body.move_child(_card, 0 if on else body.get_child_count() - 1)
+	_hero_col.custom_minimum_size.x = 500.0 if on else 290.0
+	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL if on else Control.SIZE_FILL
+	_size_hero()
+
+
+func _size_hero() -> void:
+	var w := 500.0 if _paper > 0 else 290.0
+	_portrait.custom_minimum_size = Vector2(w, (360.0 - UiStyle.grown(40.0)) if _paper > 0 else (300.0 - UiStyle.grown(133.0)))
+
+
+## RT / V on a Bag page: the whole card where your creature stands, and back. The list stays live.
+func toggle_full_card() -> void:
+	if _paper == 0:
+		return
+	_full_card = not _full_card
+	Sfx.ui("ui_confirm", -8.0)
+	refresh()
+
+
+## Step 686: a piece of gear is shown as its showcase card (GearCard); everything else as icon, title and text.
+## The plain fields are still filled, for the tests and tools that read them.
+func _show_gear_card(e: Dictionary, above: String) -> void:
+	var on := e.has("gear") and not _full and not _compact
+	_gear_card.visible = on
+	_detail.visible = not on
+	for n in [_card_icon.get_parent(), _card_rule]:
+		(n as Control).visible = not on
+	if on:
+		_gear_card.show_entry(e, above, 460.0 if _paper > 0 else _card.size.x - 40.0)
 
 
 static func _join_blocks(a: String, b: String) -> String:
@@ -992,11 +1258,25 @@ func _refresh_hero() -> void:
 		_show_speaker()
 		return
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
-	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide
+	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide and not (_paper > 0 and _full_card)
+	var page: Dictionary = _stack[-1] if not _stack.is_empty() else {}
+	if page.has("who"):
+		for n in [_hp_bar, _mp_bar, _stat_grid]:
+			n.visible = false
+		_show_who(page)
+		return
+	if _paper > 0:
+		_hp_bar.visible = false
+		_mp_bar.visible = false
+		_stat_grid.visible = page.get("stats", _slots.visible)   # the Forge shows neither: the page says what changes
+		_refresh_slots()
 	if not _hero_col.visible:
 		return
 	var p := hero.progress
 	_hero_name.text = hero.form.display_name
+	if _hero_line.autowrap_mode != TextServer.AUTOWRAP_OFF and UiStyle.text_scale() <= 1.0:
+		_hero_line.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_hero_line.custom_minimum_size.x = 0.0
 	_hero_line.text = "Level %d  ·  %s  ·  %s" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
 		hero.form.arms_name]
 	(_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = SignalPalette.get_color("hp_ok")   # Colorblind can change under an open menu
@@ -1009,6 +1289,7 @@ func _refresh_hero() -> void:
 	var key := "%s/%s/%d/%s" % [hero.form.id, Coats.worn(p), hero.weapon_item.uid if hero.weapon_item else -1, hero.weapon_item.aetherforged if hero.weapon_item else false]
 	if key != _model_key:
 		_model_key = key
+		_held_preview = null
 		for c in _model_pivot.get_children():
 			c.queue_free()
 		var m := ModelLibrary.build(hero.form.id, hero.form.color, hero.form.element, Coats.color(p))
@@ -1020,7 +1301,32 @@ func _refresh_hero() -> void:
 			m.hold(hero._held_shape())
 			if hero.moves().get("dual", false):
 				m.hold_off(hero._held_shape())
+	elif _paper == 0 and _held_preview != null:
+		_preview = null
+		_hold_preview()   # leaving a Bag page: your own weapon back in hand
 	_show_compare({})
+
+
+## Step 690: a person standing where your creature would, head to toe.
+func _show_who(page: Dictionary) -> void:
+	_hero_col.visible = not (_paper > 0 and _full_card)
+	_hero_name.text = page.get("who_name", page.title)
+	_hero_line.text = page.get("who_line", "")
+	_hero_line.visible = _hero_line.text != ""
+	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hero_line.custom_minimum_size.x = _portrait.custom_minimum_size.x
+	if _paper == 0:   # behind a counter: the column is theirs, so they stand taller
+		_portrait.custom_minimum_size.y = 460.0 - UiStyle.grown(180.0)
+	var key := "who/%s" % page.who
+	if key == _model_key:
+		return
+	_model_key = key
+	_held_preview = null
+	for c in _model_pivot.get_children():
+		c.queue_free()
+	_model_pivot.add_child(ModelLibrary.build(page.who, Color(0.75, 0.65, 0.45), Enums.Element.WATER))
+	_model_pivot.scale = Vector3.ONE * 0.85
+	_model_pivot.position.y = 0.0
 
 
 ## Your stats, with the focused gear's changes beside them (green up, coral down).
@@ -1102,7 +1408,7 @@ func _refresh_hints(focus: int = -2) -> void:
 		if perkable:
 			l.insert(2, [PlayerInput.pad_text("Select"), "Perks"])
 		if reactive and not stepping:
-			l.insert(2, ["D-PAD ▶", "Reactions"])
+			l.insert(2, [PlayerInput.pad_text("LT") if _paper > 0 and _list.columns > 1 else "D-PAD ▶", "Reactions"])
 		if chippy:
 			l.insert(2, [PlayerInput.pad_text("R3"), "Remove chips"])
 		if treed:
@@ -1204,7 +1510,8 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if _model_pivot:
-		_model_pivot.rotation.y = PI - 0.25 if speaker != &"" else _model_pivot.rotation.y + delta * 0.45   # someone talking faces you
+		var faces := speaker != &"" or _model_key.begins_with("who/")
+		_model_pivot.rotation.y = PI - 0.25 if faces else _model_pivot.rotation.y + delta * 0.45   # a person faces you
 	if _status_time > 0.0:
 		_status_time -= delta
 		_status.modulate.a = clampf(_status_time / 0.5, 0.0, 1.0)
@@ -1227,10 +1534,14 @@ func _process(delta: float) -> void:
 	var n := _scroller.update(delta, dir)
 	if n != 0:
 		_move_focus(n)
+	if _preview_wait > 0.0:
+		_preview_wait -= delta
+		if _preview_wait <= 0.0:
+			_hold_preview()
 	if not _compact and _detail_scroll != null:
 		var ry := Input.get_joy_axis(0, JOY_AXIS_RIGHT_Y)
 		if absf(ry) > 0.35:
-			_detail_scroll.scroll_vertical += int(ry * 900.0 * delta)
+			(_info_box if _paper > 0 and not _full_card else _detail_scroll).scroll_vertical += int(ry * 900.0 * delta)
 
 
 ## Moves focus n rows (clamped) and keeps it in view.
@@ -1239,7 +1550,8 @@ func _move_focus(n: int) -> void:
 	if count == 0:
 		return
 	var cur := _focused_index()
-	var to := _selectable((cur if cur >= 0 else 0) + n, signi(n))
+	var at := cur if cur >= 0 else 0
+	var to := _list.step(at, n) if _list.columns > 1 else _selectable(at + n, signi(n))
 	if to != cur:
 		_list.get_child(to).grab_focus()
 
@@ -1248,7 +1560,7 @@ func _page_rows() -> int:
 	var h := 64.0
 	if _list.get_child_count() > 0:
 		h = maxf(_list.get_child(_selectable(0, 1)).size.y + float(_list.get_theme_constant("separation")), 1.0)
-	return MenuScroll.page_rows(float(_scroll.size.y), h)
+	return MenuScroll.page_rows(float(_scroll.size.y), h) * _list.columns
 
 
 ## +-1 (left / right) or +-10 (LB RB, PgUp PgDn) when the focused row is a quantity picker, else 0.
@@ -1325,6 +1637,12 @@ func _nav_event(event: InputEvent) -> bool:
 		var down: bool = event.axis_value > 0.6
 		var was: bool = _trigger_down.get(event.axis, false)
 		_trigger_down[event.axis] = down
+		if down and not was and _paper > 0 and event.axis == JOY_AXIS_TRIGGER_RIGHT:
+			toggle_full_card()
+			return true
+		if down and not was and _paper > 0 and cur < _entries.size() and _entries[cur].get("on_reacts") != null:
+			_entries[cur].on_reacts.call(self)
+			return true
 		if down and not was:
 			to = 0 if event.axis == JOY_AXIS_TRIGGER_LEFT else count - 1
 	if to < 0:
@@ -1374,7 +1692,9 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.pressed and not _compact and _scroll != null \
 			and (event.button_index == MOUSE_BUTTON_WHEEL_UP or event.button_index == MOUSE_BUTTON_WHEEL_DOWN):
 		var sgn := -1 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1
-		if _card != null and _card.get_global_rect().has_point(event.position):
+		if _paper > 0 and not _full_card and _info_box.get_global_rect().has_point(event.position):
+			_info_box.scroll_vertical = maxi(0, _info_box.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
+		elif _card != null and _card.visible and _card.get_global_rect().has_point(event.position):
 			_detail_scroll.scroll_vertical = maxi(0, _detail_scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
 		else:
 			_scroll.scroll_vertical = maxi(0, _scroll.scroll_vertical + sgn * MenuScroll.WHEEL_PX)
@@ -1382,6 +1702,10 @@ func _input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and event.pressed and not _compact and (event.keycode == KEY_Q or event.keycode == KEY_E):
 		_detail_scroll.scroll_vertical += (-1 if event.keycode == KEY_Q else 1) * 240
+		get_viewport().set_input_as_handled()
+		return
+	if _paper > 0 and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_V:
+		toggle_full_card()
 		get_viewport().set_input_as_handled()
 		return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_X) \
@@ -1411,7 +1735,7 @@ func _input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if (event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_R) \
-			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_RIGHT):
+			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_DPAD_RIGHT and _list.columns == 1):
 		var ri := _focused_index()   # step 597: the Compendium page of the status this applies (a row that steps keeps its D-pad)
 		if ri >= 0 and ri < _entries.size() and _entries[ri].get("on_reacts") != null and not _compact:
 			Sfx.ui("ui_confirm", -8.0)

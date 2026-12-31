@@ -51,21 +51,21 @@ func _setup() -> void:
 		LootRules.fresh(LootRules.Action.DISMANTLE)])   # not saved
 	var w: GearItem = inv.gear[0]
 	var scene := arena
-	var bag := func(t: String, b: Callable):
+	var bag := func(t: String, b: Callable, extra: Dictionary = {}):
 		GameMenus.open_bag(m, player, scene)
-		m.push(t, b)
+		m.push(t, b, "", false, Callable(), extra)
 	pages = [
 		["root", func(): GameMenus.open_bag(m, player, scene)],
 		["options", func(): bag.call("Options", func(): return GameMenus.options_page(m))],
 		["controls", func(): bag.call("Controls", func(): return GameMenus.controls_page(m))],
 		["binds", func(): bag.call("Keyboard", func(): return GameMenus.binds_page(m, "key", false))],
-		["equipment", func(): bag.call("Equipment", func(): return GameMenus.equipment_page(m, player, scene))],
-		["weapons", func(): bag.call("Choose a weapon", func(): return GameMenus._weapon_page(player, m))],
-		["armor", func(): bag.call("Armor", func(): return GameMenus._armor_page(player, ArmorDef.Slot.CORE))],
+		["equipment", func(): bag.call("Equipment", func(): return GameMenus.equipment_page(m, player, scene), GameMenus.PAPER_LIST)],
+		["weapons", func(): bag.call("Choose a weapon", func(): return GameMenus._weapon_page(player, m), GameMenus.PAPER)],
+		["armor", func(): bag.call("Armor", func(): return GameMenus._armor_page(player, ArmorDef.Slot.CORE), GameMenus.PAPER)],
 		["spells", func(): bag.call("Spells", func(): return GameMenus._spell_page(m, player))],
 		["relics", func(): bag.call("Relics", func(): return GameMenus._relic_page(player))],
 		["stats", func(): bag.call("Stats", func(): return GameMenus._stats_page(player))],
-		["bag", func(): bag.call("Bag", func(): return GameMenus._bag_list(m, player, scene))],
+		["bag", func(): bag.call("Bag", func(): return GameMenus._bag_list(m, player, scene), GameMenus.PAPER)],
 		["bagitem", func(): bag.call(w.full_name(), func(): return GameMenus._bag_item_page(m, player, w, scene))],
 		["lootfilter", func(): bag.call("Loot filter", func(): return LootFilterPage.root(m, player))],
 		["lootrule", func(): bag.call("Rule 1", func(): return LootFilterPage.rule_page(m, player))],
