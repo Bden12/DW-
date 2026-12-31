@@ -22,7 +22,7 @@ PELT = {**ASC, "main": ((.48, .42, .4), FUR), "belly": ((.64, .6, .58), FUR)}
 TONES = {i: ASC for i in ("starmote", "comet_toad", "voidstalker", "prism_sentry", "cloudmaw", "starshell_sentinel", "zenith_marshal")}
 TONES |= {"dawn_lion": PELT, "solarch": PELT, "starstag": PELT, "astrarch": {**PELT, "main": ((.5, .52, .66), FUR), "belly": ((.82, .84, .9), FUR), "metal": GOLD}, "tidemoth": {**FEATH, "main": ((.56, .52, .6), FUR)}, "lunarch": {**FEATH, "main": ((.5, .48, .62), FUR), "belly": ((.74, .74, .8), (9, 9, 9))}, "aurorawing": FEATH, "skyrake": FEATH, "zenith_sovereign": {**ASC, "accent": ((.88, .82, .74), (9, 9, 9)), "metal": ((.78, .6, .42), (14, 14, 14)), "main": ((.76, .68, .58), (14, 4, 14)), "dark": ((.4, .42, .6), (14, 4, 14))}}
 
-del TONES["lunarch"]["claw"]   # step 658: its silver is painted clean, not mottled
+TONES["lunarch"]["claw"] = ((.93, .94, .97), (2, 2, 2))   # its silver is clean, not mottled (step 658), but takes the contact shadows (step 662)
 
 
 def seam(s, pts, r=.012, core=True):
@@ -178,9 +178,80 @@ def crescent(s, centre, R, a0, a1, w, normal, up, slot="metal", n=7, thick=.012)
     s.add(ribbon(pts, [max(.004, w*math.sin(math.pi*k/(n - 1))) for k in range(n)], tup(nv), thick), slot, k=.006)
 
 
+class Moon:
+    """One of the Lunarch's two silver crescents (step 662), in the space of Wing<i>: the part of a circle left when a second one is
+    taken out of it, so it is thick at the belly and comes to a point at both horns by itself. Swept as a mesh, not sculpted: the
+    ridge and the two grooves stay crisp for few triangles. Angles run from the belly (0): below it the front horn, above the back."""
+    C, R, W, HORN, TURN, H, Y = (.4, -.03), .61, .255, 93., -6., .1, .045   # centre, radius, belly width, horn angle, turn, height, level
+    # across the top from the outer rim (0) to the inner (1): height, brightness, and the height with no groove (at the horns)
+    TOP = [(0., 0., .4, 0.), (.05, .36, .7, .36), (.13, .62, 1.05, .62), (.19, .72, 1.25, .72), (.215, .4, .12, .77), (.33, .46, .1, .87), (.36, .9, 1.1, .9),
+           (.47, .97, 1.3, .97), (.56, 1., 1.4, 1.), (.6, .95, .7, .95), (.72, .66, .48, .66), (.75, .34, .1, .6), (.84, .25, .1, .44), (.87, .38, .55, .38), (1., 0., .3, 0.)]
+    UNDER = [(.85, -.4, .4, -.4), (.5, -.62, .5, -.62), (.15, -.4, .5, -.4)]
+
+    def __init__(self, s):
+        k = cs(self.HORN); self.s = s; t = (self.R**2 - (self.R - self.W)**2)/(2*(self.R - self.W) - 2*self.R*k)   # both circles meet at the horns
+        self.t, self.r = t, self.R - self.W + t
+
+    def across(self, a):
+        """The outer and the inner rim at an angle, from the outer circle's centre."""
+        k = cs(a); return self.R, -self.t*k + math.sqrt(max(self.r**2 - (self.t*sn(a))**2, 0.))
+
+    def put(self, a, rad, y): return V(((self.C[0] + rad*cs(a + self.TURN))*self.s, self.Y + y, self.C[1] + rad*sn(a + self.TURN)))
+
+    def tall(self, a): o, i = self.across(a); return self.H*max((o - i)/self.W, 0.)**.75
+
+    def at(self, a, u, lift=None):
+        """A point on the top (or, for a lift below 0, the underside), `u` across from the outer rim, raised by `lift`."""
+        o, i = self.across(a); h = self.tall(a); T = self.TOP
+        if lift is None: return self.put(a, o + (i - o)*u, 0.)
+        y = np.interp(u, [p[0] for p in T], [p[3] for p in T])*h if lift >= 0 else -.55*h*math.sin(math.pi*u)
+        return self.put(a, o + (i - o)*u, y + lift)
+
+    def collar(self, a, half, off):
+        """A band round the moon at an angle, fitted to its section."""
+        mid = self.at(a, .5, 0.); n = self.put(a + 90, 1., 0.) - self.put(a + 90, 0., 0.); T = self.TOP
+        def fn(p):
+            x, z = p[:, 0]*self.s - self.C[0], p[:, 2] - self.C[1]; rad = np.hypot(x, z); q = np.degrees(np.arctan2(z, x)) - self.TURN
+            o = self.R; i = -self.t*np.cos(np.radians(q)) + np.sqrt(np.maximum(self.r**2 - (self.t*np.sin(np.radians(q)))**2, 0)); u = np.clip((o - rad)/(o - i), 0, 1)
+            h = self.H*np.maximum((o - i)/self.W, 0)**.75; y = p[:, 1] - self.Y; up = np.interp(u, [k[0] for k in T], [k[3] for k in T])*h; dn = -.62*h*np.sin(np.pi*u)
+            return np.maximum(np.maximum(np.maximum(rad - o, i - rad), np.maximum(y - up, dn - y)*.75) - off, np.abs((p - mid) @ n) - half)
+        from kit import Shape
+        r = self.W*.75; return Shape(fn, mid - r, mid + r)
+
+    def build(self, c, joint, n=26):
+        ring = self.TOP + self.UNDER; m = len(ring); verts, faces, tint = [], [], []; A = [self.HORN*math.sin(math.pi*(k/n - .5)) for k in range(n + 1)]
+        def cut(a): x = min(max((self.across(a)[0] - self.across(a)[1])/self.W*3.2 - .9, 0.), 1.); return x*x*(3 - 2*x)      # the grooves run out before the horns
+        for a in A:
+            o, i = self.across(a); h = self.tall(a); g = cut(a)
+            for u, y, _, flat in ring: verts.append(self.put(a, o + (i - o)*u, (flat + (y - flat)*g)*h + (0. if o - i > .004 else 0.)))
+        lit = lambda a, j: (lambda g, e, u: e if e > .2 else e*g + .85*(1 - g))(cut(a), ring[j][2], ring[j][0])
+        for k in range(n):
+            for j in range(m):
+                q = [k*m + j, k*m + (j + 1) % m, (k + 1)*m + (j + 1) % m, (k + 1)*m + j]; e = [lit(A[k], j), lit(A[k], (j + 1) % m), lit(A[k + 1], (j + 1) % m), lit(A[k + 1], j)]
+                if self.s < 0: q, e = q[::-1], e[::-1]
+                faces.append(q); tint.append(e)
+        import kit
+        ob = kit.new_object(f"{joint}__moon", np.array(verts), faces, [kit.SLOTS.index("claw")]*len(faces), c.origin(joint), c.colors, sharp_deg=32)
+        ob.data.color_attributes.new("Moon", "FLOAT_COLOR", "CORNER").data.foreach_set("color", np.array([(e, e, e, 1.) for f in tint for e in f], np.float32).ravel())
+        c.objects.append(ob)
+
+
+def moon_shade(c):
+    """Bakes each moon's own light and dark (Moon.TOP) over its painted hide: bright silver on the ridge and the outer curve, a darker
+    inner bevel, near-black grooves, and a little cooler where it darkens."""
+    for ob in c.objects:
+        at = ob.data.color_attributes.get("Moon")
+        if at is None: continue
+        n = len(ob.data.loops); e = np.empty(n*4, np.float32); at.data.foreach_get("color", e); e = e.reshape(-1, 4)[:, :1]
+        hide = ob.data.color_attributes["Hide"]; h = np.empty(n*4, np.float32); hide.data.foreach_get("color", h); h = h.reshape(-1, 4)
+        slot = np.repeat([p.material_index for p in ob.data.polygons], [p.loop_total for p in ob.data.polygons]); on = np.array([m.name == "claw" for m in ob.data.materials])[slot] & (e[:, 0] > 0)
+        cool = np.array([[.9, .93, 1.1]]); h[on, :3] = np.clip(h[on, :3]*1.3*(e[on]*(1 - (1 - e[on])*(1 - cool))), 0, 1); hide.data.foreach_set("color", h.ravel())
+        ob.data.color_attributes.remove(ob.data.color_attributes["Moon"]); ob.data.color_attributes.active_color = ob.data.color_attributes["Hide"]
+
+
 def lunarch_regalia(c):
-    """The Moon Royal (step 337): the moon-disk on its back (mesh "disk": hidden when it breaks), a great silver crescent moon
-    past each wingtip (step 658), a crescent crown behind the head and long tide-veils from the tail."""
+    """The Moon Royal (step 337): the moon-disk on its back (mesh "disk": hidden when it breaks), a carved silver crescent moon
+    gripped by each wing (step 662), a crescent crown behind the head and long tide-veils from the tail."""
     d = Sculpt("belly")                                                                 # the moon-disk, tilted up off the back
     d.add(cyl((0, .38, .1), (0, .45, .14), .31, .03)); d.add(torus((0, .45, .14), .31, .018, (80, 0, 0)), "metal", k=.004)
     for k, (x, z, r) in enumerate(((.12, .05, .06), (-.1, .18, .05), (.02, .24, .035), (-.16, .02, .03), (.17, .2, .03))):
@@ -188,24 +259,14 @@ def lunarch_regalia(c):
     d.add(cyl((0, .36, .09), (0, .38, .1), .26, .01), "glow", k=.004)
     for k in range(8): a = 45*k; d.add(tip((sn(a)*.31, .45 + cs(a)*.05, .14 + cs(a)*.3), (sn(a)*.44, .45 + cs(a)*.07, .14 + cs(a)*.42), .022), "metal", k=.004)
     c.sculpt("Hips", "disk", d, .005, 1700)
-    for i in range(2):                                                                  # two great crescent moons of silver
-        s = side(c, f"Wing{i}"); w = Sculpt("claw")                                     # (step 658; "claw" is this hide's silver)
-        # a circle through the front horn, the apex past the wingtip and the back horn; all of it rides the Tip bone
-        P = [(.6, -.86), (1.15, -.1), (.66, .7)]
-        (ax, az), (bx, bz), (cx, cz) = P
-        D = 2*(ax*(bz - cz) + bx*(cz - az) + cx*(az - bz))
-        ox = ((ax*ax + az*az)*(bz - cz) + (bx*bx + bz*bz)*(cz - az) + (cx*cx + cz*cz)*(az - bz))/D
-        oz = ((ax*ax + az*az)*(cx - bx) + (bx*bx + bz*bz)*(ax - cx) + (cx*cx + cz*cz)*(bx - ax))/D
-        R = math.hypot(ax - ox, az - oz); q = [math.degrees(math.atan2(z - oz, x - ox)) for x, z in P]
-        A = [q[0] + (q[2] - q[0])*k/14 for k in range(15)]
-        pts = [((ox + R*cs(a))*s, .03, oz + R*sn(a)) for a in A]
-        W = [max(.012, .19*math.sin(math.pi*k/14)**.8) for k in range(15)]
-        w.add(ribbon(pts, W, (0, 1, 0), .022), k=.006)
-        for e in (1., -1.):                                                             # a thin dark edge both sides: the floor is pale
-            E = [(((ox + (R + e*W[k])*cs(a))*s), .03, oz + (R + e*W[k])*sn(a)) for k, a in enumerate(A)]
-            chain(w, E, [.02]*15, "dark", .006)
-        for j, x, z in ((4, .58, -.36), (10, .46, .17)): w.add(limb((x*s, .0, z), pts[j], .022, .032), k=.012)    # two spars in to the wing
-        c.sculpt(f"Wing{i}", "crescents", w, .0048, 900, max_cell=.01)
+    for i in range(2):                                                                  # two carved silver moons, one gripped by each wing (step 662)
+        s = side(c, f"Wing{i}"); m = Moon(s); m.build(c, f"Wing{i}"); w = Sculpt("accent"); g = Sculpt("metal")
+        for q, u, k, bone in ((-31, .2, 1., [(.4, .05, -.39), (.58, .055, -.425), (.7, .055, -.41)]), (27, .58, .72, [(.5, .03, -.06), (.6, .05, .02), (.7, .055, .1)])):
+            r = m.at(q, 1.03, .012); chain(w, [(x*s, y, z) for x, y, z in bone] + [tup(r)], [.02, .03*k, .034*k, .042*k], k=.02)     # the wing's own bone swells into a knuckle
+            for e in (1., -1.):                                                         # and closes two fingers over the moon
+                chain(w, [tup(r)] + [tup(m.at(q + 6*e*(1.2 - j), 1. - (1. - u)*j, .012)) for j in (.35, .7, 1.)], [.032*k, .025*k, .019*k, .007], k=.01)
+        g.add(m.collar(-31, .02, .01), k=.003)                                          # the leading edge's grip has a dark gold band between them
+        c.sculpt(f"Wing{i}", "grips", w, .0048, 520, max_cell=.009); c.sculpt(f"Wing{i}", "collars", g, .0045, 150, max_cell=.007)
     h = Sculpt("metal"); crescent(h, (0, .2, .06), .2, -120, 120, .05, (0, 0, 1), (0, 1, 0)); h.add(ball((0, .41, .06), .03), "glow", k=.004)
     c.sculpt("Head", "halo", h, .004, 900)
     t = Sculpt("dark")
@@ -215,7 +276,7 @@ def lunarch_regalia(c):
 
 def lunarch(c):
     """The Moon Royal (step 330, R4-18; its own art since step 337): the Tidemoth grown vast (the game scales it), with its regalia."""
-    tidemoth(c, lunarch_regalia, "lunarch")
+    tidemoth(c, lunarch_regalia, "lunarch"); moon_shade(c)
 
 
 def astrarch(c):
