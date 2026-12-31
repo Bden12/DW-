@@ -200,6 +200,7 @@ func _maker(kind: String, pays: bool) -> Callable:
 
 func _adopt(e: Enemy, pays: bool) -> void:
 	e.add_to_group(BROOD)
+	e.can_leash = false   # the hall is longer than a leash: they gave up and stood by their vent, and the round never ended
 	if not pays:
 		e.reward_mult = 0.0   # no experience, no drops (test_arena._on_enemy_died)
 	_brood.append(e)
@@ -225,6 +226,8 @@ func waiting_on() -> String:
 		if is_instance_valid(e) and not e.is_dead():
 			out += "; %s at %s, hp %.0f of %.0f%s%s%s" % [e.display_name(), local_of(e), e.hp, e.max_hp, ", buried" if e.buried else "",
 				"" if inside(local_of(e)) else ", OUT OF THE HALL", "" if e.is_physics_processing() else ", asleep"]
+			if e.aggro_range > 0.0 or e._returning:
+				out += ", NOT HUNTING"
 	for q in get_tree().get_nodes_in_group("emerging") if is_inside_tree() else []:
 		if q.room == BROOD:
 			out += "; emerging %s, %d left" % [q.style, q._left]

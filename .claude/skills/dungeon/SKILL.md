@@ -137,7 +137,8 @@ Model for a small sanctum: `dawn_sanctum.gd` (map and checks `tools/dawn_map.py`
 
 - Two more (step 678, the Crucible's): `CrucibleTrial` is the base for a trial with a start plate, a chest sealed until a finish, grades, pay and a retry; fill in `_build`, `_begin`, `_step`, `_quiet`.
   A dungeon is built before it is in the tree, so call `prepare()` after `add_child`. A low bar needs about 11 m/s: one near running speed can't be jumped by someone running along with it,
-  and two bars at once leave spots no jump clears. Play it by script in seconds before any render: `tools/screenshot_crucible_trials.gd`.
+  and two bars at once leave spots no jump clears. Enemies you spawn yourself in a hall longer than about 15 m need `can_leash = false` (as `AmbushRoom` does when it seals), or they give up
+  and the round never ends. Play it by script in seconds before any render: `tools/screenshot_crucible_trials.gd`.
 
 ## The Moonwell Sanctum (step 323, region 4)
 A region with several dungeons builds one by key: `TestArena.dungeon_key` (`moon`) and `current_dungeon_script()` read `RegionDef.dungeons[].dungeon_script`

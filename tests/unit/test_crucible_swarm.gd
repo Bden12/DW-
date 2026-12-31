@@ -219,6 +219,7 @@ func test_waves_pay_the_first_time_and_tanks_never() -> void:
 	var b: Enemy = s._maker("Splicerling", false).call(Vector3.ZERO)
 	check(a.reward_mult > 0.0 and b.reward_mult == 0.0, "a paying one and one that doesn't")
 	check(s.brood_left() >= 2, "both count")
+	check(not a.can_leash and not b.can_leash, "and neither gives up the chase in a hall longer than a leash")
 	pc.position = Vector3(0, 0, -20)
 	s.advance(DT, [pc])
 	check(s.state == CrucibleTrial.State.READY and s.brood_left() == 0, "walking out clears the hall")

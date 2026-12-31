@@ -111,7 +111,7 @@ func _process(delta: float) -> bool:
 			return false
 		_go(p, t.plate_at, 0.4)
 		return false
-	if t is SwarmTrial and frames % 30 == 0 and t.waiting_on().contains("OUT OF"):
+	if t is SwarmTrial and frames % 30 == 0 and (t.waiting_on().contains("OUT OF") or t.waiting_on().contains("NOT HUNTING")):
 		print("STRAY %.1f s: %s" % [t.elapsed, t.waiting_on()])
 	if t is GridTrial:
 		_play_grid(p, t)
