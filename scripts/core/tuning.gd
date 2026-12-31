@@ -380,8 +380,9 @@ const ZS_HAND_OPEN_REST := 0.3
 const ZS_HAND_TELL := 1.0
 const ZS_HAND_LEAD := 0.8
 const ZS_HAND_SWEEP := 1.5
-const ZS_HAND_RATE := 0.85
-const ZS_HAND_WIDTH := 0.7
+## Step 687: 0.85 and 0.7 before; beside her (2.4 to 3.2 m) the bar took so long to pass that a real jump came down on its back edge.
+const ZS_HAND_RATE := 0.935
+const ZS_HAND_WIDTH := 0.63
 const ZS_HAND_BLOW := 1.0
 const ZS_FALL_SHARE := 0.08
 const ZS_SHIELD_SUN := 1.2

@@ -308,6 +308,39 @@ func test_a_hand_sweeps_over_you_unless_you_jump_and_holds_nothing_up() -> void:
 			_free([p, e])
 
 
+## Step 687: the test above hangs in the air; this one jumps. Pressed 0.12 s before the bar comes, let go early (0.35 s), 2.4 m from her: where you stand to hit her.
+func test_a_short_real_jump_beside_her_clears_a_hand() -> void:
+	const STEP := 1.0 / 60.0
+	for ring in 3:
+		var p := _player(Vector3(2.4, 0, 0))
+		var e := _boss("Zenith Sovereign", p, Enums.Mode.NORMAL) as ZenithSovereign
+		_tick(e)
+		e._send_hand(ring)
+		var m := e.hands[0]
+		var s: Dictionary = m.shots[0]
+		var half := asin((s.w * 0.5 + p.telegraph_margin()) / 2.4)
+		var comes: float = s.tell + (Tuning.ZS_HAND_LEAD - half) / absf(s.rate)
+		var v := 0.0
+		var y := 0.0
+		var up := -1.0
+		for _wait in 900:
+			if m.is_done():
+				break
+			if up < 0.0 and m._clock >= comes - 0.12:
+				up = 0.0
+				v = Tuning.JUMP_SPEED
+			if up >= 0.0:
+				up += STEP
+				if up >= 0.35 and up - STEP < 0.35 and v > 0.0:
+					v *= Tuning.JUMP_CUT
+				v -= PlayerController.GRAVITY * STEP * (Tuning.APEX_GRAVITY_MULT if absf(v) < Tuning.APEX_SPEED else (Tuning.FALL_GRAVITY_MULT if v < 0.0 else 1.0))
+				y = maxf(y + v * STEP, 0.0)
+			p.global_position.y = y
+			e._physics_process(STEP)
+		check(up > 0.0 and not m.hit_any, "%s ring: a jump clears it" % ZenithSovereign.RING_NAMES[ring])
+		_free([p, e])
+
+
 # --- Bellwether ---------------------------------------------------------------------------------------------------
 
 func test_the_rot_crawls_after_the_ram_and_a_walk_outpaces_it() -> void:
