@@ -408,7 +408,7 @@ static func _knellborn_of(floor_id: StringName) -> String:
 
 static func _deep(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Under the Drowned Spire lies a dark mine. You go down behind the Glimmerwick, a lantern beetle, from the shaft in camp. Stay in its light: outside it the Hush settles on you and drains your HP. Hold the lampstead at the end of a cave and the road goes on.")
+	var b := B.p("Under the Drowned Spire lies a dark mine. You go down behind the Glimmerwick, a lantern beetle, from the shaft in camp. Stay in its light: outside it the Hush settles on you and drains your HP. Hold the lampstead at the end of a cave and the road goes on. The cave falls quiet then, but past the lamps the Hush still drains you, at %s of its strength." % B.pct(Tuning.DEEP_HUSH_HELD))
 	b += B.p("The Deep Chart shows the caves ahead. A trip costs glowmoss, more the deeper you go. The enemies climb one Overload level every %d depths, on top of your mode. At depth %d stands the Drowned Gate with the Lode Warden behind it; below that the Deep has no end." % [roundi(1.0 / float(Tuning.DEEP_DEPTH.overload)), DeepChart.LAST])
 	var rows: Array = []
 	for k in DeepChart.KINDS + [DeepChart.HAZARD, DeepChart.COLOSSUS]:

@@ -753,6 +753,7 @@ const STATUSES := {
 ## Step 404 (GDD 20), the Lantern Deep. The Hush: seconds of grace out of the light, stacks a second after it, the most
 ## stacks, the share of max HP a second each one drains, and stacks a second any light takes off.
 const DEEP_HUSH := {"grace": 2.0, "rate": 1.0, "max": 10, "share": 0.008, "fade": 4.0}
+const DEEP_HUSH_HELD := 0.5           # step 650: the Hush's strength once the lampstead is held: its drain, and how hard the screen closes
 const DEEP_LEVELS := Vector2i(14, 60)   # the first depth's enemy levels: they follow yours
 ## Step 484: how wide a band the modes above Normal count for the Deep (as the regions' dungeons, 7 to 15). Its own 14-60 is that wide only so that
 ## Normal can follow you; counted whole it put depth 1 at level 155 on Nightmare, falling to 115 further down.

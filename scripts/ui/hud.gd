@@ -8,7 +8,8 @@ extends CanvasLayer
 ##                 holding: weapon (rarity colour) and its tech toward the next grade, spell, relic
 ##   top right     the minimap, gold and shards, the dungeon timer, the goal line (not in boss fights or sieges)
 ##   top centre    the boss bar (only in a boss fight); the siege panel (wave, Wardheart bar in
-##                 blue with its percent, sap, what comes next) while the Gate Siege is on
+##                 blue with its percent, sap, what comes next) while the Gate Siege is on; under it a band
+##                 when a lane breaks through (BreachAlert); edge markers for the heart and offers
 ##   bottom centre the four quick slots (the selected one lit), the use/talk prompt above them
 ##   bottom left   the message log, lines fading as they age
 ##   bottom right  "H Controls": every control in an overlay (kept off the screen otherwise)
@@ -96,6 +97,8 @@ var _siege_title: Label
 var _order_row: HBoxContainer      # step 500: "Attack the Rotbloom: ..." for the whole last stage
 var _order: Label
 var _heart_marker: HeartMarker
+var _offer_marker: HeartMarker
+var breach_alert: BreachAlert
 var _siege_bar: Bar
 var _siege_next: Label
 var _siege_offer: Label
@@ -336,6 +339,11 @@ func _stack_top() -> void:
 	_boss_box.position.y = floor_y + 6.0 if grow and floor_y > 0.0 else 18.0
 	if _boss_box.visible:
 		floor_y = maxf(floor_y, _boss_box.position.y + _boss_box.get_combined_minimum_size().y)
+	if breach_alert != null and _siege_box.visible:   # under the siege panel, and under the boss bar if both show
+		breach_alert.position.y = maxf(150.0, floor_y + 8.0)
+		if breach_alert.visible:   # an edge marker clamped to the top gives way to the band (its arrow reaches up 40)
+			for marker in [_heart_marker, _offer_marker]:
+				marker.position.y = maxf(marker.position.y, breach_alert.position.y + breach_alert.size.y + 46.0)
 	if _alarm_label != null:
 		_alarm_label.position.y = maxf(120.0, floor_y + 4.0) if grow else 120.0
 
@@ -616,6 +624,11 @@ func _build_siege() -> void:
 	_order.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_heart_marker = HeartMarker.new()
 	add_child(_heart_marker)
+	_offer_marker = HeartMarker.new("offer", UiStyle.safe())
+	add_child(_offer_marker)
+	breach_alert = BreachAlert.new()
+	breach_alert.position = Vector2(450, 150)
+	add_child(breach_alert)
 	# The Wardheart's bar is blue (friendly, art README §2); its percent is written too.
 	_siege_bar = Bar.new()
 	_siege_bar.fill = Color(0.3, 0.65, 1.0)
@@ -648,8 +661,12 @@ func _update_siege() -> void:
 	_siege_box.visible = on
 	var target: RotHeart = siege.target_heart() if on else null
 	_heart_marker.point_at(null if minimap.expanded else target, player)
+	var offered := on and siege.offers.is_open() and not minimap.expanded
+	_offer_marker.point_at_spot(siege.to_global(siege.heart) if offered else null, player,
+		"Offer: until wave %d" % siege.offers.closes_at if offered else "")
 	_order_row.visible = target != null
 	if not on:
+		breach_alert.clear()
 		return
 	if target != null:
 		_order.text = siege.order_text()
@@ -667,35 +684,160 @@ func _update_siege() -> void:
 		_heart_break.set_value(h.break_gauge, h.break_max)
 
 
-## Step 500: where the thing to attack is, while it is off the screen or far off: its skull and the distance, held at
-## the screen's edge with an arrow toward it.
-class HeartMarker:
-	extends Control
-	const FAR := 16.0                       # m: nearer than this and on screen, it speaks for itself
-	const INSET := Vector4(90, 230, 90, 170)   # left, top, right, bottom: clear of the bars and the siege panel
-	var _dir := Vector2.RIGHT
-	var _icon: UiIcon
-	var _dist: Label
+## Step 649: a lane has broken through to the Wardheart.
+func breach(from: GateSiege) -> void:
+	siege = from
+	if breach_alert.leak(from.last_leak_lane, from.heart_fraction(), from.maws):
+		Sfx.ui("siege_breach", 0.0 if breach_alert.low else -3.0)
 
+
+## Step 649: the band across the top of the screen when the Wardheart is hit. Leaks close together share one alert (it
+## updates, without a new flash or sound); falling under `LOW` flashes once more, in a taller form. One soft pulse,
+## no strobe. It sits under the siege panel, well above the ground telegraphs.
+class BreachAlert:
+	extends Control
+	const HOLD := 3.5       # s it stays after the last hit
+	const FLASH := 0.6      # s the one pulse takes
+	const LOW := 0.3        # the Wardheart's share under which it takes the stronger form
+	const WIDTH := 700.0
+	var left := 0.0
+	var share := 1.0
+	var low := false
+	var lanes: Array[int] = []      # lane indices in this alert
+	var mouths := {}                # lane -> its maw's place, for the arrows
+	var flashes := 0
+	var _flash := 0.0
 
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visible = false
-		_icon = UiIcon.make("enemy", UiStyle.danger(), 40.0)
+		size = Vector2(WIDTH, 44)
+
+	## A hit on the Wardheart, `lane` < 0 when no lane did it. True when it flashed (a new alert, or the drop under LOW).
+	func leak(lane: int, heart_share: float, maws: Array = []) -> bool:
+		var fresh := left <= 0.0
+		if fresh:
+			lanes.clear()
+			mouths.clear()
+			low = false
+		var worse := not low and heart_share < LOW
+		share = heart_share
+		low = heart_share < LOW
+		if lane >= 0:
+			if not lanes.has(lane):
+				lanes.append(lane)
+				lanes.sort()
+			if lane < maws.size():
+				mouths[lane] = maws[lane]
+		left = HOLD
+		size.y = 62.0 if low else 44.0
+		visible = true
+		if fresh or worse:
+			_flash = FLASH
+			flashes += 1
+		queue_redraw()
+		return fresh or worse
+
+	func tick(delta: float) -> void:
+		if left <= 0.0:
+			return
+		left -= delta
+		_flash = maxf(_flash - delta, 0.0)
+		visible = left > 0.0
+		queue_redraw()
+
+	func clear() -> void:
+		left = 0.0
+		visible = false
+
+	func title() -> String:
+		var what := "THE WARDHEART IS STRUCK"
+		if not lanes.is_empty():
+			var numbers := lanes.map(func(i): return str(i + 1))
+			what = "BREAKING THROUGH: LANE%s %s" % ["S" if lanes.size() > 1 else "", " + ".join(numbers)]
+		return what
+
+	func detail() -> String:
+		return ("WARDHEART FAILING: %d%% LEFT" if low else "Wardheart %d%% left") % ceili(share * 100.0)
+
+	func _draw() -> void:
+		var glow := _flash / FLASH
+		var red := UiStyle.danger()
+		var box := Rect2(Vector2.ZERO, size)
+		draw_rect(box, Color(0.05, 0.02, 0.03, 0.78).lerp(Color(red, 0.9), glow * 0.7))
+		for y in [0.0, size.y - (4.0 if low else 2.0)]:
+			draw_rect(Rect2(0, y, size.x, 4.0 if low else 2.0), red)
+		var font := UiStyle.font(0.5, 2)
+		var fs := UiStyle.px(21)
+		var line := title() if low else "%s   ·   %s" % [title(), detail()]
+		while fs > 12 and font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x > size.x - 150.0:
+			fs -= 1
+		_text(font, line, fs, 28.0, UiStyle.TEXT)
+		if low:
+			_text(font, detail(), UiStyle.px(17), 52.0, UiStyle.GOLD)
+		var x := 26.0
+		for i in lanes:
+			if mouths.has(i):
+				_arrow(Vector2(x, size.y * 0.5), mouths[i])
+				x += 30.0
+
+	func _text(font: Font, line: String, fs: int, y: float, col: Color) -> void:
+		var at := Vector2((size.x - font.get_string_size(line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x) * 0.5, y)
+		draw_string_outline(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, 6, UiStyle.INK)
+		draw_string(font, at, line, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col)
+
+	## Toward a lane's mouth from the middle of the view (the ground turned as the camera sees it, as on the map).
+	func _arrow(at: Vector2, mouth: Vector3) -> void:
+		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+		if cam == null:
+			return
+		var ahead := cam.global_position
+		var f := -cam.global_transform.basis.z
+		if absf(f.y) > 0.05:   # where the view meets the ground
+			ahead += f * absf((cam.global_position.y - mouth.y) / f.y)
+		var dir := Minimap.compass_screen_dir(Vector2(mouth.x - ahead.x, mouth.z - ahead.z), cam.global_rotation.y)
+		var side := Vector2(-dir.y, dir.x)
+		var tri := PackedVector2Array([at + dir * 13.0, at - dir * 9.0 + side * 10.0, at - dir * 4.0, at - dir * 9.0 - side * 10.0])
+		draw_colored_polygon(tri, UiStyle.TEXT)
+		draw_polyline(tri + PackedVector2Array([tri[0]]), UiStyle.INK, 2.0)
+
+
+## Step 500: where the thing to attack is, while it is off the screen or far off: its skull and the distance, held at
+## the screen's edge with an arrow toward it. Step 649: the Wardheart's offer uses the same marker, blue, with words.
+class HeartMarker:
+	extends Control
+	const FAR := 16.0                       # m: nearer than this and on screen, it speaks for itself
+	const INSET := Vector4(90, 270, 90, 170)   # left, top, right, bottom: clear of the bars and the siege panel
+	var _dir := Vector2.RIGHT
+	var _icon: UiIcon
+	var _dist: Label
+	var _col: Color
+
+
+	func _init(icon: String = "enemy", col: Color = UiStyle.danger()) -> void:
+		_col = col
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visible = false
+		_icon = UiIcon.make(icon, col, 40.0)
 		_icon.position = Vector2(-20, -20)
 		add_child(_icon)
 		_dist = UiStyle.label(self, "", 15, UiStyle.TEXT, UiStyle.font(0.5, 4), 6)
-		_dist.position = Vector2(-40, 22)
-		_dist.size = Vector2(80, 20)
+		_dist.position = Vector2(-90, 22)
+		_dist.size = Vector2(180, 20)
 		_dist.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 
 	func point_at(heart: Node3D, player: Node3D) -> void:
+		point_at_spot(null if heart == null else heart.global_position, player)
+
+
+	## `spot_at`: the place (Vector3) or null to hide; `words` stand under the icon, over the distance.
+	func point_at_spot(spot_at: Variant, player: Node3D, words: String = "") -> void:
 		var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
-		if heart == null or cam == null or not is_instance_valid(player):
+		if spot_at == null or cam == null or not is_instance_valid(player):
 			visible = false
 			return
-		var at := heart.global_position + Vector3(0, 2.0, 0)
+		var at: Vector3 = spot_at + Vector3(0, 2.0, 0)
 		var view := get_viewport().get_visible_rect().size
 		var far := Vector2(at.x - player.global_position.x, at.z - player.global_position.z).length()
 		var spot := HeartMarker.place(view, cam.unproject_position(at), cam.to_local(at), far)
@@ -704,7 +846,7 @@ class HeartMarker:
 			return
 		position = spot.at
 		_dir = spot.dir
-		_dist.text = "%d m" % roundi(far)
+		_dist.text = ("%s\n%d m" % [words, roundi(far)]) if words != "" else "%d m" % roundi(far)
 		queue_redraw()
 
 
@@ -729,7 +871,7 @@ class HeartMarker:
 		var side := Vector2(-_dir.y, _dir.x)
 		var tip := _dir * 40.0
 		var tri := PackedVector2Array([tip, _dir * 25.0 + side * 11.0, _dir * 25.0 - side * 11.0])
-		draw_colored_polygon(tri, UiStyle.danger())
+		draw_colored_polygon(tri, _col)
 		draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.02, 0.02, 0.04), 2.0)
 
 
@@ -918,6 +1060,8 @@ func _process(delta: float) -> void:
 		_timer_box.reset_size()   # a box grows with its text but never shrinks by itself
 	_update_boss()
 	_update_siege()
+	if not get_tree().paused:   # the HUD runs behind menus; the alert waits for you
+		breach_alert.tick(delta)
 	ordeal_panel.update()
 	_stack_top()
 	_stack_right()
