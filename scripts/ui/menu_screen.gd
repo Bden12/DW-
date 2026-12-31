@@ -1259,19 +1259,24 @@ func _refresh_hero() -> void:
 		return
 	var wide: bool = not _stack.is_empty() and _stack[-1].get("wide", false)
 	_hero_col.visible = hero != null and is_instance_valid(hero) and not wide and not (_paper > 0 and _full_card)
+	var page: Dictionary = _stack[-1] if not _stack.is_empty() else {}
+	if page.has("who"):
+		for n in [_hp_bar, _mp_bar, _stat_grid]:
+			n.visible = false
+		_show_who(page)
+		return
 	if _paper > 0:
 		_hp_bar.visible = false
 		_mp_bar.visible = false
-		var page: Dictionary = _stack[-1]
 		_stat_grid.visible = page.get("stats", _slots.visible)   # the Forge shows neither: the page says what changes
 		_refresh_slots()
-		if page.has("who"):
-			_show_who(page)
-			return
 	if not _hero_col.visible:
 		return
 	var p := hero.progress
 	_hero_name.text = hero.form.display_name
+	if _hero_line.autowrap_mode != TextServer.AUTOWRAP_OFF and UiStyle.text_scale() <= 1.0:
+		_hero_line.autowrap_mode = TextServer.AUTOWRAP_OFF
+		_hero_line.custom_minimum_size.x = 0.0
 	_hero_line.text = "Level %d  ·  %s  ·  %s" % [p.level, Enums.Stage.keys()[hero.form.stage].capitalize(),
 		hero.form.arms_name]
 	(_hp_bar.get_theme_stylebox("fill") as StyleBoxFlat).bg_color = SignalPalette.get_color("hp_ok")   # Colorblind can change under an open menu
@@ -1304,9 +1309,14 @@ func _refresh_hero() -> void:
 
 ## Step 690: a person standing where your creature would, head to toe.
 func _show_who(page: Dictionary) -> void:
-	_hero_col.visible = not _full_card
+	_hero_col.visible = not (_paper > 0 and _full_card)
 	_hero_name.text = page.get("who_name", page.title)
-	_hero_line.visible = false
+	_hero_line.text = page.get("who_line", "")
+	_hero_line.visible = _hero_line.text != ""
+	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_hero_line.custom_minimum_size.x = _portrait.custom_minimum_size.x
+	if _paper == 0:   # behind a counter: the column is theirs, so they stand taller
+		_portrait.custom_minimum_size.y = 460.0 - UiStyle.grown(180.0)
 	var key := "who/%s" % page.who
 	if key == _model_key:
 		return

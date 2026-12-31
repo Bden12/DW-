@@ -54,7 +54,7 @@ The owner saw the sheets (`art/ui-overhaul/1-…` to `4-…`, mockups with place
 before-and-after, so show the current form small beside the new one if it fits cheaply.
 
 4. **Pause, Mode Stone, quest log (step 690, done).** Paper pages: creature (Shardkeeper on the quest log) left, one list right.
-5. **Shops.** Keeper standing left, stock list, the item card of the focused piece.
+5. **Shops (step 693, done).** Keeper standing left, stock list, the item card of the focused piece.
 6. **Evolution Shrine.** The focused form huge, the current one small beside it, the forms along the bottom.
 7. **Options, title too.** Tabs over wide rows with a help box. No setting added or removed; the title bot's row
    count must be kept right (`settings-option`).
