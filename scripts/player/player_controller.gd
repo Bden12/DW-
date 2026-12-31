@@ -587,6 +587,18 @@ func apply_terrain(mult: float) -> void:
 	_terrain_t = 0.15
 
 
+## In a jump (or thrown up by a vent) and off the floor. Stepping off a ledge is not one.
+func in_jump() -> bool:
+	return _airborne and not is_on_floor()
+
+
+## Leaving the floor drops the slow left over from it (step 645: the 0.15 s hold followed you into the jump). Whatever
+## still drags at you in the air (a latched creature, a fence) says so again on its own next frame.
+func _leave_ground() -> void:
+	terrain_mult = 1.0
+	_terrain_t = 0.0
+
+
 ## Thrown by something (a geyser): this velocity is added to your walking and fades out.
 func shove(v: Vector3) -> void:
 	if _perk(&"rooted"):
@@ -1078,6 +1090,7 @@ func _update_jump(delta: float) -> void:
 		_jump_buf = 0.0
 		_airborne = true
 		_jump_cut_done = true
+		_leave_ground()
 		return
 	var jump_action := PlayerInput.action(player_id, "jump")
 	if Input.is_action_just_pressed(jump_action):
@@ -1092,6 +1105,7 @@ func _update_jump(delta: float) -> void:
 		_jump_buf = 0.0
 		_jump_cut_done = false
 		_airborne = true
+		_leave_ground()
 		Sfx.play("whoosh", global_position + Vector3(0, 0.5, 0), -12.0, 1.4, true)
 	elif _airborne and not _jump_cut_done and velocity.y > 0.0 and not Input.is_action_pressed(jump_action):
 		velocity.y *= Tuning.JUMP_CUT   # let go early: a short hop
