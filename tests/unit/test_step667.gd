@@ -335,3 +335,20 @@ func test_a_cart_hurts_it_only_while_it_is_open() -> void:
 	check(gauge[0] > e.break_max * 0.3, "its gauge fills")
 	check(e.lamp_hp < e.lamp_max, "and a lamp cracks")
 	_end()
+
+
+# --- Where it is drawn (step 675) ----------------------------------------------------------------------------
+
+func test_it_is_drawn_with_its_feet_on_the_floor() -> void:
+	var e := _set_up(Vector3(0, 0, -4), Vector3(9, 0, 8))
+	for i in 30:
+		e._process(DT)
+	var y := e.model.global_position.y - e.global_position.y
+	check(absf(y) < 0.05, "its model stands on the floor (%.2f m off it)" % y)
+	e._down_goal = LodeWarden.HALF_OUT
+	e._down = LodeWarden.HALF_OUT
+	e.under = true
+	e._process(DT)
+	y = e.model.global_position.y - e.global_position.y
+	check(absf(y + LodeWarden.HALF_OUT) < 0.05, "half out, it is down by that much (%.2f m)" % y)
+	_end()
