@@ -36,6 +36,8 @@ skip it, the title is enough. Still ask or report in your own chat too. Don't me
 A session that starts others (a playtest round, a plan) keeps running its own batch, but its questions go here too.
 
 ## 3. The report ("status", in any session)
+Give every time in Pacific (America/Los_Angeles, "9:38 AM Pacific"), never UTC.
+
 Gather, side by side, and read nothing else:
 - `list_sessions` (`mine: true`, `limit: 30`): every row not titled `*`, and every row whose bucket isn't completed.
 - `tools/sh/branches.sh --brief`: open branches, their claims and age.

@@ -662,6 +662,17 @@ charge always ends with it stuck in the mud for 2.5 s, open from every side and 
 uproot → roots. Clearing the room drops the **Rot Key** once. The bot fight takes about 34 s (stuck 1, 11 hits while
 stuck; the bot never circles), and the bot checks it was stuck and hit while stuck.
 
+*His room, the briar bed (step 680, playtest 6 row B6; `BriarBed`, numbers `Tuning.TW_*`; [18](18-bosses.md) "The boss arena standard").* Built by the Hollow over all of `B`, run by him, asleep once he falls.
+- **Briars**, from 3 s in: a red strip from wall to wall through where you stand (1.0 s on every mode), then thorns run down it at 14 m/s: step off, or hop the front.
+  8% of max HP, x the mode as every hazard. The next runs the other way across, after 2.6 s of quiet (1.8 s from half health). None starts while two red marks are on you or during
+  Hard's *Grasping roots*, and a bound player isn't cut.
+- **Openings:** each time he is stuck or kneels one comes through him, on the side you stand.
+- **Overgrowth** (half health; he had no phases before): a briar leaves root clumps in its wake for 7 s, solid to you and to shots, with gaps to walk through and never on you, him or a bulb.
+  A charge into one breaks it and holds him 3.5 s instead of 2.5 ("Tangled!").
+- **Three rot bulbs:** burst within 4 m of him, by your blow or by his charge running it over, one rots his bark: 5 s on his knees, open from every side, +50% damage, the room at half pace.
+  Fresh bark holds against the next for 14 s after. A burst also withers the hedge in its reach.
+- Bot (Normal / Hard, two runs each): his fight 21, 21 / 43, 49 s, before the step 31, 31 / 46, 82 s; the briars cut it once / four times. It never uses a bulb or the hedge: those are proven by unit tests only.
+
 **The Gloam Matriarch** (step 156, `GloamMatriarch`; GDD 18) holds `M`, the boss room (level +3): four root pillars,
 lily islands and a mere along the walls (`_build_mere`). Her kill opens a return portal there (`open_portal`). The
 bot fights her at the end of the route and checks she leapt and sank, was hit while sunk or lodged, reached the
