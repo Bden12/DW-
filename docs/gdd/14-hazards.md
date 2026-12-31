@@ -135,6 +135,8 @@ local space: the entry arch and shutter at x = 0, the start plate `LASER_RUN_WAL
 | **Sunbeam** *(signature)* | a sun-eye fires a flat beam (`SunLens.trace`, up to 4 bounces) that **reflects off `SunMirror`s**; 2.5 s quiet, a **red dashed line** over the whole path for 0.7 s, then the light for 0.5 s. `turning` mirrors step one notch per cycle; a Sunlens puzzle turns them by hand | 12% max HP and Burn, once per cycle | `sunbeam`, rays |
 | **Glare zone** | a sunlit patch with a rising shimmer; 1.5 s inside heats you (a hum), then a Burn stack (3% hit) each second; `shades` rectangles are safe and cool you twice as fast; leaving cools you | Burn | `glare`, sun |
 | **Solar flare** | 3.0 s quiet; a red closing ring for 1.0 s, then a 0.4 s burst, radius 2.5 m | 10% max HP and Burn | `flare`, burst |
+- **Together in a run** (step 672): the Dawn Sanctum's flare run (`FlareRun`, GDD 09) is a glare that grows behind you, pillars for shade and flares on one beat. It steps
+  its own hazards and starts them with `SunHazard.restart(offset)`, so every try plays the same beat.
 - **Sounds:** `sun_beam`, `sun_flare_warn`, `sun_flare` (the beam's warning reuses `moon_chime`; the glare reuses `glare_hum`, `glare_burn`). Gallery: `tools/sh/render.sh hazard_gallery out.png <idle|warn|live> sun`. Tests: `tests/unit/test_sun_hazards.gd`.
 
 **Execution rules for the three star sets (step 386).** What is drawn is what hits: a beam is a `LightBeam` on the traced path itself, its

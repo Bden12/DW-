@@ -18,14 +18,14 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 1 | D | Normal 25% harder, packs that can kill, the parry cue | 651 | `tuning.gd`, `enemy.gd`, `field_area.gd` (`_pack`), `attack_telegraph.gd`, `ordeal_guardian.gd` | L |
 | 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
-| 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
+| 3 | B2 | Specimen Zero | 665, done | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
-| 4 | R | Flare run | next free | `dawn_sanctum.gd` (room X) | M |
+| 4 | R | Flare run: **done, step 672** ([PLAN-flare-run.md](PLAN-flare-run.md)) | 672 | `flare_run.gd`, `dawn_sanctum.gd` (room X) | M |
 | 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
 | 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
@@ -72,12 +72,12 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | open |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
-| Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | open |
+| Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
 | Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | open |
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
-| Flare run is lame | Three flares and a chest in one room | R | open |
+| Flare run is lame | Three flares and a chest in one room | R | built, step 672 |
 | Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
 | Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
@@ -86,7 +86,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
-| Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | open |
+| Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | done (step 667); not played yet |
 | Normal 25% harder overall | See D | D | open |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |

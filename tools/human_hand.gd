@@ -8,6 +8,8 @@ extends RefCounted
 ##   blows  - what regular enemies booked on the player (GroupTactics): parry, guard, or miss it;
 ##   shots  - an enemy projectile on its way here that nobody booked (bosses): guard or parry it.
 ## Live floor hazards are walked off and waited for.
+## A low laser that will reach it is jumped (step 665: the room's sweeping beams and Specimen Zero's own), his tall turn is met in the blue ring.
+## Not taught: a gate's still beam across a corridor (it walks through as it always did).
 ##
 ## The numbers in SKILLS are assumptions until they are fitted to real play. Reaction: about 0.25 s for a good gamer, 0.30 average,
 ## 0.35 for someone who doesn't play, half as much again when there is a choice to make (WPI, reaction times in games).
@@ -34,6 +36,10 @@ const HAZARD_PATIENCE := 4.0   # s it waits for a hazard on its way before it ru
 const HEADINGS := 24
 const STILL_HOT := 0.5        # s it keeps off a line that has landed (a beam burns on)
 const LOOK_AGAIN := 0.12      # s it keeps to the way out it chose
+const BEAM_LOOK := 1.2         # s ahead it can judge where a moving beam will be
+const BEAM_STEP := 0.04
+const JUMP_LEAD := 0.14        # s before a low beam arrives that a jump clears it
+const JUMP_HOLD := 0.35        # s the jump button stays down
 const JUST := 0.3             # s a mark is remembered after it lands (to say why a hit got through)
 
 var skill: Dictionary
@@ -45,7 +51,7 @@ var charge := false            # ... as a charged blow
 var face_at := Vector3.INF     # what it is attacking
 var spell := -1                # a spell slot to cast
 ## What came of it: marks, blows and shots seen, and how each was answered.
-var tally := {"marks": 0, "blows": 0, "shots": 0, "missed": 0, "late": 0, "step": 0, "parry_try": 0, "guard_try": 0, "parried": 0, "guarded": 0, "waited": 0.0, "swings": 0, "casts": 0}
+var tally := {"marks": 0, "blows": 0, "shots": 0, "missed": 0, "late": 0, "step": 0, "parry_try": 0, "guard_try": 0, "parried": 0, "guarded": 0, "waited": 0.0, "swings": 0, "casts": 0, "beams": 0, "hops": 0}
 
 var leads: Array = []          # how long before it lands each blow could first be seen
 var _clock := 0.0
@@ -57,6 +63,8 @@ var _way := Vector3.ZERO
 var _way_until := -1.0
 var _way_far := 0.0
 var _hazards := {}             # hazard id -> when it will be noticed as live
+var _beams := {}               # what throws a beam -> its plan for this pass
+var _jump_until := -1.0
 var _down := {}                # action -> the time it is let go
 var _next_swing := 0.0
 var _ready_since := -1.0
@@ -125,8 +133,11 @@ func finish(p: PlayerController, tree: SceneTree, delta: float) -> void:
 		stick = out
 	else:
 		_mind_the_floor(p, tree, marks, delta)
+	if _mind_the_beams(p, tree, out == Vector3.ZERO):
+		block = false   # nobody jumps with the guard up
 	_lean(p, stick)
 	_button(p, "block", block)
+	_button(p, "jump", _clock < _jump_until)
 	if block or out != Vector3.ZERO or soon:
 		_let_go_attack(p)
 	else:
@@ -135,7 +146,7 @@ func finish(p: PlayerController, tree: SceneTree, delta: float) -> void:
 
 
 func let_go(p: PlayerController) -> void:
-	for a in ["left", "right", "up", "down", "attack", "block", "spell", "spell_swap"]:
+	for a in ["left", "right", "up", "down", "attack", "block", "spell", "spell_swap", "jump"]:
 		Input.action_release(PlayerInput.action(p.player_id, a))
 	_charging = false
 
@@ -433,6 +444,76 @@ func _mind_the_floor(p: PlayerController, tree: SceneTree, marks: Array, delta: 
 		stick = Vector3.ZERO
 	elif not wait:
 		_waited = maxf(_waited - delta, 0.0)
+
+
+## Jumps the low beam about to reach it, each pass noticed late, misjudged now and then, and pressed a little off. True: it is jumping.
+func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> bool:
+	var at := p.global_position
+	var seen := {}
+	for h in tree.get_nodes_in_group("hazards"):
+		if h is LaserHazard and h.active and h.is_sweep():
+			seen[h] = _reaches(h, at)
+	for e in tree.get_nodes_in_group("enemies"):
+		if e is SpecimenZero and e.stage in [SpecimenZero.Stage.FLARE, SpecimenZero.Stage.SWEEP]:
+			seen[e] = _zero_reaches(e, at)
+			if not e.is_array_broken and free_feet and (not e.low_turn or e.stage == SpecimenZero.Stage.FLARE):
+				_to_the_ring(p, e)
+	for k in _beams.keys():
+		if not seen.has(k) or seen[k] == INF:
+			_beams.erase(k)   # past, or gone: the next pass is a new one
+	for h in seen:
+		if seen[h] == INF:
+			continue
+		if not _beams.has(h):
+			tally.beams += 1
+			_beams[h] = {"at": _clock + _late(), "miss": dice.randf() < float(skill.slip), "err": dice.randfn(0.0, float(skill.err)), "done": false}
+		var plan: Dictionary = _beams[h]
+		if plan.miss or plan.done or _clock < plan.at or seen[h] > JUMP_LEAD + plan.err or not p.is_on_floor():
+			continue
+		plan.done = true
+		tally.hops += 1
+		_jump_until = _clock + JUMP_HOLD
+	return _clock < _jump_until
+
+
+## Seconds until a sweeping laser reaches `at` (INF: not within BEAM_LOOK).
+static func _reaches(h: LaserHazard, at: Vector3) -> float:
+	var feet := Vector3(at.x, 0.0, at.z)
+	var t := 0.0
+	while t <= BEAM_LOOK:
+		var pose := h.pose_at(h._t + t)
+		if pose.live and pose.beams.any(func(b): return h.beam_hits(b, feet)):
+			return t
+		t += BEAM_STEP
+	return INF
+
+
+## The same for Specimen Zero's low turn (its tall one can't be jumped).
+static func _zero_reaches(e: SpecimenZero, at: Vector3) -> float:
+	if e.stage != SpecimenZero.Stage.SWEEP or not (e.low_turn or e.is_array_broken):
+		return INF
+	var rel := _flat(e.global_position, at)
+	var limit := deg_to_rad(SpecimenZero.ARC_HALF * 2.0) if e.is_array_broken else TAU
+	var rate := limit / (SpecimenZero.ARC_TIME if e.is_array_broken else SpecimenZero.SWEEP_TURN)
+	var a := atan2(rel.z, rel.x)
+	if rel.length() > e.reach(a) + SpecimenZero.BEAM_FROM:
+		return INF
+	var pad := (SpecimenZero.BEAM_W + LaserHazard.BODY_R) / maxf(rel.length(), 0.5)
+	var gone := fposmod((a - e.beam_angle) * e._spin + pad, TAU)
+	if gone <= pad * 2.0:
+		return 0.0
+	gone -= pad * 2.0
+	return gone / rate if gone <= limit - e._turned and gone / rate <= BEAM_LOOK else INF
+
+
+## Into the blue ring, where the tall turn has its gap.
+func _to_the_ring(p: PlayerController, e: SpecimenZero) -> void:
+	var out := _flat(e.global_position, p.global_position)
+	var off := e.gap_from + SpecimenZero.GAP_WIDTH * 0.5 - out.length()
+	if absf(off) < 0.7 or out.length() < 0.1:
+		stick = Vector3.ZERO
+	else:
+		stick = out.normalized() * signf(off)
 
 
 ## Is this hazard hurting, or warning that it is about to?

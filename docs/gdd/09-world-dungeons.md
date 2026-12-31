@@ -744,7 +744,7 @@ the tank; toppled twice); the bot checks it fought in the pen and ran the pipes.
 ### The Dawn Sanctum (step 322, plan row R4-15)
 Region 4's first sanctum (`DawnSanctum`, `scripts/world/dawn_sanctum.gd`; map and checks `tools/dawn_map.py`; DungeonDef `sun`,
 records id `dawn_sanctum`; bot `check.sh --region skyreach --at sun`; unit test `tests/unit/test_dawn_sanctum.gd`). White stone,
-gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look (step 349, `WorldLook.NIGHT_*`). About 350 open cells, 15-20 minutes.
+gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look (step 349, `WorldLook.NIGHT_*`). About 420 open cells, 15-20 minutes.
 - **Route:** the glare corridor (a sunlit stretch with one shade pergola, taught alone) -> hall A (a Dawn Lion on watch) ->
   shrine 1 -> the sunbeam corridor (a sun-eye in the wall, one line across the way, taught alone) -> the Sun Hall B (the one
   ambush: glare with two shades, a beam down its length and two flares, all asleep until the doors slam) -> west to the mirror
@@ -761,7 +761,18 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look
   light rises over the walls at the opened gate, and a HUD line says where it is. The lens room's dial does the same.
 - **The chasm:** the first hook chain: anchors at 7, 14 and 21 m (the last hangs over the north bank, so you drop onto floor);
   `Starhook.validate` passes it; a fall returns you to the south bank at the pit's usual cost.
-- **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (a flare run: three staggered flares guard a chest).
+- **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (the flare run).
+- **The flare run** (step 672, `FlareRun`, `scripts/world/flare_run.gd`; why it is so: [PLAN-flare-run.md](../PLAN-flare-run.md)): a 70 m hall. Stand on the
+  sun-plate and the dawn comes up in the doorway: a front of light follows at 4 m/s (you run 6) while you weave through five broken walls.
+  Behind the front everything is a glare (the usual 1.5 s of heat, then a burn a second; shade cools). One pillar past each wall gives shade and falls
+  2 s after you first shelter in it. A flare bursts in every gap on one beat (2.75 s on Normal), phased so that a runner who never stops finds
+  each has just burst; six more fill the corners, none in a shade. Two mirrors hold the front 2.5 s, one turn each a run. Three burns of
+  any kind and you are set down by the plate; everything stands again. The chest is sealed until a finish: plain, or the rich
+  `hidden_chest` after a clean run (no burn), and a retry before you open it can still improve it. Time: Gold 13.5 s, Silver 18 s, else Bronze;
+  10 / 20 / 40 shards and as much gold, once a trip (a better grade pays the difference). The best time sits in `laser_run_best` as
+  `dawn_flare_run`. A clean line takes 11.6 s with a real stick. Test `test_flare_run.gd`; played and pictured by `tools/screenshot_flare_run.gd`.
+
+  ![The flare run: the light behind its red bars, held back by a mirror; outlined shade past each pillar; a flare warning in the gap](../screenshots/s672-flare-run.png)
 - **The Royal's court (empty):** a round 40 m sun-court inside the 9 x 9 cell room: four shade pillars on the diagonals
   (`court_pillars`, `court_shades`) and four turnable mirrors on the axes facing the middle (`court_posts`). R4-16 adds the fight.
 - **The way out is a lens puzzle:** the Sunlens is won from the Solarch. The lens room is split by a wall; the east half holds a
@@ -1437,6 +1448,24 @@ Same seeds before and after, Normal; damage is % of max HP. Skilled hands unless
 - Shards from a field's packs on Normal: Gloamfen +10% (30 builds), Aetherworks +1%, Skyreach -1% (8 builds each).
 - The Astrarch's "at least 1.3x Specimen Zero's blows" (step 331) now holds against Nightmare's Zero only: below it Zero was raised and the Astrarch was measured, not raised, in step 666 (GDD 18 "The Astrarch": biggest blow 0.99x Zero's on Normal, 1.11x on Hard).
 - **Not measured:** Hard and up (their lines in the targets file are from before), and region 4's dungeons.
+
+### Specimen Zero's room (step 665)
+Damage over the fight, % of max HP, Normal, skilled hands, the same 8 seeds, started at his door (`balance_batch.py`, `--region aetherworks --at boss --normal-only`).
+The hands could not see a laser before; they now jump sweeping ones (`human_hand.gd`), so **these don't compare with step 651's 131**: untaught, the old fight reads 160 from this start (6 seeds), taught 123.
+
+| | Normal before | after | Hard before | after |
+|---|---|---|---|---|
+| Him and his room, with Burn and Shock | 54 | 117 | 123 | 216 |
+| His Elites | 69 | 50 | 111 | 140 |
+| All | 123 | 167 (+2 to +89, 90% range of the change) | 234 | 355 (+41 to +187) |
+| Fight, s | 81 | 86 | 95 | 98 |
+| Falls a run | 0 | 0.1 | 0.2 | **1.3** |
+
+- Hard is 6 seeds from its estimated build (`--stage hard`). **The 195 wanted on Normal is still missed in all, at 167**, though his own part more than doubled; the rest is his
+  Elites, which this step doesn't touch.
+- His rotation started over at the sweep with each phase, so topples kept the lunge from coming (one bot run never saw it): the Breach and Meltdown now open with it.
+- No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
+- Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

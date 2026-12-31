@@ -351,6 +351,14 @@ const SZ_FERAL_DASH := 0.8
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 ## Step 651 (owner's playtest 6, "25% harder"): by Enums.Mode; Normal's Zero hit softest of all against the build people bring.
 const SZ_DMG_MULT := [1.8, 1.6, 1.3, 1.2]
+## Step 665 (playtest 6 row B2; GDD 18 "The boss arena standard"): its room and its follow-ups. By phase (index 0 unused) unless said.
+const SZ_LINE_SPEED := [4.0, 4.0, 4.5, 5.0]   # the containment line, m/s: at least LaserHazard.MIN_CROSS_SPEED, or a jump on the spot no longer clears it
+const SZ_LINE_SWING := 7.0                    # it swings this far to either side of him: with 4 m/s, over him every 3.5 s
+const SZ_LINE_FROM := 4.5                     # lit anew, it starts this far from him
+const SZ_LONG_OPEN := 2.4                     # an opening this long (s) has the line in it, also in Meltdown
+const SZ_LUNGES := [1, 2, 2, 3]               # lunges in a row, each with its whole tell; only the last one can pin
+const SZ_SPIT_TELL := 1.0                     # a slam's sparks: red circles, one where you stand
+const SZ_SPITS := [3, 3, 3, 4]
 ## Playtest 3 E5 (GDD 18 "Specimen Zero" gates): higher defense, and two elite gates. At SZ_GATE1_AT of max HP it shields
 ## (Immune) and heals SZ_HEAL_RATE of max HP/s up to SZ_HEAL_CAP while SZ_GATE1[mode] Elites live; at SZ_GATE2_AT it
 ## shields again, STUNNED and not healing, while SZ_GATE2[mode] Elites live and the arena's laser patterns (cross, pair,

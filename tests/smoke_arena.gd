@@ -3019,6 +3019,8 @@ func _dawn_phase(player: PlayerController) -> void:
 	var wp: Dictionary = _route[_wp]
 	_chasing = "waypoint %d %s" % [_wp, wp.get("action", "")]
 	_chasing_at = wp.get("at", player.global_position)
+	if wp.get("action", "") == "flare_run" and _flare_run_step(player, d.flare_run):
+		return
 	if wp.get("action", "") == "hook":
 		# A fall returns the bot to the south bank: start the chain again from its first hook.
 		if not player.is_hooked() and player.is_on_floor() and _wp > dw.hooked_first \
@@ -3093,6 +3095,19 @@ func _dawn_phase(player: PlayerController) -> void:
 	_wp += 1
 
 
+## Step 672: the flare run at a player's own speed (this bot's stride is twice that), straight along the run's own line.
+## True while it runs; stands on the sun-plate (the waypoint) until it starts.
+func _flare_run_step(player: PlayerController, fr: FlareRun) -> bool:
+	if fr.state != FlareRun.State.RUNNING:
+		return fr.finishes == 0 and _flat_dist(player.global_position, fr.to_global(FlareRun.PLATE_AT)) < 1.0
+	var to := fr.to_global(fr.guide(fr.local_of(player))) - player.global_position
+	to.y = 0.0
+	var step := to.normalized() * minf(FlareRun.RUN_SPEED * _last_delta, to.length())
+	player.global_position += step
+	player.velocity = step / maxf(_last_delta, 0.001)
+	return true
+
+
 func _dawn_checks() -> Dictionary:
 	var d := _first_dungeon as DawnSanctum
 	if d == null:
@@ -3106,6 +3121,9 @@ func _dawn_checks() -> Dictionary:
 		"skyreach sun: the ambush cast shows several kinds (%d)" % dw.kinds.size(): dw.kinds.size() >= 4,
 		"skyreach sun: the sun set was walked through (hits %d)" % dw.hits: dw.hits >= 1,
 		"skyreach sun: both secret walls found (%d)" % secrets_found: secrets_found >= 2,
+		"skyreach sun: the flare run was finished clean (%.1f s, %d burns, %d lost) and its rich chest opened" % [
+			d.flare_run.elapsed, d.flare_run.burns, d.flare_run.losses]:
+			d.flare_run.last_clean and d.flare_run.chest.opened and d.flare_run.chest.loot_table == "hidden_chest",
 		"skyreach sun: both shrines used": dw.shrines.has(0) and dw.shrines.has(1),
 		"skyreach sun: puzzle 1 lit its dial and opened the sun gate": d.dial.is_lit and d.gate_g.is_open,
 		"skyreach sun: the Starhook chain crossed the chasm (hooks %d)" % _hook_bot.hooks: _hook_bot.hooks >= 3 and dw.court,
