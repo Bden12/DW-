@@ -132,6 +132,11 @@ static func chips_with_headers(chips: Array) -> Array:
 # --- Bag & equipment ------------------------------------------------------------------
 
 ## `scene` (optional) is the map, for the save entries; it needs autosave() and new_game().
+## Step 688: the pages drawn as the Bag (MenuScreen "paper": the number of columns).
+const PAPER := {"paper": 2}
+const PAPER_LIST := {"paper": 1}
+
+
 static func open_bag(menu: MenuScreen, player: PlayerController, scene: Node = null) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
@@ -305,7 +310,7 @@ static func _bag_root(menu: MenuScreen, player: PlayerController, scene: Node = 
 		out.append({"id": "equipment", "text": "Equipment", "icon": "bag", "subtitle": "Level %d  ·  %s" % [p.level, player.form.display_name],
 			"tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 			"desc": "Your weapon, armor, relics, spells, chips, quick slots, stats and trees, and everything in the bag.",
-			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene))})
+			"action": func(): menu.push("Equipment", func(): return equipment_page(menu, player, scene), "", false, Callable(), PAPER_LIST)})
 	out.append({"text": "Resume", "icon": "back", "desc": "Close the menu and carry on.", "action": func(): menu.close()})
 	if p.challenge != null:   # step 545
 		out.append(ChallengePages.pause_row(menu, p, scene))
@@ -414,13 +419,13 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	var out: Array = []
 	var tline := StatHelp.tech_line(p.tech, eq.weapon.weapon.type)
 	var held := gear_entry(player, eq.weapon, {"text": eq.weapon.row_name(), "tag": short_new_tag(p.inventory.weapons(), "WEAPON", ""), "equipped": false,
-		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu))})
+		"subtitle": tline, "action": func(): menu.push("Choose a weapon", func(): return _weapon_page(player, menu), "", false, Callable(), PAPER)})
 	held.sections.append({"title": "Tech", "lines": [StatHelp.what("TECH")], "last": true})
 	out.append(held)
 	for slot in [ArmorDef.Slot.CORE, ArmorDef.Slot.BOARD]:
 		var worn: GearItem = eq.core if slot == ArmorDef.Slot.CORE else eq.board
 		var label: String = SLOT_NAMES[1 + slot]
-		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot))
+		var go := func(): menu.push("Choose an %s" % label, func(): return _armor_page(player, slot), "", false, Callable(), PAPER)
 		var slot_tag := short_new_tag(p.inventory.armor(slot), label.to_upper(), "CORE" if slot == ArmorDef.Slot.CORE else "BOARD")
 		if worn:
 			out.append(gear_entry(player, worn, {"id": ["core", "board"][slot], "tag": slot_tag, "equipped": false, "action": go}))
@@ -456,7 +461,7 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 		"action": func(): menu.push("Stats: what each number does", func(): return _stats_page(player))})
 	out.append({"text": "Everything in the bag", "icon": "bag", "tag": new_tag(p.inventory.gear, "%d / %d" % [p.inventory.gear.size(), p.inventory.capacity]),
 		"desc": "Look through all your weapons and armor.",
-		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene))})
+		"action": func(): menu.push("Bag", func(): return _bag_list(menu, player, scene), "", false, Callable(), PAPER)})
 	out.append({"text": "Mark to sell or dismantle", "icon": "bag", "tag": "BULK",
 		"desc": "Mark many bag items, then sell or dismantle them all with one confirm. Equipped and locked items can't be marked.",
 		"action": func():

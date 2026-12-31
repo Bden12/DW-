@@ -17,7 +17,7 @@ The earlier `docs/PLAN-ui-polish.md` (done) was about missing information, not t
 1. **Card (step 686, done).** The big picture is drawn live (`gear_art.gd`; row thumbnails come with step 2), Rajdhani
    (`assets/ui/fonts/`), `scripts/ui/gear_card.gd` shown by `MenuScreen` for gear entries. Keep everything today's card says:
    LOCKED reason, every comparison line, mastery text, granted spell, Deep perk, Pure-cut, NEW / FAV / LOADOUT.
-2. **C bag.** A custom two-column Container that keeps `_list` flat (`get_child(i)` is `_entries[i]`); four-way movement past
+2. **C bag (step 688, done).** A custom two-column Container that keeps `_list` flat (`get_child(i)` is `_entries[i]`); four-way movement past
    headers; check button clashes (D-pad right = Reactions today, Y = sort, LB/RB = page); creature preview of the focused
    weapon, debounced, restored on leaving; slots are display only. One column if two don't fit at Larger.
 3. **C forge.** The Forge pages in the same layout; chosen fodder amber + tick + a word; confirms stay.

@@ -40,7 +40,7 @@ func show_gear(g: GearItem) -> void:
 		c.queue_free()
 	var model := ModelLibrary.item_shape(g)
 	_stage.add_child(model)
-	_frame(model)
+	frame(_cam, model)
 
 
 static func look_key(g: GearItem) -> String:
@@ -72,7 +72,7 @@ func _build_stage() -> void:
 
 
 ## The camera looks at the weapon's broad side and rolls it onto the diagonal.
-func _frame(model: Node3D) -> void:
+static func frame(cam: Camera3D, model: Node3D) -> void:
 	var box := AABB()
 	var first := true
 	for n in model.get_children():
@@ -88,8 +88,8 @@ func _frame(model: Node3D) -> void:
 	var up := Vector3(0, 0, -1) if absf(dir.y) > 0.9 else Vector3.UP
 	var basis := Basis.looking_at(-dir, up)
 	# A negative roll of the camera turns the point up and to the right.
-	_cam.transform = Transform3D(basis.rotated(basis.z, deg_to_rad(-45.0)), at + dir * 10.0)
-	_cam.size = maxf(box.size.z, maxf(box.size.x, box.size.y)) * 0.86
+	cam.transform = Transform3D(basis.rotated(basis.z, deg_to_rad(-45.0)), at + dir * 10.0)
+	cam.size = maxf(box.size.z, maxf(box.size.x, box.size.y)) * 0.86
 
 
 func _draw() -> void:

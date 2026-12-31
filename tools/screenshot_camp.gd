@@ -190,7 +190,7 @@ func _process(_delta: float) -> bool:
 				player.equip_weapon(w)
 				var m: MenuScreen = arena.menu
 				GameMenus.open_bag(m, player)
-				m.push("Equipment", func(): return GameMenus.equipment_page(m, player))
+				m.push("Equipment", func(): return GameMenus.equipment_page(m, player), "", false, Callable(), GameMenus.PAPER_LIST)
 				m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				m.push("Slot 2 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 1))
 			"sockets", "socketpick", "socketcard":   # step 515: a piece with a special socket: its slots, the chips for one, its card in the bag
@@ -213,7 +213,7 @@ func _process(_delta: float) -> bool:
 					m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				if view == "socketpick":
 					m.push("Slot 1 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 0))
-			"root", "bag", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "lootrule", "loottypes", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
+			"root", "bag", "bagcard", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "lootrule", "loottypes", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -226,18 +226,18 @@ func _process(_delta: float) -> bool:
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
 				for g in inv.gear.slice(2):   # step 377: the extra pieces are fresh loot
-					g.is_new = view in ["bag", "weapons", "baglist"]
+					g.is_new = view in ["bag", "bagcard", "weapons", "baglist"]
 				GameMenus.open_bag(m, player, arena)
 				if view == "options":   # step 376: the pause menu's Options
 					m.push("Options", func(): return GameMenus.options_page(m))
 				if view != "root" and view != "options":
-					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena))
+					m.push("Equipment", func(): return GameMenus.equipment_page(m, player, arena), "", false, Callable(), GameMenus.PAPER_LIST)
 				if view == "spellpick":   # step 548: the spell picker, two dungeons cleared
 					for id in [&"drowned_spire", &"blightroot_hollow"]:
 						p.record_clear(id, 600.0, Enums.Mode.NORMAL)
 					m.push("Slot 1 spell", func(): return GameMenus._spell_pick_page(m, player, 0))
-				if view in ["weapons", "masteries"]:
-					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player))
+				if view in ["weapons", "masteries", "bagcard"]:
+					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player, m), "", false, Callable(), GameMenus.PAPER)
 				if view == "bagchips":   # step 361: the chip picker in groups
 					for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
 						for gr in 3:
@@ -250,7 +250,7 @@ func _process(_delta: float) -> bool:
 					while not inv.is_full():
 						inv.add_gear(GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[inv.gear.size() % 21], inv.gear.size() % 4), inv.gear.size() % 5, 1))
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
-					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
+					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena), "", false, Callable(), GameMenus.PAPER)
 				if view == "marklist":   # step 194: mark mode with two items marked
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Mace", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Spear", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
@@ -286,7 +286,7 @@ func _process(_delta: float) -> bool:
 					var dg: GearItem = inv.gear[2]
 					inv.add_material(SliceContent.component_id("Longblade"), 7)
 					inv.add_material(SliceContent.component_id("Greatblade"), 2)
-					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena))
+					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena), "", false, Callable(), GameMenus.PAPER)
 					m.push(dg.full_name(), func(): return GameMenus._bag_item_page(m, player, dg, arena))
 			"away":   # step 485: the pause when the window or the pad goes away
 				for c in arena.get_children():
@@ -494,7 +494,7 @@ func _process(_delta: float) -> bool:
 						bm.push("Corrupt %s?" % blade.base_name(), func(): return GameMenus._ascend_confirm(bm, player, blade, null))
 					else:
 						Ascension.corrupt(ar, p, blade, "ascend")
-						bm.push("Bag", func(): return GameMenus._bag_list(bm, player, arena))
+						bm.push("Bag", func(): return GameMenus._bag_list(bm, player, arena), "", false, Callable(), GameMenus.PAPER)
 			"reroll":   # step 165 (B10): the Forge reroll page with a new roll waiting next to the old one
 				var r := RandomNumberGenerator.new()
 				r.seed = 21
@@ -635,6 +635,10 @@ func _process(_delta: float) -> bool:
 		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
 	if frames == 46 and view == "masteries":
 		arena.menu._detail_scroll.scroll_vertical = 9999
+	if frames == 40 and view == "bagcard":   # step 688: the whole card where the creature stands
+		var m: MenuScreen = arena.menu
+		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
+		m.toggle_full_card()
 	if frames == 40 and view == "baglist":
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(m._list.get_child_count() - 1) as Button).grab_focus()
