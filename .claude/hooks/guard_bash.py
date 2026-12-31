@@ -52,7 +52,7 @@ def main():
     # Only where a command starts (line start, after ; && | or a subshell paren), so a script or commit
     # message that merely mentions "check.sh --full" doesn't trigger it.
     start = r"(?:^|[;&|]|\n)\s*(?:\w+=\S+\s+)*(?:bash\s+)?"
-    m = re.search(start + r"\S*check\.sh\s+--(smoke|spire|late|split|full|region)(?:\s+(\w+))?", cmd)
+    m = re.search(start + r"\S*check\.sh(?:\s+--only\s+\S+)?\s+--(smoke|spire|late|split|full|region)(?:\s+(\w+))?", cmd)
     balance = re.search(start + r"(?:\S*godot\S*|\$GODOT)\s.*res://tools/balance_run\.gd", cmd, re.I)
     if not m and not balance:
         return 0
