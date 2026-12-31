@@ -1577,10 +1577,75 @@ HITS = ["hit_" + f for f in MELEE + GUNS] + \
         "impact_flesh", "impact_shell", "impact_spirit", "impact_earth", "impact_heavy"]
 OTHER = ["finish_burst", "finish_star", "spell_pillar", "spell_whirl", "spell_rot", "spell_chain", "spell_star", "star_land", "spell_ward", "spell_chant", "spell_ring", "spell_howl",
          "block", "parry", "crit_ring", "hurt", "kill"]
+# --- The ascendancy (step 674) --------------------------------------------------------------------------
+# A point spent runs down its link for ASCEND_LAND seconds (AscendancyMap.RUN_SECS), then its node takes light. So each sound is a
+# rise and a landing, in the menus' key (open D, no third), and what it is made of is the form: Pyrefang's fire catching,
+# Magmaul's rock splitting, Flarelock's shot and its burst, Ashveil's candle and a whisper of writing. The capstone is the same thing
+# at full size: the whole chord, and a tail that hangs.
+ASCEND_LAND = 0.55
+ASCEND = ["ascend_" + f for f in ("pyrefang", "magmaul", "flarelock", "ashveil")] + ["ascend_cap_" + f for f in ("pyrefang", "magmaul", "flarelock", "ashveil")]
+
+
+def ascend(rng, name):
+    j = jit(rng)
+    cap = name.startswith("ascend_cap_")
+    form = name.split("_")[-1]
+    n = int(SR * (3.4 if cap else 1.6)); t = tt(n)
+    land = ASCEND_LAND
+    u = np.clip(t / land, 0, 1)
+    rise = u ** 2.4 * np.exp(-np.clip(t - land, 0, None) / 0.05)          # swells, then lets go as it lands
+    after = lambda tau: (t >= land) * np.exp(-np.clip(t - land, 0, None) / tau)
+    big = 1.6 if cap else 1.0
+    o = np.zeros(n)
+    if form == "pyrefang":     # a flame running up a trail, then a fire catching
+        o += 0.55 * sweep_band(rng, n, 380, j(2600), 0.9, rise, src=pink(rng, n)) * (0.75 + 0.25 * lp(white(rng, n), 22, 1) / 0.05).clip(0.2, 1.6)
+        add(o, sweep_band(rng, n, j(1700), 240, 0.8, env(n, 0.012, 0.16 * big), src=pink(rng, n)), land, 0.75)
+        add(o, thump(n, 150, j(62), 0.13 * big, 0.02, 1.6), land, 0.6)
+        o += 0.32 * particles(rng, n, land, 0.75 * big, int(60 * big), 1400, 6000, 0.0005, 0.002, front=1.7)
+        notes, tau, tone = [293.66, 440.0, 587.33], 0.42, 0.7
+    elif form == "magmaul":    # stone groaning, cracking open, and the weight of it
+        groan = svf(pink(rng, n), 90 + 160 * u, 5.0, "band")
+        o += 0.7 * norm(groan * rise) + 0.35 * norm(particles(rng, n, 0.08, land - 0.1, 26, 300, 1800, 0.001, 0.005, front=0.6))
+        add(o, crack(rng, n, 500, 3600, 0.018), land, 0.55)
+        add(o, thump(n, j(120), 41, 0.24 * big, 0.03, 2.2), land, 1.0)
+        o += 0.4 * particles(rng, n, land + 0.02, 0.6 * big, int(34 * big), 250, 1500, 0.002, 0.008, front=1.6)
+        notes, tau, tone = [146.83, 220.0, 293.66], 0.5, 0.35
+    elif form == "flarelock":  # a shot away, its climb, the burst high up and the sparks coming down
+        add(o, crack(rng, n, 700, 4200, 0.012), 0.0, 0.5)
+        add(o, thump(n, 170, 70, 0.07, 0.01, 1.8), 0.0, 0.6)
+        f = 700 * (j(1900) / 700) ** u
+        o += 0.13 * np.sin(2 * np.pi * np.cumsum(f * (1 + 0.004 * np.sin(2 * np.pi * 11 * t))) / SR) * np.sqrt(u) * (t < land)
+        o += 0.22 * sweep_band(rng, n, 900, 3000, 2.0, rise, src=pink(rng, n))
+        add(o, room(rng, boom(rng, n, 0.55 * big), 0.3, 0.3), land, 0.75)
+        o += 0.35 * particles(rng, n, land + 0.08, 0.9 * big, int(70 * big), 2200, 7500, 0.0004, 0.0018, front=1.3)
+        notes, tau, tone = [440.0, 587.33, 880.0], 0.38, 1.0
+    else:                      # breath over a wick, a whisper being written, a bowl struck
+        whisper = svf(white(rng, n), 2600 + 1500 * lp(white(rng, n), 9, 1) / 0.03, 2.2, "band")
+        syll = np.clip(np.sin(2 * np.pi * j(7.5) * t + rng.uniform(0, 6)), 0, 1) ** 0.7
+        o += 0.34 * norm(whisper * syll * rise ** 0.6) + 0.16 * norm(whisper * syll * after(0.3 * big))
+        o += 0.3 * sweep_band(rng, n, 300, j(900), 1.0, rise, src=pink(rng, n))
+        add(o, modal(rng, n, 293.66, [1.0, 2.71, 5.2], [0.8 * big, 0.3, 0.1], [1.0, 0.35, 0.1], beat=0.004, strike=0.004), land, 0.6)
+        add(o, touch(rng, n, 200, 0.05), land, 0.4)
+        notes, tau, tone = [440.0, 659.26, 880.0], 0.55, 0.5
+    # The chord it lands on, the same open D for all four.
+    if cap:
+        notes = [73.42, 146.83, 220.0] + [f for f in [293.66, 440.0, 587.33, 659.26, 880.0, 1174.66]]
+        tau *= 2.1
+    for i, f in enumerate(notes):
+        add(o, glass(rng, n, f, tau * (1 - 0.05 * i), tone, 0.004), land + i * j(0.030 if cap else 0.018, 0.15), (0.24 if cap else 0.2) * rng.uniform(0.85, 1.1))
+    if cap:
+        air = np.exp(-((t - land - 0.5) / 0.4) ** 2)
+        o += 0.3 * sweep_band(rng, n, j(450), j(3400), 1.1, air, src=pink(rng, n))
+        add(o, thump(n, 110, 36.7, 0.5, 0.05, 1.5), land, 0.8)
+        o += 0.12 * tinkle(rng, n, land + 0.25, 1.6, 16, 1174.66, 5200, (0.05, 0.16), front=1.2)
+    end = 3.35 if cap else 1.57
+    return o * np.clip((end - t) / (1.5 if cap else 0.7), 0, 1) ** 1.4
+
+
 HAZARDS = ["shock_hum", "shock_crackle", "shock_zap", "shock_tick", "geyser_rumble", "geyser_burst",
            "spore_hiss", "spore_burst"]
 SOUNDS = (["step_" + s for s in STEPS] + ["whoosh", "whoosh_heavy"] + ["swing_" + f for f in MELEE]
-          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + PLACES + STATUS
+          + ["fire_" + g for g in GUNS] + ["blast_launcher", "blast_lobber"] + HITS + OTHER + HAZARDS + LEVIATHAN + UI + ASCEND + PLACES + STATUS
           + [n for n in foley.STRIKES + foley.SIGNALS + foley.EMERGE + foley.SIEGE + foley.FINISH + foley.SPELLS + foley.PUZZLES + foley.SWAMP + foley.MACHINES + foley.SKY + foley.DEEP if n not in HITS and n != "blast"])
 
 # Loudness of the old GDScript recipe for each sound (peak 50 ms RMS in dBFS, mean of the
@@ -1602,7 +1667,8 @@ HEARD = {"swing_staff": -13.5, "hit_staff": -10.0, "finish_burst": -9.0,
 HOT = 1.5
 # Sounds the old recipes never had: swings near the old whoosh (light ones a little under),
 # shots and blasts a little over the old blast.
-NEW_LOUD = {"swing_rapier": -11.0, "swing_twinblades": -11.0, "swing_talons": -11.0, "swing_gauntlets": -11.0,
+NEW_LOUD = {**{n: (-8.8 if n.startswith("ascend_cap_") else -10.5) for n in ASCEND},
+            "swing_rapier": -11.0, "swing_twinblades": -11.0, "swing_talons": -11.0, "swing_gauntlets": -11.0,
             "swing_spear": -10.5, "swing_longblade": -10.0, "swing_lance": -9.5, "swing_mace": -9.5,
             "swing_flail": -9.5, "swing_breakers": -9.5, "swing_greatblade": -9.0, "swing_warhammer": -9.0,
             "fire_handcannon": -8.0, "fire_rifle": -8.0, "fire_scattergun": -7.5, "fire_launcher": -8.5,
@@ -1639,6 +1705,8 @@ def render(name, variant):
         x = room(rng, sat(norm(leviathan(rng, name)), 1.2), 0.2 if name != "flask_smash" else 0.1, 0.14)
     elif name in UI:
         x = room(rng, sat(norm(places(rng, name)), 1.05), 0.16, 0.05)   # played flat, never in the world
+    elif name in ASCEND:
+        x = room(rng, sat(norm(ascend(rng, name)), 1.1), 0.3 if name.startswith("ascend_cap_") else 0.18, 0.12)
     elif name in STATUS:
         x = status(rng, name)
         x *= np.clip(np.linspace(2.5, 0, len(x)), 0, 1)   # the last 40 % fades: never cut off mid-note
