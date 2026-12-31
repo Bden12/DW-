@@ -414,6 +414,44 @@ def decimate(ob, tris):
     return ob
 
 
+def show_marks(sc, v, f, cell, size):
+    """A painted mark lying wholly inside one decimated triangle is lost (split_borders looks along edges only): so every triangle a border runs through
+    is, down to edges of `size`, cut in smaller ones first, midpoints on the surface. Opt in with `refine` on a sculpt with big marks on a flat sheet."""
+    lattice = np.array([(i, j, 6 - i - j) for i in range(7) for j in range(7 - i)], float) / 6   # points spread over a triangle
+    for _ in range(8):
+        v, f = np.asarray(v, float), np.asarray(f, int)
+        corner = sc.labels(v)[f]
+        p = np.einsum("pc,tcx->tpx", lattice, v[f]).reshape(-1, 3)
+        inside = sc.labels(p).reshape(len(f), len(lattice))
+        hidden = (inside != corner[:, :1]).any(1)   # a border runs through it: two may, which split_borders cannot cut
+        long = np.linalg.norm(v[f] - v[np.roll(f, -1, axis=1)], axis=2) > size
+        cut = {tuple(sorted((int(t[e]), int(t[(e + 1) % 3])))) for t, h, l in zip(f, hidden, long) if h for e in range(3) if l[e]}
+        if not cut:
+            break
+        keys = np.array(sorted(cut))
+        mids = snap(sc, v[keys].mean(1), cell)
+        at = {k: len(v) + n for n, k in enumerate(map(tuple, keys.tolist()))}
+        v = np.concatenate([v, mids])
+        faces = []
+        for t in f.tolist():
+            m = [at.get(tuple(sorted((t[e], t[(e + 1) % 3])))) for e in range(3)]
+            n = sum(x is not None for x in m)
+            if n == 0:
+                faces.append(t)
+                continue
+            if n == 3:
+                a, b, c = t
+                faces += [[a, m[0], m[2]], [m[0], b, m[1]], [m[2], m[1], c], [m[0], m[1], m[2]]]
+                continue
+            # turn it so the first cut edge is a-b and, with two, the second b-c
+            r = next(e for e in range(3) if m[e] is not None and (n == 1 or m[(e + 1) % 3] is not None))
+            a, b, c = (t[(r + e) % 3] for e in range(3))
+            ab, bc = m[r], m[(r + 1) % 3]
+            faces += [[a, ab, c], [ab, b, c]] if n == 1 else [[ab, b, bc], [a, ab, bc], [a, bc, c]]
+        f = np.array(faces)
+    return v, f
+
+
 def split_borders(sc, v, f, cell):
     """Cuts triangles along the borders between material slots, so painted regions end in
     clean lines instead of triangle steps: each edge whose ends differ is split where the slot
@@ -592,7 +630,7 @@ class Creature:
             return np.zeros(3)
         return np.array(self.joint[joint]["xform"][:3])
 
-    def sculpt(self, joint, what, sc, cell, tris, max_cell=None, spikes=()):
+    def sculpt(self, joint, what, sc, cell, tris, max_cell=None, spikes=(), refine=None):
         """Meshes a sculpt for a joint at about `tris` triangles. The grid is as coarse as the
         budget allows (but no finer than `cell`, no coarser than `max_cell`), vertices are
         snapped onto the exact surface and shaded with its normals. Claws and teeth (the
@@ -620,7 +658,7 @@ class Creature:
                 if probe < cell / 2:
                     raise
         use = float(np.clip(probe * math.sqrt(n0 / max(tris, 1)), cell, max_cell))
-        ob = self._mesh(joint, what, body, use, tris)
+        ob = self._mesh(joint, what, body, use, tris, refine)
         cones = [op for op in detail.ops if getattr(op[1], "cone", None) is not None]
         rest = Sculpt("claw")
         rest.ops = [op for op in detail.ops if getattr(op[1], "cone", None) is None]
@@ -631,7 +669,7 @@ class Creature:
         self.objects.append(ob)
         return ob
 
-    def _mesh(self, joint, what, sc, cell, tris):
+    def _mesh(self, joint, what, sc, cell, tris, refine=None):
         v, f, _ = sc.mesh(cell, labels=False)
         v = snap(sc, v, cell)
         if len(f) > tris * 1.5:   # thin sheets need a fine grid: bring them down to budget
@@ -645,6 +683,8 @@ class Creature:
             f = np.array([list(p.vertices) for p in me.polygons])
             bpy.data.objects.remove(tmp)
             bpy.data.meshes.remove(me)
+        if refine:
+            v, f = show_marks(sc, v, f, cell, refine)
         v, f, lab = split_borders(sc, v, f, cell)
         ob = new_object(f"{joint or 'Root'}__{what}", v, f, lab, self.origin(joint), self.colors)
         surface_normals(ob, sc, cell)

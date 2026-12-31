@@ -287,6 +287,13 @@ reverse).
   are blue-white, so they never read as an enemy threat (red).
 - **Shown on the map:** plinths (blue), maws (red), lanes (red lines), and leaks as a flash on the
   Wardheart icon.
+- **Breach alert** (step 649, every region): a hit on the Wardheart brings a band under the siege panel, "BREAKING
+  THROUGH: LANE 2", with what is left of it, an arrow to the lane's mouth and a horn (`siege_breach`). Hits within 3.5 s
+  share one band: it updates without a new pulse or sound. Under 30% it grows and pulses once more. A hit no lane made
+  (the heart's root) reads "THE WARDHEART IS STRUCK". One soft pulse, no strobe. (`Hud.BreachAlert`)
+- **Offers point the way** (step 649): while one is open, an edge marker "Offer: until wave N" and a star on the map lead
+  to the Wardheart, until it is taken or closes. The first ever brings one card (`LaterCards` "offer"; Options > Tips).
+  No menu opens by itself.
 
 ## Rewards
 - **First win:** the gate opens and the waystone attunes; a guaranteed chest; XP and shards about

@@ -149,6 +149,8 @@ var gate_open := false
 ## Leaks by lane this run, the caches grown at the maws on a win, and what the win paid:
 ## {stones: [rough, clear, radiant], first: bool, clean: Array[bool], leaks: int}.
 var lane_leaks: Array[int] = []
+## The lane behind the latest `heart_leaked` (-1: not a lane's doing, e.g. the heart's root). For the alert.
+var last_leak_lane := -1
 var caches: Array[RotCache] = []
 var reward := {}
 var _pod_cells: Array[Vector3] = []
@@ -198,6 +200,8 @@ func map_marks() -> Array:
 	var h := target_heart()
 	if h != null:
 		out.append({"kind": "target", "at": _on_map(WorldPos.of(h))})
+	if active() and offers.is_open():   # step 649: until it is taken or closes
+		out.append({"kind": "offer", "at": _on_map(heart), "wave": offers.closes_at})
 	return out
 
 
@@ -886,7 +890,7 @@ func _on_leak(e: Enemy) -> void:
 	var li := lanes.find(e.lane)
 	if li >= 0 and li < lane_leaks.size():
 		lane_leaks[li] += 1
-	_damage_heart(amount)
+	_damage_heart(amount, li)
 
 
 ## On Normal the last stage can't lose the siege (step 574, owner: failing there "would be annoying"): while the heart
@@ -894,7 +898,8 @@ func _on_leak(e: Enemy) -> void:
 const LAST_STAGE_FLOOR := 10.0
 
 
-func _damage_heart(amount: float) -> void:
+func _damage_heart(amount: float, lane: int = -1) -> void:
+	last_leak_lane = lane
 	var floor_hp := minf(heart_hp, LAST_STAGE_FLOOR) if state == State.HEART and mode == Enums.Mode.NORMAL else 0.0
 	heart_hp = maxf(heart_hp - amount, floor_hp)
 	_flash = 0.6
@@ -1016,7 +1021,7 @@ func resolve_tide(cost: float) -> void:
 			ImpactFx.burst(self, lanes[i].point_at(maxf(lanes[i].length - 3.0, 0.0)) + Vector3(0, 0.8, 0),
 				Vector3.UP, Color(0.6, 0.85, 1.0), 10)
 		else:
-			_damage_heart(cost)
+			_damage_heart(cost, i)
 			if state != State.HEART:
 				return
 
