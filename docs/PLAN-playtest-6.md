@@ -19,15 +19,20 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
-| 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | next free | `astrarch.gd`, `starfall_sanctum.gd` | L |
+| 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | next free | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
 | 4 | R | Flare run | next free | `dawn_sanctum.gd` (room X) | M |
+<<<<<<< HEAD
 | 4 | J | Bigger, harder climbing towers | 671, done | `wayside_ruin.gd` | M |
 | 4 | C | The Orrery Citadel's opening film | next free | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
+=======
+| 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
+| 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
+>>>>>>> origin/main
 | 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
 | 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
@@ -81,7 +86,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
 | Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
-| Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | open |
+| Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | done (673) |
 | Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | done (646) |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
@@ -242,6 +247,7 @@ Check: the arena check, his unit tests, --region aetherworks --at boss on Normal
 ```
 
 ### B3 Astrarch
+**Done (step 666); not played yet.** GDD 18 "The Astrarch", "The room". Its own blows were measured and left alone: on Normal its biggest is level with Specimen Zero's, on Hard 1.11x.
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B3"). Plan: docs/PLAN-playtest-6.md, item B3, decision 5. Skills: enemy-kind, dungeon. Use Opus. Row BL4 of docs/PLAN-boss-looks.md (its new look, step 642) must be on main first: both edit this boss.
 Note: "The 3rd miniboss in region 4 fight is boring and not enough going on remember there needs to always be things popping off in the environment."

@@ -61,10 +61,11 @@ description: Verify and ship an EvoShard change: unit tests, the bot run it need
   `check.sh | tail` with `&&`, since `tail` always succeeds (step 197 pushed past a failed run that way).
 - **Re-test after merging a moved `main`** (owner's rule, step 669). The step has had its full run (and its bot run) on
   its own work. Before merging, `tools/sh/branches.sh --overlap`: its last list is the step's files that `main` changed too.
-  - **That list is empty and the merge had no conflict:** re-run only the step's own tests and its own bot or boss run:
+    Files under `docs/` and `*.md` don't count (step 670: no test or check reads them).
+  - **Nothing else on that list and the merge had no conflict:** re-run only the step's own tests and its own bot or boss run:
     `tools/sh/check.sh [the step's bot flag] --only <its test files>` (no test of its own: the ones covering its files;
     no bot needed: leave the flag out).
-  - **Anything listed, or a conflict:** the full run as before.
+  - **Any other file listed, or a conflict (in any file, docs too):** the full run as before.
   - **A batch of side-by-side steps:** whoever coordinates it runs `python3 tools/sh/wide.py` once, after the last one
     lands. A lone step leaves clashes to the wide run before any build or playtest. Accepted trade-off: until then a clash
     between two changes can sit in `main`.

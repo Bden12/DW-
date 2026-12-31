@@ -567,7 +567,7 @@ Built with the story frame (roadmap Phase 3), but O1 can ship on its own. **The 
 | Win the Starhook | the trial's three rooms are passed |
 | Win the Sun seal | the Solarch falls |
 | Win the Moon seal, Win the Star seal | in either order, so neither is on the chapter's road |
-| Still the great orrery | the Orrery Citadel is cleared |
+| Bring the three seals to the hub (until its gate has opened, step 673), then Enter the Orrery Citadel | the Orrery Citadel is cleared |
 | Go home | the ending: 2000 banked shards |
 
 - **The ending** (`beat`'s `"end"`): no shop opens after it; `TestArena._story_told` plays the cleared stinger, the banner "The sky is still" and one line
@@ -622,6 +622,15 @@ Winning a region 4 tool used to be a line of text. Now each has a film the first
 - The world stands still behind it; two presses skip. Never headless, never in a Challenge Run (`TestArena._shows_tool_film`).
 - See it: `FORM=magmaul WEAPON=Handcannon tools/sh/tool_film.sh <starhook|sunlens> out.mp4 sheet.png`. After moving a beat: `tools/audio/tool_score.py`.
 - **A new tool:** a prop in `ToolProp`, a film beside these two, a row in `ToolFilmPlayer.film_for`, a call of `_show_tool_film` where it is won.
+
+### Built (step 673): the Orrery Citadel opens
+Eleven seconds, once a save, when you are back on the Skyreach isles with all three Royal seals: you before the shut gate, the seals tear loose, each wakes its ring
+of the orrery, the rings stand up into one dial, its light opens the door, the stair rises out of the clouds and the name lands. `CitadelFilm` is the stage (a `ToolFilm`, so you play it), `CitadelFilmPlayer` the glass.
+
+![Five moments of it](../screenshots/s673-citadel-film.jpg)
+- The gate and the orrery are the field's own (`CitadelGate`, `SkyOrrery`), so what you see is what you walk up to.
+- `SkyreachField.citadel_ready` asks every half second; `TestArena._open_citadel` answers once you stand on the ground with no menu, cover or other film. The flag is saved as the film starts. Never headless, never in a Challenge Run, never in tools (there the gate just opens).
+- Two presses skip. Stills: `render.sh citadel_film out_ 1.4 2.3 5.5 7.2 10`. After moving a beat: `tools/audio/citadel_score.py`. The sound is not yet judged by ear.
 
 ### Built (step 586): boss finishers
 Fell a boss and a short film (about 9 s) shows your creature ending it, each form in its own way. The killing blow goes white and the film comes up out of it.

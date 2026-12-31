@@ -103,11 +103,14 @@ const STEPS4 := [
 		"The tide has gone out in the Moonwell."],
 	[STAR, "Win the Star seal", "The Sunlens fades the veil on the Star's bridge. The Astrarch keeps the Starfall Sanctum.",
 		"The stars over Starfall have stopped falling."],
-	[CITADEL, "Still the great orrery", "Three seals open the Orrery Citadel, on the hub, under the orrery. The Zenith Sovereign is at the top.",
+	[CITADEL, "Enter the Orrery Citadel", "Its gate stands open on the north rim of the Skyreach hub, under the great orrery, and it is marked on your map. The Zenith Sovereign is at the top.",
 		"The Zenith Sovereign let go, and the orrery stopped."],
 	[TOLD4, "Go home", "The Shardkeeper asked to be told this one in person.",
 		"The sky is quiet, and nobody is throwing it down any more."],
 ]
+## Stands in for the citadel's step until its gate has opened before you (step 673).
+const HOME_WITH_SEALS := [CITADEL, "Bring the three seals to the hub", "The Sun, Moon and Star seals are yours. Go back to the hub in the Skyreach Isles.",
+	"The Zenith Sovereign let go, and the orrery stopped."]
 const ROAD4 := [HOOK, SUN, CITADEL]
 ## In order. A later chapter leads as soon as any of its steps is done, so the last errand of the one before never holds it up.
 const CHAPTERS := [
@@ -237,7 +240,8 @@ static func current(p: PlayerProgress) -> Array:
 static func step_in(p: PlayerProgress, c: int) -> Array:
 	for i in CHAPTERS[c].steps.size():
 		if not is_past(p, i, c):
-			return CHAPTERS[c].steps[i]
+			var step: Array = CHAPTERS[c].steps[i]
+			return HOME_WITH_SEALS if step[0] == CITADEL and not p.quests_done.has(SkyreachField.CITADEL_OPENED) else step
 	return []
 
 

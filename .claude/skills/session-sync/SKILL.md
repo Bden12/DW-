@@ -57,7 +57,7 @@ git push -u origin claude/<topic>
 2. `git merge origin/main` (or rebase if the branch is only yours and unpushed).
    - Resolve conflicts by keeping both sides' intent. For numbers (balance values), keep `main`'s newer value unless your step is the one changing it, and say so in the commit.
    - In shared docs, keep both rows or sections.
-3. Re-test **after** the merge as `verify-and-ship` section 4 says: only the step's own tests and bot run when `main` changed none of its files and there was no conflict, else the full run.
+3. Re-test **after** the merge as `verify-and-ship` section 4 says: only the step's own tests and bot run when `main` changed none of its files (`docs/` and `*.md` don't count) and there was no conflict, else the full run.
 4. Merge to `main` per AGENTS.md (verified steps only), push, and verify with `git fetch origin main; git rev-parse origin/main HEAD`.
 5. If the push is rejected because `main` moved, fetch and go back to step 2. Never force-push `main`.
 

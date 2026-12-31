@@ -235,6 +235,20 @@ const AS_LINES_BROKEN := 2
 const AS_GAP := [1.4, 1.4, 1.1, 0.9]
 const AS_TOPPLE := 5.0
 const AS_BREAK_GROWTH := 1.25
+## Its room (step 666, AstrarchSky; GDD 18 "The boss arena standard"): AS_RIM_STARS stars on the walls fire a line or two at a time across the floor. The
+## first AS_RIM_FIRST s in; AS_RIM_WARN s of warning on every mode; AS_RIM_REST s of quiet between strokes by phase (x the mode's gap, half pace
+## in a topple: BOSS_TOPPLE_PACE), AS_RIM_OPEN_REST in a kneel or pin. A pulled star takes AS_RIM_STAR_CROWN of the crown, fills
+## AS_RIM_STAR_GAUGE of the break gauge, and is out for AS_RIM_DARK s. To make the room calmer, raise AS_RIM_REST.
+const AS_RIM_STARS := 16
+const AS_RIM_FIRST := 2.5
+const AS_RIM_WARN := 1.0
+const AS_RIM_REST := [1.6, 1.6, 1.3, 0.9]
+const AS_RIM_OPEN_REST := 0.3
+const AS_RIM_BLOW := 1.0
+const AS_RIM_SHORTEST := 10.0
+const AS_RIM_DARK := 10.0
+const AS_RIM_STAR_CROWN := 0.25
+const AS_RIM_STAR_GAUGE := 0.1
 
 ## Step 334 (R4-22): the Zenith Sovereign, part A (the orrery rings, the borrowed rotation, the lock, the gem crown; GDD 18
 ## "The Zenith Sovereign"). A deliberate wall: HP x ZS_HP_MULT over the Royals' shared row = 3x Specimen Zero's (SZ_HP_MULT 2.5 x 3),
