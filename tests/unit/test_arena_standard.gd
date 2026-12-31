@@ -45,7 +45,7 @@ func _free(list: Array) -> void:
 			n.free()
 
 
-## The rebuilt ones this file can drive. A boss with a brain of its own is measured in its step's test (the Lode Warden: test_step667.gd).
+## The rebuilt ones this file can drive. A boss with a brain of its own is measured in its step's test (the Astrarch: test_step666.gd; the Lode Warden: test_step667.gd).
 func _knellborn() -> Array:
 	return ArenaStandard.REBUILT.filter(func(k): return own(SliceContent.make_enemy(k)) is Knellborn)
 

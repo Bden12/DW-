@@ -235,6 +235,20 @@ const AS_LINES_BROKEN := 2
 const AS_GAP := [1.4, 1.4, 1.1, 0.9]
 const AS_TOPPLE := 5.0
 const AS_BREAK_GROWTH := 1.25
+## Its room (step 666, AstrarchSky; GDD 18 "The boss arena standard"): AS_RIM_STARS stars on the walls fire a line or two at a time across the floor. The
+## first AS_RIM_FIRST s in; AS_RIM_WARN s of warning on every mode; AS_RIM_REST s of quiet between strokes by phase (x the mode's gap, half pace
+## in a topple: BOSS_TOPPLE_PACE), AS_RIM_OPEN_REST in a kneel or pin. A pulled star takes AS_RIM_STAR_CROWN of the crown, fills
+## AS_RIM_STAR_GAUGE of the break gauge, and is out for AS_RIM_DARK s. To make the room calmer, raise AS_RIM_REST.
+const AS_RIM_STARS := 16
+const AS_RIM_FIRST := 2.5
+const AS_RIM_WARN := 1.0
+const AS_RIM_REST := [1.6, 1.6, 1.3, 0.9]
+const AS_RIM_OPEN_REST := 0.3
+const AS_RIM_BLOW := 1.0
+const AS_RIM_SHORTEST := 10.0
+const AS_RIM_DARK := 10.0
+const AS_RIM_STAR_CROWN := 0.25
+const AS_RIM_STAR_GAUGE := 0.1
 
 ## Step 334 (R4-22): the Zenith Sovereign, part A (the orrery rings, the borrowed rotation, the lock, the gem crown; GDD 18
 ## "The Zenith Sovereign"). A deliberate wall: HP x ZS_HP_MULT over the Royals' shared row = 3x Specimen Zero's (SZ_HP_MULT 2.5 x 3),
@@ -841,15 +855,15 @@ const LW_UNDER_LIGHT := 0.7
 ## the floor hazards'. They run through openings, and at BOSS_TOPPLE_PACE in a topple. LW_ROOM_GAP: seconds between two, by phase; LW_ROOM_OPEN_GAP
 ## while it is open for LW_ROOM_LONG or more, the first LW_ROOM_OPEN_AT in. One waits while LW_ROOM_RED red marks are on you already.
 const LW_ROOM_FIRST := 4.0
-const LW_ROOM_GAP := [5.5, 5.5, 5.0, 4.5]
+const LW_ROOM_GAP := [5.0, 5.0, 4.2, 3.8]
 const LW_ROOM_OPEN_AT := 0.2
 const LW_ROOM_OPEN_GAP := 2.4
 const LW_ROOM_LONG := 2.5
 const LW_ROOM_RED := 2
 ## Iron the lode drags over the floor, through where you stand: from `out` metres off its middle; `side`: the turn between two at once (degrees).
-const LW_DRAG := {"tell": 1.0, "speed": 14.0, "out": 9.0, "width": 1.9, "share": 0.09, "side": 125.0}
+const LW_DRAG := {"tell": 1.0, "speed": 14.0, "out": 9.0, "width": 1.9, "share": 0.12, "side": 125.0}
 ## Ore carts on the hall's two rails. `into`: the share of ITS max HP one costs the Warden while it is open; that fills the gauge and hurts a lamp too.
-const LW_CART := {"tell": 1.4, "speed": 17.0, "width": 2.3, "share": 0.15, "throw": 8.0, "into": 0.015}
+const LW_CART := {"tell": 1.4, "speed": 17.0, "width": 2.3, "share": 0.18, "throw": 8.0, "into": 0.015}
 ## Phase 2 on, it goes for the lit posts: a red lane to the lamp, which it eats; open for LW_SNUFF_OPEN after.
 const LW_SNUFF_TELL := 1.5
 const LW_SNUFF_OPEN := 1.6
