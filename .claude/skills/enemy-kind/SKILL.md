@@ -80,3 +80,4 @@ Read only the section for the type you are building: commanders, emergence, atta
 - Red means danger: tells and telegraph shapes are red. Blue is safe or friendly.
 - A hit wakes a sentry at once; waking one wakes its pack. Leash resets it home (it heals), but hitting it on the way turns it back.
 - Hazards ignore enemies (players only).
+- **To turn or lift a whole body, move `body_mesh`, never `model`** (step 668): the model hangs at `-height / 2` under it and writes its own `rotation` every frame. Tolmarrow floated 2.8 m up for months because of it. Check `model.global_position.y` is 0 when it stands.

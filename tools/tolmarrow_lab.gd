@@ -8,7 +8,7 @@ extends SceneTree
 ## A step is `<phase>:<move>`: 1:slam 1:roll 2:topple 3:knell 1:death ...; none given = all of them.
 
 const MOVES := ["idle", "slam", "geysers", "cross", "storm", "bell", "roll", "topple"]
-const MOST := {"idle": 3.0, "topple": 7.5, "phase": 3.0, "knell": 12.0, "death": 5.0}   # s; a move ends by itself
+const MOST := {"idle": 6.0, "topple": 7.5, "phase": 3.0, "knell": 12.0, "death": 5.0}   # s; a move ends by itself
 
 var arena: Node
 var player: PlayerController
