@@ -15,6 +15,9 @@ var camera: Camera3D
 var frame_center: Vector3
 var frame_distance: float = 0.0
 var frame_pitch: float = 0.0      # degrees while framed (0: the usual pitch): lower, to see something tall (step 441)
+## Something tall ahead (step 673, CitadelGate): how far the view draws back (m) and sinks (degrees) by `vista_k` 0..1. A framed room wins.
+var vista := Vector2.ZERO
+var vista_k := 0.0
 var _pitch: float = 55.0
 var _framing: bool = false
 var _current_distance: float = 14.0
@@ -173,7 +176,7 @@ func _process(delta: float) -> void:
 			if v.length() > FOLLOW_MIN_SPEED:
 				yaw = lerp_angle(yaw, atan2(-v.x, -v.z), MoveFeel.smooth(FOLLOW_TURN, delta))
 	rotation.y = lerp_angle(rotation.y, yaw, MoveFeel.smooth(AIM_FOLLOW if aiming else 10.0, delta))
-	var want_dist := frame_distance if _framing else distance
+	var want_dist := frame_distance if _framing else lerpf(distance, maxf(distance, vista.x), vista_k)
 	if _push_age >= 0.0:
 		_push_age += delta / maxf(Engine.time_scale, 0.01)
 		if _push_age > PUSH_IN + PUSH_HOLD + PUSH_OUT:
@@ -183,7 +186,7 @@ func _process(delta: float) -> void:
 		want_dist += _hook_lead.length() / Tuning.HOOK_LOOK_MAX * Tuning.HOOK_LOOK_BACK
 		want_dist += _ride_lead.length() / Tuning.RIDE_LOOK * Tuning.RIDE_LOOK_BACK
 	_current_distance = lerpf(_current_distance, want_dist, MoveFeel.smooth(3.0, delta))
-	_pitch = lerpf(_pitch, frame_pitch if _framing and frame_pitch > 0.0 else pitch_degrees, MoveFeel.smooth(2.2, delta))
+	_pitch = lerpf(_pitch, frame_pitch if _framing and frame_pitch > 0.0 else lerpf(pitch_degrees, vista.y, 0.0 if _framing else vista_k), MoveFeel.smooth(2.2, delta))
 	_dip *= exp(-Tuning.LAND_DIP_RECOVER * delta)
 	_place_camera()
 	_apply_shake(delta / maxf(Engine.time_scale, 0.01))
