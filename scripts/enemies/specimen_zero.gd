@@ -77,10 +77,17 @@ const LUNGE_WIDTH := 2.6
 const SLAM_RADIUS := 3.4
 const PUDDLE_RADIUS := 2.6
 const PUDDLE_LIFE := 9.0
+const CHAIN_BEAT := 0.35              # between two lunges of a chain: it tears its arm free
+## The last slam of a chain spits sparks: circles round where it lands, the first where you stand, each leaving a small puddle.
+const SPIT_RADIUS := 2.0
+const SPIT_NEAR := 4.2               # from the slam's middle at least (past its own puddle) ..
+const SPIT_FAR := 8.0                # .. and at most
+const SPIT_PUDDLE := 1.6
+const SPIT_LIFE := 6.0
 const LUNGE_MIN := 7.0               # up close it charges through you and on: at least this far
 ## What each blow costs: a share of the boss's strength (the Matriarch's flop is 2.7), times Tuning.SZ_DMG_MULT (step 260:
 ## the owner wants it at least 20% above the Matriarch's blows, on top of D12's skill). Whether a hit is about a third of max HP is R3-17's boss_hits check.
-const BLOWS := {"sweep": 2.4, "slam": 2.7, "lane": 2.0, "arc": 2.0}
+const BLOWS := {"sweep": 2.4, "slam": 2.7, "lane": 2.0, "arc": 2.0, "spit": 1.8}
 const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["sweep", "lunge", "sweep", "lunge"], ["sweep", "lunge"]]
 ## Phase 2 (Breach): coolant channels on both axes, two rails across them, four prisms, the receiver, the emitter.
 const CHANNEL_W := 3.6
@@ -88,16 +95,18 @@ const CHANNEL_STEP := 3.6
 const RAIL_Y := 0.45                 # a rail's top (one step up); coolant never reaches above SAFE_ABOVE
 const SAFE_ABOVE := 0.4
 const PRISM_AT := [Vector3(-10, 0, -8), Vector3(10, 0, -8), Vector3(10, 0, 8), Vector3(-10, 0, 8)]   # NW NE SE SW
-const PRISM_START := [2, 3, 0, 1]    # all facing the middle-ish: no path at first (S W N E)
+const PRISM_START := [2, 0, 0, 1]    # no path at first (S N N E); one blow on the north-east one, and every prism's leads to the receiver
+const FIRST_PRISM := 1               # stands from phase 1, with the receiver: the fight's lesson, one blow away
+const PREVIEW := 4.0                 # m of blue line on the floor from a prism that leads nowhere
 const RECEIVER_AT := Vector3(17.0, 0, -8)    # the east wall, in line with the north prisms
-const EMITTER_AT := Vector3(-10, 0, 14.5)    # the south wall, firing north (array broken)
+const EMITTER_AT := Vector3(10, 0, 14.5)     # the south wall, firing north, in line with the east prisms (array broken)
 const EMITTER_DIR := 0
 const EMITTER_CYCLE := 8.0
 const EMITTER_WARN := 0.9
 const FLASH_TIME := 0.7
 # Meltdown's floor (step 258): conveyor belts in the quarters, each dragging toward the north-south coolant channel.
 const BELT_AT := [Vector3(-6, 0, -5), Vector3(6, 0, -5), Vector3(6, 0, 7), Vector3(-6, 0, 7)]
-const BELT_SIZE := Vector2(4.0, 4.0)
+const BELT_SIZE := Vector2(6.0, 6.0)    # step 665 (was 4 x 4): most of a quarter moves, its corners stand still
 const DRONE_FROM := [Vector3(-16, 4.5, -13), Vector3(16, 4.5, -13), Vector3(16, 4.5, 13), Vector3(-16, 4.5, 13)]
 const DRONE_HOVER := 3.6             # a tethered drone hovers this high, DRONE_OFF from the harness
 const DRONE_OFF := 3.2
@@ -147,6 +156,7 @@ var coolant: Array = []
 var receiver: Node3D
 var reactor: LaserHazard
 var belts: Array = []
+var line: ContainmentLine            # the room's own beam, from phase 1 (step 665)
 ## Live repair drones: {"e": Enemy, "from": Vector3, "t": seconds since called, "line": MeshInstance3D}.
 var drones: Array = []
 ## E5: 0 → 1 → 2 gates begun (one-shot: healing back above a threshold never re-gates); the laser patterns of gate 2.
@@ -168,11 +178,12 @@ var _lunge_from := Vector3.ZERO
 var _lunge_hit := false
 var _lane_hit := {}
 var _puddles: Array = []
-var _beam: MeshInstance3D
-var _beam2: MeshInstance3D
-var _ghost: MeshInstance3D
+var _beam: ArmBeam
 var _gap_ring: MeshInstance3D
-var _beam_mat: StandardMaterial3D
+var _stage_len := 0.0        # how long this stage was meant to last
+var _chain := 0              # lunges still to come in this string
+var _spits: Array = []       # {"at": Vector3, "t": s until it lands}
+var spits := 0
 var _flashes: Array = []
 var _emitter_t := EMITTER_CYCLE
 var _emitter_warned := false
@@ -328,6 +339,7 @@ func _physics_process(delta: float) -> void:
 	if not _anchored:
 		_anchored = true
 		center = Vector3(global_position.x, 0.0, global_position.z) - START
+		_raise_prisms([FIRST_PRISM])
 		if twist == &"phase2" and phase == 1:
 			phase = 2
 			_breach()
@@ -336,7 +348,7 @@ func _physics_process(delta: float) -> void:
 	if is_dead():
 		return
 	tick_gate(delta)
-	_tick_patterns()
+	_tick_room(delta)
 	if hold:
 		return
 	_retarget -= delta
@@ -349,7 +361,7 @@ func _physics_process(delta: float) -> void:
 	_tick_emitter(delta)
 	_count_drones()
 	_tick_drones(delta)
-	_gate_reactor()
+	_tick_spits(delta)
 	_stage_t -= delta
 	match stage:
 		Stage.IDLE:
@@ -373,7 +385,11 @@ func _physics_process(delta: float) -> void:
 				animate("sz_recover", 0.5)
 		Stage.RECOVER, Stage.ROAR:
 			if _stage_t <= 0.0:
-				_idle(1.0)
+				if _chain > 0 and stage == Stage.RECOVER and not gated():
+					_chain -= 1
+					_coil()
+				else:
+					_idle(1.0)
 		Stage.COIL:
 			_turn_to(_lunge_from + lunge_dir * 4.0, delta, 6.0)
 			if _stage_t <= 0.0:
@@ -390,6 +406,9 @@ func _physics_process(delta: float) -> void:
 func _enter(s: Stage, t: float) -> void:
 	stage = s
 	_stage_t = t
+	_stage_len = t
+	if s not in [Stage.COIL, Stage.LUNGE, Stage.RECOVER]:
+		_chain = 0   # a topple, a roar or a flood breaks the string
 
 
 func _idle(share: float) -> void:
@@ -415,7 +434,9 @@ func _next_move() -> void:
 	_move_index += 1
 	match move:
 		"sweep": _flare()
-		"lunge": _coil()
+		"lunge":
+			_coil()
+			_chain = int(Tuning.SZ_LUNGES[phase]) - 1
 
 
 func _check_phase() -> void:
@@ -497,7 +518,6 @@ func _begin_turn(low: bool) -> void:
 			arcs += 1
 	_enter(Stage.SWEEP, SWEEP_TURN + (SWEEP_BEAT if low and not is_array_broken else 0.0))
 	animate("sz_sweep", -1.0)
-	_make_beam()
 
 
 func _tick_sweep(delta: float) -> void:
@@ -519,7 +539,7 @@ func _tick_sweep(delta: float) -> void:
 	_turned += step
 	_sweep_hits(from_a, beam_angle)
 	_feed_prisms(from_a, beam_angle)
-	_draw_beam(rate)
+	_draw_beam(rate, limit - _turned, delta)
 
 
 ## Players the beam crossed between two angles: the low beam spares the airborne, the tall one the gap.
@@ -612,6 +632,8 @@ func _long_vent() -> void:
 	_enter(Stage.LONG_VENT, Tuning.SZ_LONG_VENT)
 	animate("sz_vent", Tuning.SZ_LONG_VENT)
 	if is_inside_tree():
+		if relay and is_instance_valid(relay):
+			_flash([[relay.receiver, _flat(global_position)]], true)   # its own beam comes back into it
 		popup_text("Flooded! The harness vents!", Color(0.55, 0.75, 1.0))
 		Sfx.play("steam_hiss", global_position + Vector3(0, 2.5, 0), 5.0, 0.55)
 
@@ -668,7 +690,10 @@ func _sz_slam() -> void:
 		_sz_deal(p, _physical(BLOWS.slam).call(p), false)
 	if not _lunge_hit and is_instance_valid(target):
 		_report_miss(_physical(BLOWS.slam).call(target), true, false)
-	if _lunge_hit:
+	if _chain > 0:
+		_enter(Stage.RECOVER, CHAIN_BEAT)
+		animate("sz_slam", CHAIN_BEAT)
+	elif _lunge_hit:
 		_enter(Stage.RECOVER, 0.6)
 		animate("sz_slam", 0.6)
 	else:
@@ -677,21 +702,60 @@ func _sz_slam() -> void:
 		animate("sz_pinned", Tuning.SZ_PIN)
 	if not is_inside_tree():
 		return
-	popup_text("Pinned!" if not _lunge_hit else "", Color(0.55, 0.75, 1.0))
+	if _chain == 0:
+		_spit(c)
+	popup_text("Pinned!" if stage == Stage.PINNED else "", Color(0.55, 0.75, 1.0))
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	Sfx.play("bulwark_clank", c + Vector3(0, 0.3, 0), 4.0, 0.6)
 	ImpactFx.burst(get_parent(), c + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.75, 1.0), 16)
+	_puddle(c, PUDDLE_RADIUS, PUDDLE_LIFE)
+
+
+func _puddle(c: Vector3, radius: float, life: float) -> void:
 	_puddles = _puddles.filter(func(old): return is_instance_valid(old))
-	var h := FloorHazard.shock_puddle(c, PUDDLE_RADIUS, PUDDLE_LIFE, mode)
+	var h := FloorHazard.shock_puddle(c, radius, life, mode)
 	h.position = Vector3(c.x, 0, c.z)
 	_add_piece(h)
 	_puddles.append(h)
 
 
+## Sparks off the slam (step 665): the first comes down where you stand, the rest at the same distance to its sides, so the
+## side you hit it from is one you walk to.
+func _spit(c: Vector3) -> void:
+	var to := _flat(target.global_position) - c if is_instance_valid(target) else lunge_dir
+	var far := clampf(to.length(), SPIT_NEAR, SPIT_FAR)
+	var a := atan2(to.x, to.z) if to.length() > 0.1 else 0.0
+	var n := int(Tuning.SZ_SPITS[phase])
+	for i in n:
+		var b := a + TAU * i / n
+		var p := _clamp_in_arena(c + Vector3(sin(b), 0, cos(b)) * far, SPIT_RADIUS * 0.5)
+		if p.distance_to(c) < SPIT_NEAR - 1.0:
+			continue   # a wall in the way
+		_spits.append({"at": p, "t": Tuning.SZ_SPIT_TELL})
+		AttackTelegraph.circle(get_parent(), p, SPIT_RADIUS, Tuning.SZ_SPIT_TELL)
+
+
+func _tick_spits(delta: float) -> void:
+	if _spits.is_empty():
+		return
+	for s in _spits:
+		s.t -= delta
+	var due := _spits.filter(func(s): return s.t <= 0.0)
+	_spits = _spits.filter(func(s): return s.t > 0.0)
+	for s in due:
+		spits += 1
+		for p in _players_where(func(p): return AttackTelegraph.point_in_circle(p.global_position, s.at, SPIT_RADIUS, p.telegraph_margin())):
+			_sz_deal(p, _physical(BLOWS.spit).call(p), false)
+		if is_inside_tree():
+			ImpactFx.burst(get_parent(), s.at + Vector3(0, 0.2, 0), Vector3.UP, Color(0.5, 0.75, 1.0), 10)
+			Sfx.play("shock_zap", s.at, -2.0, 0.9)
+		_puddle(s.at, SPIT_PUDDLE, SPIT_LIFE)
+
+
 # --- Phase 2: the Breach ---------------------------------------------------------------------------
 
-## The harness cracks: coolant channels split the floor along both axes, two rails cross them, four
-## prisms stand on the platforms and the coolant receiver lights on the east wall.
+## The harness cracks: coolant channels split the floor along both axes, two rails cross them, and the other three
+## prisms rise beside the first.
 func _breach() -> void:
 	if get_parent() == null:
 		return
@@ -704,9 +768,11 @@ func _breach() -> void:
 				continue   # the crossing is the north-south channel's
 			var at := center + (Vector3(0, 0, along) if axis == 0 else Vector3(along, 0, 0))
 			var h := FloorHazard.make(FloorHazard.Kind.COOLANT, at, Vector2(CHANNEL_W, CHANNEL_W),
-				fmod(i * 0.37 + axis * 0.5, 1.0), mode)
+				0.0, mode)
+			h.phase_offset = h.geyser_period() * ((i % 3) / 3.0 + axis / 6.0)   # neighbours never erupt together: there is always a side to stand on
 			h.safe_above = SAFE_ABOVE
 			h.tag = &"sz_coolant"
+			h.ready.connect(h.set_physics_process.bind(false))   # _tick_room drives it, at the room's pace
 			_add_piece(h)
 			coolant.append(h)
 	for ends in [[Vector3(-4.5, RAIL_Y, -11.0), Vector3(4.5, RAIL_Y, -11.0)],
@@ -715,13 +781,24 @@ func _breach() -> void:
 		r.add_to_group("sz_rails")
 		_add_piece(r)
 		rails.append(r)
+	_raise_prisms(range(PRISM_AT.size()))
+
+
+## The prisms (places in PRISM_AT), the receiver and the south wall's emitter. One already standing keeps its facing.
+func _raise_prisms(which: Array) -> void:
+	if get_parent() == null:
+		return
+	var first: int = relay.facings[0] if relay != null and is_instance_valid(relay) else PRISM_START[FIRST_PRISM]
+	if relay != null and is_instance_valid(relay):
+		relay.queue_free()
 	relay = ZeroRelay.new()
 	relay.boss = self
 	relay.mode = mode
 	relay.position = center
-	for i in PRISM_AT.size():
+	for i in which:
 		relay.prism_at.append(center + PRISM_AT[i])
-		relay.facings.append(PRISM_START[i])
+		relay.facings.append(first if i == FIRST_PRISM else PRISM_START[i])
+		relay.starts.append(PRISM_START[i])
 	relay.emitter = center + EMITTER_AT
 	relay.emit_dir = EMITTER_DIR
 	relay.receiver = center + RECEIVER_AT
@@ -756,7 +833,7 @@ func _feed_prisms(a0: float, a1: float) -> void:
 
 ## Array broken: the arena's own emitter fires through the prisms on a cycle (warned on the floor first).
 func _tick_emitter(delta: float) -> void:
-	if not is_array_broken or relay == null or not is_instance_valid(relay) or phase < 2:
+	if not is_array_broken or relay == null or not is_instance_valid(relay):
 		return
 	_emitter_t -= delta
 	if _emitter_t <= EMITTER_WARN and not _emitter_warned:
@@ -807,17 +884,63 @@ func _meltdown() -> void:
 		var h := FloorHazard.make(FloorHazard.Kind.CONVEYOR, at, BELT_SIZE, 0.0, mode)
 		h.heading = PI if BELT_AT[i].x > 0.0 else 0.0   # toward the north-south channel
 		h.tag = &"sz_belt"
+		h.ready.connect(h.set_physics_process.bind(false))
 		_add_piece(h)
 		belts.append(h)
 
 
-## The reactor lasers rest while its own beam is up (FLARE, SWEEP): one beam reaches you at a time (GDD 14).
-func _gate_reactor() -> void:
-	if reactor == null or not is_instance_valid(reactor) or not patterns.is_empty():
+# --- The room (step 665; GDD 18 "The boss arena standard") ---------------------------------------------------
+
+## Every hazard of the room on one clock: on through its openings, at half pace while it is toppled, never off.
+func room_pace() -> float:
+	return Tuning.BOSS_TOPPLE_PACE if stage == Stage.TOPPLED else 1.0
+
+
+## Which of the room's beams has the floor, so one beam reaches you at a time: none under its own; in Meltdown the wide ones (the reactor's scan, then
+## the patterns) between its moves and the containment line in every long opening; before that the line all along, resting from the Breach on while it
+## lunges (the lane and the coolant are enough).
+func _room_beam() -> StringName:
+	if stage in [Stage.FLARE, Stage.SWEEP]:
+		return &""
+	if is_instance_valid(reactor) or not patterns.is_empty():
+		return &"line" if is_open() and _stage_len >= Tuning.SZ_LONG_OPEN else &"wide"
+	return &"" if phase >= 2 and stage in [Stage.COIL, Stage.LUNGE] else &"line"
+
+
+func _tick_room(delta: float) -> void:
+	var d := delta * room_pace()
+	var who := _room_beam()
+	_tick_line(d, who == &"line")
+	_tick_patterns(who == &"wide")
+	if is_instance_valid(reactor):
+		var on := who == &"wide" and patterns.is_empty()
+		if reactor.active != on:
+			reactor.set_active(on)
+	for h in coolant + belts:
+		if is_instance_valid(h) and h.is_inside_tree():
+			h.advance(d)
+
+
+func _tick_line(d: float, on: bool) -> void:
+	if line == null or not is_instance_valid(line):
+		if get_parent() == null:
+			return
+		line = ContainmentLine.make_line(center, HALF, mode)
+		_add_piece(line)
+	if not line.is_inside_tree():
 		return
-	var on := stage not in [Stage.FLARE, Stage.SWEEP]
-	if reactor.active != on:
-		reactor.set_active(on)
+	if not on:
+		line.set_active(false)
+		return
+	line.line_speed = Tuning.SZ_LINE_SPEED[phase]
+	line.swing = Tuning.SZ_LINE_SWING
+	var here := _flat(global_position)
+	line.over = here
+	var lost := is_open() and _stage_len >= Tuning.SZ_LONG_OPEN and absf(line.at - line._along_travel(here)) > Tuning.SZ_LINE_SWING + 0.5
+	if not line.active or lost:   # it lunged away from the line, or the line rested: lit anew beside it, with its whole warning
+		var you := _flat(target.global_position) if is_instance_valid(target) else here
+		line.light(here, you, Tuning.SZ_LINE_FROM, 0 if phase == 1 else line.lights % 2)
+	line.advance(d)
 
 
 ## Every blow it lands; once feral (Meltdown) each also sets the target burning (GDD 14 experiments: Burn).
@@ -904,15 +1027,12 @@ func _start_patterns(pace: Array) -> void:
 	_pat_cur = 0
 
 
-func _tick_patterns() -> void:
+func _tick_patterns(on: bool) -> void:
 	if patterns.is_empty():
 		return
-	if reactor != null and is_instance_valid(reactor) and reactor.active:
-		reactor.set_active(false)
 	var h: LaserHazard = patterns[_pat_cur]
-	if stage in [Stage.FLARE, Stage.SWEEP]:
-		if h.active:
-			h.set_active(false)   # one beam reaches you at a time: its own beam is up
+	if not on:
+		h.set_active(false)
 		return
 	if not h.active:
 		h.set_active(true)
@@ -1058,30 +1178,7 @@ func _free_drones() -> void:
 	drones.clear()
 
 
-# --- Visuals: the beam, its ghost, the gap ring and prism flashes ------------------------------------
-
-func _make_beam() -> void:
-	if not is_inside_tree():
-		return
-	if _beam_mat == null:
-		_beam_mat = StandardMaterial3D.new()
-		_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_beam_mat.albedo_color = Color(1.0, 0.2, 0.15, 0.85)
-		_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		_beam_mat.emission_enabled = true
-		_beam_mat.emission = Color(1.0, 0.25, 0.15)
-		_beam_mat.emission_energy_multiplier = 3.0
-	for n in [_beam, _beam2, _ghost]:
-		if is_instance_valid(n):
-			n.queue_free()
-	_beam = _beam_piece(_beam_mat)
-	_beam2 = _beam_piece(_beam_mat)
-	var gm := StandardMaterial3D.new()
-	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	gm.albedo_color = Color(1.0, 0.15, 0.1, 0.35)
-	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_ghost = _beam_piece(gm)
-
+# --- Visuals: the beam, the gap ring and prism flashes ------------------------------------
 
 func _beam_piece(mat: Material) -> MeshInstance3D:
 	var m := MeshInstance3D.new()
@@ -1094,36 +1191,21 @@ func _beam_piece(mat: Material) -> MeshInstance3D:
 
 
 func _hide_beam() -> void:
-	for n in [_beam, _beam2, _ghost]:
-		if is_instance_valid(n):
-			n.visible = false
+	if is_instance_valid(_beam):
+		_beam.rest()
 
 
-func _place_bar(m: MeshInstance3D, a: float, r0: float, r1: float, y: float, h: float, w: float) -> void:
-	if not is_instance_valid(m):
+## The look every laser has (step 648): the low turn one line, the tall one a curtain with its gap.
+func _draw_beam(rate: float, left: float, delta: float) -> void:
+	if not is_inside_tree():
 		return
-	m.visible = r1 > r0 + 0.05
-	if not m.visible:
-		return
-	var dir := Vector3(cos(a), 0, sin(a))
-	var mid := _flat(global_position) + dir * (BEAM_FROM + (r0 + r1) * 0.5)
-	(m.mesh as BoxMesh).size = Vector3(r1 - r0, h, w)
-	m.global_transform = Transform3D(Basis(Vector3.UP, -a), Vector3(mid.x, y, mid.z))
-
-
-func _draw_beam(rate: float) -> void:
-	var length := reach(beam_angle)
+	if not is_instance_valid(_beam):
+		_beam = ArmBeam.new()
+		_beam.from = BEAM_FROM
+		_beam.reach_at = func(a: float) -> float: return reach(a) + BEAM_FROM
+		add_child(_beam)
 	var low := low_turn or is_array_broken
-	if low:
-		_place_bar(_beam, beam_angle, 0.0, length, LaserHazard.LOW_H, 0.14, 0.14)
-		if is_instance_valid(_beam2):
-			_beam2.visible = false
-	else:
-		var g0 := gap_from - BEAM_FROM
-		_place_bar(_beam, beam_angle, 0.0, minf(g0, length), LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
-		_place_bar(_beam2, beam_angle, minf(g0 + GAP_WIDTH, length), length, LaserHazard.TALL_H * 0.5, LaserHazard.TALL_H, 0.12)
-	var ga := beam_angle + rate * AHEAD * _spin
-	_place_bar(_ghost, ga, 0.0, reach(ga), 0.04, 0.02, 0.5)
+	_beam.turn_to(global_position, beam_angle, rate * _spin, left, Vector2.ZERO if low else Vector2(gap_from, gap_from + GAP_WIDTH), delta)
 
 
 func _show_gap_ring(on: bool) -> void:
@@ -1220,16 +1302,18 @@ func clear_arena() -> void:
 				a.queue_free()
 		gate_adds.queue_free()
 	gate_adds = null
-	for h in _puddles + coolant + rails + belts + patterns + [relay, reactor]:
+	for h in _puddles + coolant + rails + belts + patterns + [relay, reactor, line]:
 		if is_instance_valid(h):
 			h.queue_free()
 	_puddles.clear()
+	_spits.clear()
 	patterns.clear()
 	coolant.clear()
 	rails.clear()
 	belts.clear()
 	relay = null
 	reactor = null
+	line = null
 	for f in _flashes:
 		if is_instance_valid(f[0]):
 			f[0].queue_free()
@@ -1254,6 +1338,8 @@ func _on_died() -> void:
 ## south wall's emitter once the array is broken, is the light. Never latches (a long vent each time it lands).
 class ZeroRelay extends PrismRelay:
 	var boss: SpecimenZero
+	var starts: Array[int] = []
+	var _paths: Array = []
 	var _emit_mat: StandardMaterial3D
 
 	func _ready() -> void:
@@ -1287,14 +1373,67 @@ class ZeroRelay extends PrismRelay:
 		if is_instance_valid(boss):
 			boss.prism_turns += 1
 
-	## No live beam of its own: repaint the prisms and the receiver only.
+	## No live beam of its own: the prisms, the receiver, and blue lines on the floor where a beam would go from each prism. One that leads to the
+	## receiver is drawn whole and bright: the next sweep over it floods the harness.
 	func rebuild() -> void:
 		for i in _prisms.size():
 			(_prisms[i] as PrismRelay.Prism).paint(facings[i])
-		if _recv_mat:
+		_draw_paths()
+		if primed():
+			light_receiver()
+		elif _recv_mat:
 			_recv_mat.albedo_color = Color(0.4, 0.3, 0.2)
 			_recv_mat.emission = Color(1.0, 0.6, 0.3)
 			_recv_mat.emission_energy_multiplier = 0.6
+
+	func primed() -> bool:
+		return not _paths_from_prisms().filter(func(t): return t.hit).is_empty()
+
+	func _paths_from_prisms() -> Array:
+		var out: Array = []
+		for i in prism_at.size():
+			var others: Array = []
+			var faces: Array = []
+			for j in prism_at.size():
+				if j != i:
+					others.append(prism_at[j])
+					faces.append(facings[j])
+			out.append(trace(prism_at[i], facings[i], others, faces, receiver))
+		return out
+
+	func _draw_paths() -> void:
+		for m in _paths:
+			m.queue_free()
+		_paths.clear()
+		var short := StandardMaterial3D.new()
+		short.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		short.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		short.albedo_color = Color(0.4, 0.75, 1.0, 0.45)
+		var full := short.duplicate() as StandardMaterial3D
+		full.albedo_color = Color(0.55, 0.88, 1.0, 0.9)
+		var drawn := {}
+		for t in _paths_from_prisms():
+			for seg in (t.segments if t.hit else t.segments.slice(0, 1)):
+				var a: Vector3 = seg[0]
+				var d := Vector3(seg[1].x - a.x, 0, seg[1].z - a.z)
+				var length := d.length() if t.hit else minf(d.length(), SpecimenZero.PREVIEW)
+				var key := "%s %s" % [a.snapped(Vector3.ONE * 0.1), t.hit]
+				if length < 1.0 or drawn.has(key):
+					continue
+				drawn[key] = true
+				d = d.normalized()
+				var dashes := maxi(int(length / 0.8), 1)
+				for k in dashes:   # dashes, so it is never read as a beam that is there
+					var m := MeshInstance3D.new()
+					var b := BoxMesh.new()
+					b.size = Vector3(0.5, 0.02, 0.22 if t.hit else 0.14)
+					m.mesh = b
+					m.material_override = full if t.hit else short
+					m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					m.position = a - position + d * (0.7 + (k + 0.5) * (length - 0.7) / dashes) + Vector3(0, 0.05, 0)
+					m.rotation.y = -atan2(d.z, d.x)
+					add_child(m)
+					_paths.append(m)
 
 	func light_receiver() -> void:
 		if _recv_mat:
@@ -1305,25 +1444,15 @@ class ZeroRelay extends PrismRelay:
 	## After a flood the harness re-routes: the prisms jolt to new facings that miss the receiver.
 	func scramble(seed_n: int) -> void:
 		for i in facings.size():
-			facings[i] = (SpecimenZero.PRISM_START[i] + seed_n) % 4
+			facings[i] = (starts[i] + seed_n) % 4
 		var guard := 0
 		while (trace(emitter, emit_dir, prism_at, facings, receiver).hit or _any_prism_hits()) and guard < 16:
 			facings[guard % facings.size()] = (facings[guard % facings.size()] + 1) % 4
 			guard += 1
-		for i in _prisms.size():
-			(_prisms[i] as PrismRelay.Prism).paint(facings[i])
+		rebuild()
 
 	func _any_prism_hits() -> bool:
-		for i in prism_at.size():
-			var others: Array = []
-			var faces: Array = []
-			for j in prism_at.size():
-				if j != i:
-					others.append(prism_at[j])
-					faces.append(facings[j])
-			if trace(prism_at[i], facings[i], others, faces, receiver).hit:
-				return true
-		return false
+		return primed()
 
 	func warn_emitter(t: float) -> void:
 		if is_inside_tree():

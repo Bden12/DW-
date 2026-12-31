@@ -272,10 +272,9 @@ func test_turned_prism_bends_the_sweep_into_a_long_vent() -> void:
 	var e := _boss(pc)
 	e.phase = 2
 	e._breach()
-	e.relay.turn_prism(1)
 	e.relay.turn_prism(1)   # the north-east prism now faces east, at the receiver
 	eq(e.relay.facings[1], 1)
-	eq(e.prism_turns, 2)
+	eq(e.prism_turns, 1)
 	e._flare()
 	_run(e, func(): return e.stage not in [SpecimenZero.Stage.FLARE, SpecimenZero.Stage.SWEEP], 600)
 	check(e.receiver_hits >= 1, "the sweep crossed the prism and the beam reached the receiver")
@@ -291,9 +290,9 @@ func test_broken_array_uses_the_arena_emitter() -> void:
 	e.phase = 2
 	e._breach()
 	e._break_array()
-	e.relay.facings[1] = 1   # emitter → SW → SE → NE (east) → receiver
+	e.relay.facings[1] = 1   # emitter → SE → NE (east) → receiver
 	var tr := e.relay.fire()
-	check(tr.hit and tr.bends == 3, "the emitter's chain runs through three prisms (%s)" % [tr])
+	check(tr.hit and tr.bends == 2, "the emitter's chain runs through the two east prisms (%s)" % [tr])
 	e.hold = false
 	e._enter(SpecimenZero.Stage.RECOVER, 100.0)
 	_run(e, func(): return e.emitter_shots > 0, 400)

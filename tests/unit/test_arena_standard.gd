@@ -4,6 +4,8 @@ extends TestCase
 const HALF := Vector2(15, 15)
 ## The middle, off it, by a wall, in a corner: as near a wall as a Knellborn stands.
 const SPOTS := [Vector3.ZERO, Vector3(-6, 0, 0), Vector3(5, 0, -4), Vector3(0, 0, 12.6), Vector3(-6, 0, -12.6), Vector3(12.6, 0, 12.6)]
+## These are no Knellborn and are started in another way: the same three questions, in their own test file.
+const OWN_FILE := ["Specimen Zero"]   # test_zero_room.gd
 const MODES := [Enums.Mode.HARD, Enums.Mode.NIGHTMARE]
 
 
@@ -67,7 +69,7 @@ func test_every_boss_is_on_one_list() -> void:
 
 
 func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
-	for kind in ArenaStandard.REBUILT:
+	for kind in ArenaStandard.REBUILT.filter(func(k): return not k in OWN_FILE):
 		for mode in MODES:
 			var p := _player(Vector3(0, 0, 5))
 			var e := _boss(kind, p, mode)
@@ -79,7 +81,7 @@ func test_the_room_is_awake_from_phase_one_without_a_cast() -> void:
 
 ## An ordinary run takes one moment of the room's cycle for each spot, the wide run (TEST_SWEEP=1) all three.
 func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() -> void:
-	for kind in ArenaStandard.REBUILT:
+	for kind in ArenaStandard.REBUILT.filter(func(k): return not k in OWN_FILE):
 		for ph in [1, 2, 3]:
 			var p := _player(Vector3.ZERO)
 			var e := _boss(kind, p, MODES[ph % 2])
