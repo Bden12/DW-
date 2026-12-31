@@ -126,6 +126,7 @@ var squad: Squad
 ## Pincer order: which side of you it takes (+1 / -1; 0 = not in the pincer).
 var pincer_side := 0.0
 var _pincer_done := false
+var _parry_call: Label3D
 var _string: Array = []           # a staff string's blows still to come
 var _blow_gen := 0                # bumped by a stun, so a pending blow never lands
 var _banner_cd := 0.0
@@ -345,7 +346,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.overload_hp_mult(overload)
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.rank_hp_mult(variant, mode) * Difficulty.overload_hp_mult(overload)
 	if d.get("boss", "") == "" and Encounter.ROLES.has(p_kind):
 		at.hp *= float(Tuning.KIND_HP.get(p_kind, Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0)))
 	at.defense *= m.def
@@ -2225,11 +2226,26 @@ func is_shooter() -> bool:
 	return role in ["ranged", "caster", "support"]
 
 
+## Step 651: what its hit on a player is worth by mode and level: regular enemies and Elites only (Tuning.BLOW_*).
+func blow_mult(red: bool) -> float:
+	return 1.0 if boss_rank != "" or variant == Enums.Variant.SUPER_ELITE else Tuning.blow_mult(red, level, int(mode))
+
+
+## `expected` with that on it. A blow on Normal is raised to BLOW_CAP of `foe_hp` at most, and never lowered.
+func raised_blow(expected: float, red: bool, foe_hp: float) -> float:
+	var out := expected * blow_mult(red)
+	if mode == Enums.Mode.NORMAL:
+		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_CAP))
+	return out
+
+
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
 func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block, tag: String = "") -> void:
 	if target_c is Enemy:   # a Rampager's blow on another enemy: lighter, and it learns from it
 		expected *= Rampage.ENEMY_DMG
+	else:
+		expected = raised_blow(expected, not can_block and not guardable, target_c.max_hp)
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
@@ -2255,6 +2271,35 @@ func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: boo
 func _players_where(pred: Callable) -> Array:
 	return get_tree().get_nodes_in_group("players").filter(
 		func(p): return p is Combatant and not p.is_dead() and pred.call(p))
+
+
+## "Press block now", for a plain blow whose whole point is the parry: a flash and a shield-and-bang sign `up` over its head (a shape, not only
+## a colour) with a chime (the Sluiceguard; step 651: the Ordeals' guardians too).
+func show_parry_call(up := 0.8, flash_at := 1.8) -> void:
+	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, Tuning.PARRY_CUE_PITCH)
+	if not is_inside_tree():
+		return
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, flash_at, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
+	if _parry_call == null:
+		var l := Label3D.new()
+		l.text = "◆ PARRY ◆"
+		l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		l.no_depth_test = true
+		l.fixed_size = false
+		l.pixel_size = 0.012
+		l.font_size = 56
+		l.outline_size = 16
+		l.modulate = Color(1.0, 1.0, 0.8)
+		l.outline_modulate = Color(0.1, 0.12, 0.2)
+		l.position = Vector3(0, body_top + up, 0)
+		add_child(l)
+		_parry_call = l
+	_parry_call.visible = true
+
+
+func hide_parry_call() -> void:
+	if _parry_call != null:
+		_parry_call.visible = false
 
 
 func _begin_windup() -> void:
