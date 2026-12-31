@@ -677,7 +677,9 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   - **The quick rotation:** a borrowed move every cycle, its own move (Zenith Lance or Orbit) only every other one; Crown Pull
     is retired (no floor to turn). Gems still remove a Royal's moves.
   - **The last shield:** as the floor falls a gold shell (`OrreryShield`) rises round the crown; blows only spark on it. It is a
-    Sunlens target that counts only light which bounced off a mirror first (`needs_bounce`, a check in `SunLens.trace`): stand on
+    Sunlens target that counts only light which bounced off a mirror first (`min_bounces`, a check in `SunLens.trace`;
+    straight light glances off with a spark and a line, and while it is up the mirror has a halo, chevrons to the crown and a
+    ring to stand on, and the boss bar says what to do, step 646): stand on
     the Sun isle at `LENS_SPOT` and beam west into its mirror, which throws the light north onto the crown. `ZS_SHIELD_SUN` 1.2 s
     of it breaks the shield for good and **topples** it (5 s to come back over the bridge or by hook). The Sovereign's own Corona
     Beam never bounces (`mirrors = []`).
