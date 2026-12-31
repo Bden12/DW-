@@ -3156,7 +3156,8 @@ func holds_bosses() -> bool:
 	return true
 
 
-var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "bursts": 0, "slams": 0, "phase2": false, "t": 0.0}   # step 246
+var cr_nine := {"seen": false, "runs": 0, "stuck": 0, "open_hits": 0, "heals": 0, "denied": 0, "topples": 0, "bursts": 0, "slams": 0, "phase2": false, "t": 0.0,
+	"gates": 0, "backfires": 0, "gate_time": 0.0, "volleys": 0}   # step 246
 var cr_cust := {"seen": false, "locks": 0, "sweeps": 0, "vents": 0, "open_hits": 0, "topples": 0, "t": 0.0}   # step 249
 var cr_arena := false
 var cr_events_fired := {}
@@ -3194,8 +3195,9 @@ func _crucible_phase(player: PlayerController) -> void:
 			cr_kinds[e.kind] = true
 			if e is PatientNine:   # step 246: kept while it lives (it is freed once dead)
 				cr_nine.seen = true
-				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples", "bursts", "slams", "phase2"]:
-					cr_nine[{"pipe_runs": "runs", "stuck_count": "stuck"}.get(k, k)] = e.get(k)
+				for k in ["pipe_runs", "stuck_count", "open_hits", "heals", "denied", "topples", "bursts", "slams", "phase2", "gates_done", "backfires", "gate_time"]:
+					cr_nine[{"pipe_runs": "runs", "stuck_count": "stuck", "gates_done": "gates"}.get(k, k)] = e.get(k)
+				cr_nine.volleys = e.lasers.volleys if e.lasers else 0
 				cr_nine.t += 1.0 / 60.0
 				# Step 370: the expected build kills it in about 18 s, before its burst and slam come round. Held at a
 				# fifth of its HP until each has been seen once, so the check still covers every move.
@@ -3571,6 +3573,8 @@ func _crucible_checks() -> Dictionary:
 		dungeon_hazard_hits, chests_opened])
 	print("crucible: Patient Nine fight %.1f s, pipe runs %d, bursts %d, slams %d, phase 2 %s, stuck %d, hits while stuck %d, heals %d, denied %d, topples %d" % [
 		cr_nine.t, cr_nine.runs, cr_nine.bursts, cr_nine.slams, cr_nine.phase2, cr_nine.stuck, cr_nine.open_hits, cr_nine.heals, cr_nine.denied, cr_nine.topples])
+	print("crucible: Patient Nine's room: %d laser volleys, %d Elite gates (%.1f s behind the shield), %d tanks shot out" % [
+		cr_nine.volleys, cr_nine.gates, cr_nine.gate_time, cr_nine.backfires])
 	print("crucible: events %s" % [d.events.events.map(func(ev): return [ev.kind, ev.cell, ev.fired])])
 	print("crucible: Custodian fight %.1f s, lockdowns %d, sweeps %d, vents %d, hits while venting %d, topples %d" % [
 		cr_cust.t, cr_cust.locks, cr_cust.sweeps, cr_cust.vents, cr_cust.open_hits, cr_cust.topples])
@@ -3578,6 +3582,8 @@ func _crucible_checks() -> Dictionary:
 		"aetherworks dungeon: started inside the Crucible from the entry fixture": region_spawn_ok,
 		"aetherworks dungeon: Patient Nine fought in its pen: pipes (%d runs), bursts %d, slams %d, phase 2 %s" % [cr_nine.runs, cr_nine.bursts, cr_nine.slams, cr_nine.phase2]:
 			cr_nine.seen and cr_nine.runs >= 1 and cr_nine.bursts >= 1 and cr_nine.slams >= 1 and cr_nine.phase2,
+		"aetherworks dungeon: Patient Nine's wall lasers fired (%d volleys) and both Elite gates came and fell (%d, %d s)" % [cr_nine.volleys, cr_nine.gates, cr_nine.gate_time]:
+			cr_nine.volleys >= 4 and cr_nine.gates == 2,
 		"aetherworks dungeon: the Custodian fought on the gantry (lockdowns %d, sweeps %d)" % [cr_cust.locks, cr_cust.sweeps]:
 			cr_cust.seen and cr_cust.locks >= 1,
 		"aetherworks dungeon: every reachable sealing room cleared (%d)" % open_rooms.size(): open_rooms.all(func(r): return r.is_cleared()),

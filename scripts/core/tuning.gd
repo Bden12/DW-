@@ -78,6 +78,22 @@ const PN_BLAST_RADIUS := 2.4
 const PN_SLAM_TELL := 1.1
 const PN_SLAM_RADIUS := 4.6
 const PN_LIVE_TIME := 12.0
+## Step 664 (playtest 6 row B1): the pen's wall lasers (PenLasers). A volley warns PN_LINE_WARN s (never shortened, and under PN_GULP: a line called as it
+## starts to drink must land before it has drunk), is live PN_LINE_LIVE s, then rests PN_LINE_REST[stage] x PN_LINE_REST_MODE[mode]. Stages: the
+## start, from the first gate, from half health, from the second gate. Lines of one volley keep PN_LINE_APART m from the one through you.
+const PN_LINE_FIRST := 3.0
+const PN_LINE_WARN := 1.0
+const PN_LINE_LIVE := 0.8
+const PN_LINE_REST := [3.2, 2.8, 2.6, 2.2]
+const PN_LINE_REST_MODE := [1.0, 0.85, 0.75, 0.65]   # one per Enums.Mode
+const PN_LINE_APART := 5.0
+const PN_GULP_LANE := 2.5       # stand this near the row or column of the tank it drinks from and the room's line goes through that tank
+const PN_BACKFIRE := 0.3        # a tank shot out while it drinks: this share of its break gauge
+## Its two Elite gates (the owner's wish): PN_GATE1 Elites at PN_GATE_AT[0] of its health, PN_GATE2 Super Elites at PN_GATE_AT[1]; their HP x PN_GATE_HP.
+const PN_GATE_AT := [0.75, 0.25]
+const PN_GATE1 := [2, 3, 3, 4]      # one per Enums.Mode
+const PN_GATE2 := [1, 1, 2, 2]      # one per Enums.Mode
+const PN_GATE_HP := [0.8, 0.6]
 ## The Custodian (the Crucible's second mini-boss, step 249, R3-15b; Custodian): the opening its vent makes (stands
 ## CU_VENT s after every Lockdown; x CU_OPEN_MULT damage, break gauge x CU_OPEN_GAUGE).
 const CU_VENT := 2.5

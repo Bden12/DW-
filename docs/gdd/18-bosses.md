@@ -49,10 +49,10 @@ Knight, Black Myth: Wukong, Death's Gambit, Saros, Monster Hunter):
 - **Three phases**, each adding a mechanic and changing the arena, announced by a roar.
 - **The dungeon's hazards come back** in the arena, combined: the boss is the final exam of the
   dungeon's theme (GDD 14, "teach then combine").
-- **Elite gate (reusable, step 291):** `Enemy.begin_elite_gate(kinds, count)` shields the boss (Immune, blue shell) until `BossAdds` are all dead; `gate_text()` feeds the boss bar ("Destroy the elites: n/N"); `gate_open` fires when it drops. First user: the Custodian; Specimen Zero reuses it.
+- **Elite gate (reusable, step 291):** `Enemy.begin_elite_gate(kinds, count)` shields the boss (Immune, blue shell) until `BossAdds` are all dead; `gate_text()` feeds the boss bar ("Destroy the elites: n/N"); `gate_open` fires when it drops. First user: the Custodian; Specimen Zero and Patient Nine (step 664, which added `p_variant` and `spots`) reuse it.
 - **No padding adds.** A boss may summon adds only when they gate something (a shield, a gate, a phase)
   or carry a mechanic, or are the fight's deliberate pressure (the Thornwarden's elites, scaling +1 per
-  difficulty step; the Royals' guards, step 360). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
+  difficulty step; the Royals' guards, step 360; Patient Nine's two gates are the owner's wish, step 664). All go through the shared `BossAdds` helper (`scripts/enemies/boss_adds.gd`): elites
   entering via `SpawnStyle`, tracked, `all_dead` signal. Never filler that only soaks time.
 - **Every hit is telegraphed** in red (a held tell pose plus a circle, cone or line); openings
   read in blue text ("Stranded!", "Toppled!").
@@ -84,7 +84,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 
 | Boss | Room hazard now | During damage windows | Verdict | Row |
 |---|---|---|---|---|
-| Patient Nine | None in phase 1; two vents and three puddles later | Two vents, phase 2 only | Fail | B1 |
+| Patient Nine | Wall lasers from the start: one line, then two, crossing, three; vents from half health | A line across it each time it is stuck or toppled; half pace in a topple | Rebuilt, not judged in play | done (664) |
 | Astrarch | None of its own | A star trickle in phase 3 | Fail | B3 |
 | Custodian | None | Nothing | Fail | B6 |
 | Thornwarden | None | Only its Elites | Fail | B6 |
@@ -500,14 +500,30 @@ Known gap: the Breach's floor is vent lines, not raised platforms over a coolant
 crossing rather than the only one (R3-17 can sink the quarters' edges if the fight needs it). The kill counts `specimen_zero` (and
 `array_broken`) and opens the return portal.
 
+### Patient Nine's pen (step 664, playtest 6 row B1)
+Owner: "at 75% health he should summon 2 elites and then at 25% hp he should summon a super elite ... there should be lazers that shoot out of the walls at intervals."
+- **Wall lasers** (`PenLasers`, `PenLaser`; numbers `Tuning.PN_LINE_*`): emitters ride a rail along the top of the walls, stop level with you and fire a tall line wall to
+  wall. 1.0 s of warning on every mode, 0.8 s live, damage as any laser gate. First volley after 3 s. One line of a volley goes through where you stood; the others keep 5 m
+  off it. Lines a volley: 1 → 2 side by side (from the first gate) → 2 crossing (from half health) → 3 (from the second gate). The rest between them is 3.2 → 2.2 s,
+  × 1 / 0.85 / 0.75 / 0.65 by mode. No new volley during Hard's *Live wires*.
+- **Openings:** each time it is stuck or toppled one line comes across it, on your side: hit, step, hit. Warnings still running give way to it. A topple halves the
+  room's pace, vents too (`Tuning.BOSS_TOPPLE_PACE`).
+- **Against it:** when it starts to drink, stand within 2.5 m (`PN_GULP_LANE`) of the row or column of its tank and the line goes through that tank: no heal, and 30% of its break
+  gauge (`PN_BACKFIRE`).
+- **Elite gates** (`PN_GATE*`): at 75% 2 / 3 / 3 / 4 Elite Gristlehops (HP × 0.8), at 25% 1 / 1 / 2 / 2 Super Elites (HP × 0.6, no helpers), out of the pipes over the
+  tank mouths farthest from you. It is shielded meanwhile and keeps fighting, pipes and all, but doesn't drink, and a missed burst doesn't hold it. The volley is one stage
+  lighter. When the last falls, its next move is the pipe run. No single blow passes a gate that hasn't begun (`hp_floor`).
+- **Retry:** its death or a knock-out puts lasers and vents to sleep and removes the Elites; the six tanks are whole again when the doors shut (before, they stayed smashed).
+- Bot (Normal, expected gear, immortal): 62 s, 18 s of it behind the shield. Hard 95 s, 28 s. Nightmare on region 3's gear 286 s, 127 s: far under-geared, a check that it works, not of balance.
+
 ### Region 3's three fights at a glance (R3-20, after R3-19: no retune)
 | | Patient Nine | Custodian | Specimen Zero |
 |---|---|---|---|
 | Kind | mini-boss | mini-boss | boss |
 | HP (base +per level) | 1,150 +100 | 1,350 +115 | 3,900 +250 |
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
-| Phases | 2 (graft surge below half) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last; elite gates at 75% (heals) and 25% (stunned), HP ×2.5 |
-| Bot fight | ~38 s | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
+| Phases | 2 (graft surge below half); Elite gates at 75% and 25% (step 664) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last; elite gates at 75% (heals) and 25% (stunned), HP ×2.5 |
+| Bot fight | ~62 s (step 664) | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
 | Drop | Override Key | its unique | Zero Core, Epic or better first clear |
 
 ### Rewards, records, goals (step 258, as the Matriarch)

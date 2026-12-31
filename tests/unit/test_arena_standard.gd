@@ -60,9 +60,10 @@ func _open(e: Knellborn, seconds: float) -> void:
 
 func test_every_boss_is_on_one_list() -> void:
 	for kind in SliceContent.BOSSES:
-		var n := int(ArenaStandard.NOT_YET.has(kind)) + int(kind in ArenaStandard.BY_REVIEW) + int(kind in ArenaStandard.REBUILT)
+		var n := int(ArenaStandard.NOT_YET.has(kind)) + int(kind in ArenaStandard.BY_REVIEW) + int(kind in ArenaStandard.REBUILT) \
+			+ int(ArenaStandard.REBUILT_OWN_TEST.has(kind))
 		check(n == 1 or not SliceContent.BOSSES[kind].get("boss", "") in ["boss", "mini"], "%s is on %d lists of the arena standard" % [kind, n])
-	for kind in ArenaStandard.NOT_YET.keys() + ArenaStandard.BY_REVIEW + ArenaStandard.REBUILT:
+	for kind in ArenaStandard.NOT_YET.keys() + ArenaStandard.BY_REVIEW + ArenaStandard.REBUILT + ArenaStandard.REBUILT_OWN_TEST.keys():
 		check(SliceContent.BOSSES.has(kind), "%s is a boss" % kind)
 
 

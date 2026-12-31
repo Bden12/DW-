@@ -17,7 +17,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 1 | H | The Hush after the lampstead | 650 | `deep_dungeon.gd`, `deep_hush.gd` | S |
 | 1 | D | Normal 25% harder, packs that can kill, the parry cue | 651 | `tuning.gd`, `enemy.gd`, `field_area.gd` (`_pack`), `attack_telegraph.gd`, `ordeal_guardian.gd` | L |
 | 2 | S | Boss arena standard, tried on Klaxon and Vesper | 663, done; accepted by the owner, not played yet | GDD 18, `klaxon.gd`, `vesper.gd`, `royal_pressure.gd` | M |
-| 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
+| 3 | B1 | Patient Nine | 664, done; not played yet | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | next free | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | next free | `astrarch.gd`, `starfall_sanctum.gd` | L |
 | 3 | B4 | Lode Warden | next free | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
@@ -68,7 +68,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | open |
 | "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | open |
 | Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
-| Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | open |
+| Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | done (step 664) |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | open |
 | Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 open |

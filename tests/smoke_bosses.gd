@@ -14,7 +14,7 @@ const STARTS := {
 	"thornwarden": {"region": "gloamfen", "room": &"thornwarden", "kind": "Thornwarden", "checks": ["the Thornwarden fought"]},
 	"matriarch": {"region": "gloamfen", "room": &"boss", "kind": "GloamMatriarch",
 		"checks": ["the Gloam Matriarch fought", "the Bog Flood", "the gloom:"]},
-	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought"]},
+	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought", "Patient Nine's wall lasers fired"]},
 	"custodian": {"region": "aetherworks", "room": &"custodian", "kind": "Custodian", "checks": ["the Custodian fought"]},
 	"solarch": {"region": "skyreach", "key": "sun", "room": &"boss", "kind": "Solarch", "checks": ["it beamed", "the mirrors turned"]},
 	"lunarch": {"region": "skyreach", "key": "moon", "room": &"boss", "kind": "Lunarch", "checks": ["the Lunarch"]},
@@ -49,6 +49,12 @@ func begin(p_bot, player: PlayerController) -> bool:
 		arena.dungeon_key = start.key
 		arena.build_dungeon()
 		bot._hook_region()
+	var mode := int(OS.get_environment("SMOKE_MODE"))   # step 664: 1 Hard .. 3 Nightmare (check.sh plays Normal)
+	if mode > 0:
+		arena.mode = mode
+		player.progress.mode = mode
+		arena.build_dungeon()
+		bot._hook_region()
 	arena.enter_dungeon(player)
 	var d: DungeonBase = arena.dungeon
 	if arena.zone != "dungeon" or d == null:
@@ -59,6 +65,8 @@ func begin(p_bot, player: PlayerController) -> bool:
 	if room == null:
 		return false
 	player.progress.level = maxi(player.progress.level, d.zone_max)
+	if mode > 0:   # the level that mode's enemies stand at
+		player.progress.level = maxi(player.progress.level, Difficulty.enemy_level(d.zone_min, d.zone_max, 1, d.mode))
 	player.recompute_stats(true)
 	player.global_position = _way_in(d)
 	player.snap_visual()

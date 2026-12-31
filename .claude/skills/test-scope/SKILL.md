@@ -70,6 +70,7 @@ Never start `--full` while iterating, and never as a default "to be safe": run w
 ## One boss alone, and the wide run (step 596)
 - `tests/smoke_bosses.gd` (`SmokeBosses.STARTS`): the bot loads the region's entry fixture, is raised to the dungeon's top
   level and stands just inside the boss's room; the run ends when the room is cleared and reports that boss's own checks.
+  `SMOKE_MODE=1` (Hard) to `3` (Nightmare) in front of the bot's own command plays it on that mode (step 664; `check.sh` plays Normal).
   **A new boss gets a row there**, a rule in `scope.py` and a job in `wide.py`.
 - **A check that a boss showed a move must not hang on luck:** the bot kills quickly, so hold the boss at a share of its HP until the
   move was seen (`holds_bosses()` in `smoke_arena.gd`: Patient Nine, the Thornwarden, the Custodian, Specimen Zero, the Astrarch). A hazard that must hit it once: the bot goes and stands in it (`_under_a_star`). Never drop the check.
