@@ -235,3 +235,19 @@ func test_it_all_goes_when_the_fight_does() -> void:
 	eq(e.sky.lines(), [])
 	check(e.sky.stars.is_empty(), "no star is left on the wall")
 	_free([p, e])
+
+
+func test_the_third_phase_draws_a_true_cross() -> void:
+	var p := _player(Vector3(3, 0, 0))
+	var e := _boss(p)
+	e.phase = 3
+	for at in SPOTS:
+		e.global_position = at
+		p.global_position = e.move_clamp(at + Vector3(-3, 0, 1) if at.x > 0.0 else at + Vector3(3, 0, 1))
+		var pts := range(Tuning.AS_RIM_STARS).map(e.sky.star_at)
+		var pairs: Array = e.sky._figure("cross")
+		eq(pairs.size(), 2)
+		var a: Vector3 = (pts[pairs[0][1]] - pts[pairs[0][0]]).normalized()
+		var b: Vector3 = (pts[pairs[1][1]] - pts[pairs[1][0]]).normalized()
+		check(absf(a.dot(b)) < 0.77, "at %s the lines meet at %d degrees" % [at, rad_to_deg(acos(absf(a.dot(b))))])
+	_free([p, e])

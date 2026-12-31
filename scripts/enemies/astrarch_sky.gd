@@ -20,6 +20,7 @@ const STAR_Y := 1.3
 const FORK_GAP := 3.6          # m between the fork's lines where they pass you
 const AWAY := 8.0              # m from the stag at which you count as keeping off
 const DULL := Color(0.55, 0.68, 0.95)
+const TURN_COST := 8.0         # m of missing its mark a line pays to keep its angle: a cross must look like one
 const MOST_RED := 2
 const NEAR := 2.5               # m round you it looks at before it sends a line: you may be stepping that way
 
@@ -159,7 +160,7 @@ func _add(out: Array, through: Vector3, dir: Vector3, room: int, from: int = -1)
 			var v: Vector3 = pts[j] - pts[i]
 			if v.length() < Tuning.AS_RIM_SHORTEST or (room <= 0 and _covers(pts[i], pts[j], NEAR)):
 				continue
-			var cost := ConstellationLines._seg_dist(through, pts[i], pts[j]) + 3.0 * (1.0 - absf(v.normalized().dot(dir)))
+			var cost := ConstellationLines._seg_dist(through, pts[i], pts[j]) + TURN_COST * (1.0 - absf(v.normalized().dot(dir)))
 			if cost < least:
 				least = cost
 				best = [i, j]
