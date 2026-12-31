@@ -23,7 +23,7 @@ const DATA := {
 	"Custodian": {"shape": HardStrike.Shape.WEDGE, "name": "Purge!", "element": Enums.Element.THUNDER, "col": Color(0.6, 0.85, 1.0),
 		"clips": ["cu_plant", "", ""], "reach": 11.0, "dmg": 1.3},
 	"Specimen Zero": {"shape": HardStrike.Shape.CHASE, "name": "Core flares!", "element": Enums.Element.FIRE, "col": Color(1.0, 0.55, 0.25),
-		"clips": ["sz_flare", "", "sz_ready"], "dmg": Tuning.SZ_DMG_MULT * 1.2},
+		"clips": ["sz_flare", "", "sz_ready"], "dmg": 1.2, "mode_dmg": Tuning.SZ_DMG_MULT},
 	"Solarch": {"shape": HardStrike.Shape.RINGS, "name": "Sunquake!", "element": Enums.Element.FIRE, "col": Color(1.0, 0.65, 0.25),
 		"clips": ["so_crouch", "so_land", "so_ready"], "reach": 18.0},
 	"Lunarch": {"shape": HardStrike.Shape.LANES, "name": "Moonbeams!", "element": Enums.Element.WATER, "col": Color(0.7, 0.75, 1.0),
@@ -155,7 +155,8 @@ func move_deal(p: Combatant, mult: float, element: Enums.Element, can_block: boo
 	if boss.has_method("move_deal"):
 		boss.call("move_deal", p, mult, element, can_block)
 		return
-	boss._deal(p, DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * mult * float(data.get("dmg", 1.0)), p.stats.spirit,
+	var share := float(data.get("dmg", 1.0)) * (float(data.mode_dmg[int(boss.mode)]) if data.has("mode_dmg") else 1.0)
+	boss._deal(p, DamageCalc.unblockable(boss.stats.strength * boss.dmg_mult * mult * share, p.stats.spirit,
 		p.stats.get_res(element)), can_block)
 
 

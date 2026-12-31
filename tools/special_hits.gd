@@ -29,6 +29,6 @@ func _go() -> void:
 func _share(st: StatBlock, lv: int, v: int, mode: int, extra: float) -> float:
 	var e := SliceContent.make_enemy(KIND)
 	e.setup(KIND, lv, v, 1, mode)
-	var dmg := DamageCalc.unblockable(e.stats.strength * e.dmg_mult * SPECIAL * extra, st.spirit, 0.0)
+	var dmg := e.raised_blow(DamageCalc.unblockable(e.stats.strength * e.dmg_mult * SPECIAL * extra, st.spirit, 0.0), true, st.hp)
 	e.free()
 	return dmg / st.hp

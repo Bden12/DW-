@@ -397,7 +397,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   even hugging it the low beam crosses at 4 m/s, the lab lasers' jumpable speed):
   **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
   (2.4 m) with a 2.8 m radial gap (stand in the blue ring). A red ghost line on the floor shows the beam 0.7 s ahead.
-- **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.2, owner, step 260): at least 20% harder
+- **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.8 / 1.6 / 1.3 / 1.2 by mode since step 651; 1.2 on all of them before, owner, step 260): at least 20% harder
   than the Matriarch's, besides the harsher arena.
 - **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
   gauge ×2, the array in reach from every side.

@@ -205,7 +205,7 @@ func test_solarch_numbers_fire_bonus_and_the_broken_mane() -> void:
 	_root().add_child(e)
 	var base: float = SliceContent.BOSSES["Solarch"].stats[0] + 250.0 * 54.0
 	check(e.max_hp > base * 2.5, "tankier than Specimen Zero's body (%.0f)" % e.max_hp)
-	check(Tuning.SOL_DMG_MULT >= Tuning.SZ_DMG_MULT * 1.3 - 0.001, "at least 1.3x Specimen Zero's blows")
+	check(Tuning.SOL_DMG_MULT >= Tuning.SZ_DMG_MULT.max() * 1.3 - 0.001, "at least 1.3x Specimen Zero's blows")
 	var p := _player(FAR)
 	eq(Solarch.fire_mult(Enums.Element.FIRE, 0.0), 1.0 + Tuning.SOL_FIRE_BONUS, "Fire hits harder with no Fire resistance")
 	eq(Solarch.fire_mult(Enums.Element.FIRE, 30.0), 1.0, "a Fire resistance takes the bonus away")

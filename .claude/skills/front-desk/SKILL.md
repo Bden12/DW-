@@ -39,10 +39,10 @@ A session that starts others (a playtest round, a plan) keeps running its own ba
 Gather, side by side, and read nothing else:
 - `list_sessions` (`mine: true`, `limit: 30`): every row not titled `*`, and every row whose bucket isn't completed.
 - `tools/sh/branches.sh --brief`: open branches, their claims and age.
-- For each session that isn't finished: `get_session` (`post_turn_summary.needs_action`, `connection_status`, `unpushed_work`) and,
+- For each session that isn't finished: `get_session` (`post_turn_summary.needs_action`, `unpushed_work`) and,
   if that doesn't settle it, `list_events` with `kinds: ["result"]`. A list is a page: say so if you didn't read it all.
 
-**Stuck** is any of: `connection_status` disconnected or bucket failed; the last result `is_error`; a branch with a claim and no commit for
+**Stuck** is any of: `connection_status: disconnected` on its `list_sessions` row (in `get_session` every sleeping session says that: ignore it there); bucket failed; the last result `is_error`; a branch with a claim and no commit for
 2 hours; waiting on a step that isn't moving. Say what it holds up. A crashed session doesn't tell anyone, so look for these every time.
 Check "done" against `origin/main` (`git log origin/main --grep "Step <N>"`), not against what a session says.
 
