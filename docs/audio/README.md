@@ -585,6 +585,9 @@ venv (its Ogg writer crashes on files this long): the tool then writes through f
 `scripts/cinematics/tool_film_<hook|lens>.gd`. The effects are the tools' own in-game sounds (`hook_throw`, `hook_latch`, `shell_tear`, `lens_hum`,
 `moon_chime`, `glass_burn`), so what you hear in the film is what you hear in play. Each star the hook takes rings the next note of the shard's tune.
 
+**The Orrery Citadel opens (step 673).** `tools/audio/citadel_score.py` does the same for `citadel_opens_*.ogg`, beats from `scripts/cinematics/citadel_film.gd`. Each seal
+answers with a note of the shard's tune, its ring takes it up an octave higher, and fifteen steps ring as the stair rises. Not yet judged by ear.
+
 **Boss finishers (step 586).** `tools/audio/finish_score.py` does the same for `finish_<dance|hunt|mountain|battery|candle>_*.ogg`, beats from
 `scripts/cinematics/finish_<film>.gd`. Synthesis and the game's own sounds only. Every boss plays in every film, so its voice is one beast's, slowed.
 Not yet judged by ear.

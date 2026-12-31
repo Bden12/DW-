@@ -27,7 +27,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
 | 4 | R | Flare run | next free | `dawn_sanctum.gd` (room X) | M |
 | 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
-| 4 | C | The Orrery Citadel's opening film | next free | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
+| 4 | C | The Orrery Citadel's opening film | 673, done; not played yet | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
 | 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
 | 5 | V | Balance check, build, patch notes | next free | version, `PATCH-NOTES-playtest-6.md`, overview docs | M |
@@ -81,7 +81,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
 | Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
-| Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | open |
+| Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | done (673) |
 | Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | done (646) |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |

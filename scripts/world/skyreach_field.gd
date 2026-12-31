@@ -353,7 +353,9 @@ func _build_doors() -> void:
 			d.add_child(gate)
 			for s in CitadelGate.solids():
 				_solid_box(d.position + s[0], s[1], 0.0)
-			Interactable.label(d, dd.name, Color(1.0, 0.88, 0.62), 2.6, 56)
+			var sign_ := Interactable.label(d, dd.name, Color(1.0, 0.88, 0.62), 7.9, 110)   # between the door's point and the Star's socket
+			sign_.position.z = CitadelGate.PLANE + 1.6
+			sign_.visibility_range_end = 60.0   # the camera stands well back here
 		d.set_lock(dd.shut_text)
 		var k: String = key
 		d.used.connect(func(p): _on_door(k, p))
