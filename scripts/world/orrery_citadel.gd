@@ -406,6 +406,7 @@ func _build_sun_wing() -> void:
 	posts = [m1, m2]
 	dial = SunDial.new()
 	dial.position = cc + DIAL_1_AT
+	dial.min_bounces = 2   # step 646: off both mirrors, so no beam skips one
 	_persist(dial, &"dial1")
 	add_child(dial)
 	eye = _sun(SunHazard.beam(cc + EYE_AT, PI, 0.0, mode))

@@ -191,3 +191,27 @@ func test_the_aetherworks_keep_their_ground() -> void:
 	check(runs.size() > 0 and over == 0, "none over a laser run or a vent (%d)" % over)
 	old.free()
 	now.free()
+
+
+## Step 656: the Skyreach in the same system: nothing you play on moves, and nothing hangs over an edge or hides a hook line.
+func test_the_skyreach_keeps_its_ground() -> void:
+	var old := _field(false, true, SkyreachField)
+	var now := _field(true, true, SkyreachField) as SkyreachField
+	var a := _solids(old, Transform3D.IDENTITY, [])
+	var b := _solids(now, Transform3D.IDENTITY, [])
+	check(a.size() > 200 and a == b, "the same colliders in the same places (%d, %d)" % [a.size(), b.size()])
+	check(str(old.events.map(func(e): return e.kind)) == str(now.events.map(func(e): return e.kind)), "the same events rolled")
+	check(old.counts.get("sky_tree", 0) == now.counts.get("sky_tree", 0), "the same trees")
+	var astray := 0
+	for id: StringName in FieldKit.SWARDS + [&"starbloom", &"sedge", &"drygrass"]:
+		check(now.drifts.get(id, []).size() > 5, "%s grows (%d)" % [id, now.drifts.get(id, []).size()])
+		for xf: Transform3D in now.drifts.get(id, []):
+			var c := now.layout.cell_of(xf.origin)
+			astray += 1 if "v=".contains(now.layout.at(c.x, c.y)) else 0
+	for xf: Transform3D in now.drifts.get(&"drygrass", []):
+		astray += 1 if now._hook_line_dist(xf.origin) < SkyreachField.HOOK_CLEAR else 0
+	check(astray == 0, "none over the edge, on a bridge or in a hook's line (%d)" % astray)
+	for id: StringName in FieldKit.STAR_TREES:
+		check(FieldKit.part(id, "leaves") != null and FieldKit.triangles(id) <= 1100, "%s built" % id)
+	old.free()
+	now.free()

@@ -1277,7 +1277,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var b := B.p("The Skyreach Isles give you two tools. They share the Tool button (%s); %s switches between them. Both work only on things made for them, and neither costs MP." % [T.key("tool"), T.key("tool_next")])
 			b += B.table(["Tool", "Won in", "What it does"], [
 				["Starhook", "the trial in the Skyreach's field", "Zips you to a star anchor up to %s m away. While you hang (%s) press it again to chain to the next one, or jump to let go. It also pulls light things toward you, like a Sentinel's shell, from %s m." % [B.num(Tuning.HOOK_RANGE), B.secs(Tuning.HOOK_HANG), B.num(Tuning.HOOK_PULL_RANGE)]],
-				["Sunlens", "the Dawn Sanctum", "Hold it to aim a beam of up to %s m. It bounces off mirrors, lights sun dials, burns thornglass and shows hidden anchors. On an enemy it Blinds and does no damage." % B.num(Tuning.LENS_RANGE)]])
+				["Sunlens", "the Dawn Sanctum", "Hold it to aim a beam of up to %s m. It bounces off mirrors (some dials and shields take only reflected light), lights sun dials, burns thornglass and shows hidden anchors. On an enemy it Blinds and does no damage." % B.num(Tuning.LENS_RANGE)]])
 			b += B.note("An arrow at the edge of the screen points to an anchor in reach that you can't see. A fall between islands puts you back on the last ledge.")
 			var own: Array = c.p.tools_owned.map(func(id): return String(id).capitalize())
 			return b + B.example(["You have: %s." % (", ".join(own) if not own.is_empty() else "no tools yet")])

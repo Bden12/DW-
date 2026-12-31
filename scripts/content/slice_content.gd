@@ -1182,11 +1182,11 @@ const BOSSES := {
 	"Wickgulper":      {"role": "melee", "element": Enums.Element.DARK, "boss": "mini_boss",
 		"stats": [1350, 0, 34, 76, 50, 26, 30], "growth": [115, 0, 3.1, 3.0, 2.2, 1.2, 0.5],
 		"color": Color("c4b9ac"), "speed": 0.0, "radius": 2.0, "hit": 2.9, "height": 4.0, "reward": 12.0},
-	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell at its throat;
+	# Step 434 (PLAN-knellborn row K2): the Knellborn under Blightroot Hollow, a colossal rotting ram with its piece of the bell yoked on its shoulders;
 	# Bellwether drives it. Tolmarrow's row.
 	"Bellwether":      {"role": "boss", "element": Enums.Element.DARK, "boss": "boss",
 		"stats": [3900, 100, 36, 84, 72, 42, 30], "growth": [250, 5, 3.3, 3.1, 3.0, 2.0, 0.5],
-		"color": Color(0.54, 0.505, 0.41), "speed": 0.0, "radius": 2.8, "hit": 3.1, "height": 5.6, "reward": 36.0},
+		"color": Color("494341"), "speed": 0.0, "radius": 2.8, "hit": 3.1, "height": 5.6, "reward": 36.0},
 	# Step 438 (PLAN-knellborn row K3): the Knellborn under the Crucible, a scorpion of iron with its piece of the bell in its back and a hammer
 	# for a tail; Klaxon drives it. Tolmarrow's row.
 	"Klaxon":          {"role": "boss", "element": Enums.Element.THUNDER, "boss": "boss",
