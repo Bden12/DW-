@@ -10,6 +10,8 @@ extends Ordeal
 ## no weapon helps and none hinders.
 ##   Hard    faster fences, a third low one and less time on a grate.
 ## The chasing fence, once it has touched you, gathers itself again behind you: you never have to run into its back.
+## The plates count in order and a lap's way can turn (step 647), so it is shown: an arrow on every plate pointing to the next, the next plate
+## framed and lit, a bead of light round the ring as a lap begins, the way in the HUD line, and "Other way" if you land ahead of your turn.
 
 const R := 11.0                 ## the ring of plates
 const SLOTS := 12
@@ -54,6 +56,9 @@ var _core_light: OmniLight3D
 var _lamps: Array = []           ## the pit wall's: they count the clock down
 var _breaker: StandardMaterial3D
 var _spin := 0.0
+var _marks: Array = []           ## one a plate: {arrow: Node3D, frame: Node3D}
+var _on := -1                    ## the plate you last stood on
+var other_way_cues := 0          ## how often "Other way" was said (tests)
 
 
 func _init() -> void:
@@ -167,16 +172,20 @@ func _set_lap(n: int) -> void:
 	course = make_course(n, is_hard())
 	course.fell.connect(func(_p): counts.falls += 1)
 	far = 0
+	_on = 0
 	var first := n == 0
 	for i in course.platforms.size():
 		if i > 0:
 			course.platforms[i].raised = false
 	ring.add_child(course)
 	course._who = [player]
+	_mark_course()
 	_new = 0.0
 	if first:
 		for i in range(1, course.platforms.size()):
 			course.platforms[i].rise(true)
+	if n < LAPS.size():
+		_sweep_light(int(LAPS[n].way))
 	_drop_fences()
 	var hard := is_hard()
 	if n >= LAPS.size():
@@ -235,18 +244,117 @@ func _run(delta: float) -> void:
 		_clock_lamps()
 
 
+## The plate that counts next (0: the breaker at the hub).
+func next_plate() -> int:
+	if course == null:
+		return -1
+	var last := course.platforms.size() - 1
+	if far >= last or (lap < LAPS.size() and far >= last - 1 and _on == last):
+		return 0
+	return far + 1
+
+
+## The arrows and frames of a fresh course: each plate's arrow points along the course's links, and rises and sinks with it.
+func _mark_course() -> void:
+	_marks.clear()
+	var last := course.platforms.size() - 1
+	var bright := EnvMaterials.flat(Color(0.75, 0.97, 1.0), AETHER, 3.2)
+	var dim := EnvMaterials.flat(AETHER.darkened(0.2), AETHER, 1.0)
+	for i in course.platforms.size():
+		var plate := course.platforms[i]
+		var root: Node3D = plate._mesh_root
+		if root == null:
+			return
+		var mark := {"arrow": null, "frame": null}
+		var to := i + 1
+		if i == last:
+			to = 0 if lap < LAPS.size() else -1
+		if to >= 0:
+			var d := course.platforms[to]._home - plate._home
+			var arrow := Node3D.new()
+			arrow.position = Vector3(0, 0.05, 0)
+			arrow.rotation.y = atan2(-d.z, d.x)
+			root.add_child(arrow)
+			for x in [-0.35, 0.45]:
+				for side in [-1.0, 1.0]:
+					BellKit.box(arrow, Vector3(0.2, 0.05, 0.85), dim, Vector3(x, 0, side * 0.28), Vector3(0, -side * 0.72, 0))
+			mark.arrow = arrow
+		var frame := Node3D.new()
+		root.add_child(frame)
+		var w: float = plate.size.x + 0.3
+		for side in [-1.0, 1.0]:
+			BellKit.box(frame, Vector3(w, 0.16, 0.2), bright, Vector3(0, 0.08, side * w * 0.5))
+			BellKit.box(frame, Vector3(0.2, 0.16, w), bright, Vector3(side * w * 0.5, 0.08, 0))
+			for other in [-1.0, 1.0]:   # corner studs: a shape, so it is not the brightness alone
+				BellKit.box(frame, Vector3(0.34, 0.6, 0.34), bright, Vector3(side * w * 0.5, 0.3, other * w * 0.5))
+		frame.visible = false
+		mark.frame = frame
+		_marks.append(mark)
+	_show_next()
+
+
+func _show_next() -> void:
+	var next := next_plate()
+	for i in _marks.size():
+		var m: Dictionary = _marks[i]
+		if is_instance_valid(m.frame):
+			m.frame.visible = i == next
+		if is_instance_valid(m.arrow):
+			m.arrow.scale = Vector3.ONE * (1.25 if i == next else 1.0)
+
+
+## A bead of light runs once round the ring the way the lap goes, as the plates come up.
+func _sweep_light(way: int) -> void:
+	if not is_inside_tree():
+		return
+	var bead := Node3D.new()
+	ring.add_child(bead)
+	bead.position = slot(0, way, 1.2)
+	BellKit.part(bead, OrdealTideBell._disc(0.45, 0.45), EnvMaterials.flat(Color(0.8, 1.0, 1.0), AETHER, 4.0), Vector3.ZERO)
+	var light := OmniLight3D.new()
+	light.light_color = AETHER
+	light.light_energy = 3.0
+	light.omni_range = 6.0
+	bead.add_child(light)
+	var tw := bead.create_tween()
+	tw.tween_interval(0.35)
+	tw.tween_method(func(k: float):
+		bead.position = slot(0, way, 1.2).rotated(Vector3.UP, TAU * k * way), 0.0, 1.0, 1.6)
+	tw.tween_callback(bead.queue_free)
+
+
+## The way this lap starts from the breaker, as the screen shows it.
+func way_line() -> String:
+	if lap >= LAPS.size():
+		return ""
+	return "Go round to the RIGHT  >>" if int(LAPS[lap].way) > 0 else "<<  Go round to the LEFT"
+
+
 ## You stand on plate `i` of this lap. They count in order (a long jump may miss one), so nobody goes round the back way.
 func _stood(i: int) -> void:
+	var landed := i != _on
+	_on = i
+	if landed and lap < LAPS.size() and i > far + 2:
+		_other_way()
 	if i > far and i <= far + 2:
 		far = i
 		if course.platforms[i].kind == K.STATIC:
 			Sfx.play("sentry_ping", player.global_position, -12.0, 0.8 + 0.04 * i)
+	_show_next()
 	var last := course.platforms.size() - 1
 	if lap >= LAPS.size():
 		if i == last:
 			_throw()
 	elif i == 0 and far >= last - 1:
 		_throw()
+
+
+## A landing ahead of your turn: it does not count, and it says so, softly.
+func _other_way() -> void:
+	other_way_cues += 1
+	if is_inside_tree() and is_instance_valid(player):
+		player.popup_text("Other way  >>" if int(LAPS[lap].way) > 0 else "<<  Other way", Color(1.0, 0.85, 0.55), 0.0, 0.5)
+		Sfx.play("shock_tick", player.global_position, -6.0, 0.6)
 
 
 ## The breaker is thrown: a ring of the core takes light, and the plates change.
@@ -286,6 +394,9 @@ func _drop_course() -> void:
 	course = null
 	was.set_physics_process(false)
 	was.remove_from_group("jump_courses")
+	for m in _marks:
+		if is_instance_valid(m.frame):
+			m.frame.visible = false
 	for plate in was.platforms:   # nothing to stand on any more, and it can still be seen to go
 		plate.set_physics_process(false)
 		plate._set_solid(false)
@@ -324,7 +435,7 @@ func hud_state() -> Dictionary:
 	out.count = "PLATE"
 	if state == State.RUN and is_instance_valid(course) and far > 0:
 		out.chain = [far, course.platforms.size() - 1]
-	out.line = String(LAPS[lap].line) if lap < LAPS.size() else "The core is open. In, over the last fence!"
+	out.line = way_line() + "\n" + String(LAPS[lap].line) if lap < LAPS.size() else "The core is open. In, over the last fence!"
 	if state == State.SHOWN:
 		out.line = "The core wakes" if _did_win else _why
 	return out

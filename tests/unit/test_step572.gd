@@ -358,3 +358,50 @@ func test_every_isle_has_the_lanterns_its_guardian_needs() -> void:
 				for id in h:
 					var p: Array = Reactions.PAIRS.filter(func(x): return x[0] == id)[0]
 					check(p[2] in OrdealLanternRite.ORDER and p[3] in OrdealLanternRite.ORDER, "the Rite has both lights of %s" % id)
+
+
+# --- Step 647: the Cold Core shows its way ------------------------------------------------------------------
+
+func test_every_plate_points_to_the_next_and_only_the_next_is_framed() -> void:
+	var o := OrdealColdCore.new()
+	var pc := _try(o)
+	for lap in 3:
+		o.lap = lap
+		o._set_lap(lap)
+		var last := o.course.platforms.size() - 1
+		for i in o.course.platforms.size():
+			var a: Node3D = o._marks[i].arrow
+			var want: Vector3 = o.course.platforms[0 if i == last else i + 1]._home - o.course.platforms[i]._home
+			var points := a.global_transform.basis.x
+			check(Vector2(points.x, points.z).normalized().dot(Vector2(want.x, want.z).normalized()) > 0.99, "lap %d plate %d points on" % [lap + 1, i])
+		eq(o._marks.filter(func(m): return m.frame.visible).size(), 1, "one plate is framed")
+		check(o._marks[1].frame.visible, "lap %d: the first one" % (lap + 1))
+		_stand(pc, o, 1)
+		check(o._marks[2].frame.visible and not o._marks[1].frame.visible, "and it moves on as you stand")
+		for i in range(2, last + 1):
+			_stand(pc, o, i)
+		check(o._marks[0].frame.visible, "lap %d: then the breaker" % (lap + 1))
+	_done([o, pc])
+
+
+func test_the_cold_core_says_which_way_and_says_other_way_once_a_landing() -> void:
+	var o := OrdealColdCore.new()
+	var pc := _try(o)
+	check(o.hud_state().line.contains("RIGHT"), "lap 1 goes right: %s" % o.hud_state().line)
+	var last := o.course.platforms.size() - 1
+	_stand(pc, o, 0)
+	eq(o.other_way_cues, 0, "the breaker's own plate is not the wrong way")
+	for k in 5:
+		_stand(pc, o, last)
+	eq(o.other_way_cues, 1, "landing the back way says so, once, however long you stand")
+	eq(o.far, 0, "and counts for nothing, as before")
+	_stand(pc, o, 0)
+	_stand(pc, o, 1)
+	_stand(pc, o, 3)
+	eq(o.other_way_cues, 1, "skipping one plate is allowed, as before")
+	_stand(pc, o, 1)
+	eq(o.other_way_cues, 1, "a plate already passed is silent")
+	o.lap = 1
+	o._set_lap(1)
+	check(o.hud_state().line.contains("LEFT"), "lap 2 turns round: %s" % o.hud_state().line)
+	_done([o, pc])

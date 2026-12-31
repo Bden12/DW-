@@ -69,7 +69,7 @@ const MAP := [
 	"##############M222222222....4......P............###",
 	"##############......SP......XM...S..............###",
 	"#############################################...###",
-	"####...........................r........#####...###",
+	"####.....................r..............#####...###",
 	"####...$..............l...........l.$.G.#####...###",
 	"####......................e.............#####...###",
 	"####.....,,,,,p,,,,,,,,,,,,,,,,,,,,,,,,,,,###...###",
@@ -87,19 +87,19 @@ const MAP := [
 	"###W.GW..,.z....#,##################.....,......###",
 	"###WWWW..,......#,##################.....,......###",
 	"###......,......#,##################.....,.ffff.###",
-	"###......,....e.#,##################.....,.ffff.###",
+	"###......,....e.#,##################....r,.ffff.###",
 	"###.$...q,......#,##################.z...,.ffff.###",
 	"###......,......#,##################.....,.ffff.###",
 	"###......,......#y##################.....,.ffff.###",
 	"###......,...$..#,##...........#####.....,...l..###",
 	"###.....l,......#,##...........#####.....,.....$###",
-	"###...r..,......#,##...........#####....r,..e...###",
+	"###......,......#,##...........#####.....,..e...###",
 	"###......,......y,##...........#####.....,......###",
 	"###......,......#,##...........#####.p...,.l....###",
 	"###..g...,..p...#,#######,##########.....,..WWDW###",
 	"###......,......#,#######,##########.....,..WG.W###",
 	"###....l.,......#,#######,##########.....,..W..W###",
-	"###......,......#,#######,##########.....,..WWWW###",
+	"###...r..,......#,#######,##########.....,..WWWW###",
 	"###......,......#,#######,##########..l..,q.....###",
 	"#########,##.....,.......,..ffff.......##,#########",
 	"#########,##.............,..ffff.......##,#########",
@@ -215,6 +215,12 @@ func bottom_z() -> float:
 
 static func make_layout() -> TileLayout:
 	return TileLayout.new(MAP, ORIGIN_COL, TOP_Z + (MAP.size() - 1) * TileLayout.CELL, "")
+
+
+## Here `r` marks a laser run's start cell. The base field stands a broken column on every `r` (a ruin), so until
+## step 647 each corridor had one, collider and all, just inside its way in.
+func _build_ruins() -> void:
+	pass
 
 
 func hunt_kinds() -> Array:
@@ -617,6 +623,13 @@ func _build_dressing() -> void:
 	for ch in DRESS_KEEP_GLYPHS:
 		for cell in layout.find(ch):
 			_dress_pts.append(layout.center_v(cell))
+	# Step 647: nothing inside a laser run's corridor or at its way in (a dome or a lamp post there has a collider).
+	for cell in _run_cell_set():
+		_dress_pts.append(layout.center_v(cell))
+	var runs_at := layout.find("r")
+	runs_at.sort_custom(func(x, y): return x.x < y.x)
+	for i in mini(runs_at.size(), GroundsRuns.HEADS.size()):
+		_dress_pts.append(layout.center_v(runs_at[i] - GroundsRuns.HEADS[i]))
 	var vein := EnvMaterials.flat(Color(0.5, 0.75, 0.7), AETHER_LIGHT, 1.6, 0.4)
 	var crack := EnvMaterials.flat(Color(0.07, 0.08, 0.07), Color.BLACK, 0.0, 1.0)
 	var moss := EnvMaterials.flat(MOSS, Color.BLACK, 0.0, 1.0)
@@ -899,9 +912,9 @@ func _nearest(cells: Array, to: Vector2i) -> Vector2i:
 ## The bot walks straight lines, and each corridor has side walls: `via` is a cell outside them to go round by, on the
 ## way in and on the way out.
 const RUN_VIA := [
-	{"in": Vector2i(4, 34), "out": Vector2i(8, 34)},    # Gardens: the corridor runs north from (6, 33)
-	{"in": Vector2i(30, 10), "out": Vector2i(30, 11)},  # Range: east from (31, 9)
-	{"in": Vector2i(37, 32), "out": Vector2i(42, 32)},  # Yard: south from (40, 33)
+	{"in": Vector2i(8, 40), "out": Vector2i(8, 40)},    # Gardens: the corridor runs north from (6, 39)
+	{"in": Vector2i(24, 10), "out": Vector2i(24, 11)},  # Range: east from (25, 9)
+	{"in": Vector2i(38, 26), "out": Vector2i(42, 26)},  # Yard: south from (40, 27)
 ]
 
 

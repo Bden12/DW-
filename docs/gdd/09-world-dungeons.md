@@ -270,6 +270,9 @@ Poison, each named) and a dead tree behind that lights one bough a crack.
 - **Rule:** run the ring in order and come back to the breaker you began at; four breakers wake the core before the clock (0:59; Hard 1:01, whose laps take 5 s longer; the pit wall's lamps go out with it). Each breaker sinks the ring and raises the next.
 - **Laps:** 1, two low fences turn against you (jump them; raised plates stand clear); 2, the other way round, a tall fence follows you over grates that give way; 3, both, with a launch pad over the north; then two hops in to the core over a close, fast
   fence. The chasing fence gathers behind you again after a touch. Hard: a third low fence, all of them faster, grates 0.6 s in place of 0.8.
+- **It shows its way** (step 647): every plate carries an arrow to the next, the next one is framed with corner studs, a bead of
+  light runs round the ring as a lap starts, the HUD line says RIGHT or LEFT, and landing ahead of your turn says "Other way" with a
+  soft tick. What counts (in order, one skip allowed), the fences and the clock are as before.
 - **Price of a slip:** a fence costs 5 s and 25% HP (Hard 28%); a fall 6% HP and the way back from the last solid plate.
 
 **The Star Stair** (Skyreach, `OrdealStarStair`; tests all three). A white arch round a stopped star clock on the landing isle, west of the track. Inside: three isles climbing north to a dead orrery, one planet lit an isle; the camera is framed afresh at each.
