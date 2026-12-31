@@ -1407,6 +1407,11 @@ static func _chart_entries(player: PlayerController, scene: Node, from: int, bef
 
 # --- Shops ------------------------------------------------------------------------------
 
+## Step 693: who stands behind each counter; a field trader's shop gets the traveller.
+const SHOP_KEEPERS := {&"disk_shop": &"keeper_disk", &"chip_shop": &"keeper_chip", &"armory": &"keeper_armory",
+	&"arms_dealer": &"keeper_arms", &"curio": &"keeper_curio"}
+
+
 static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) -> void:
 	menu.hero = player
 	menu.footer = footer_for(player)
@@ -1417,6 +1422,7 @@ static func open_shop(menu: MenuScreen, player: PlayerController, shop: Shop) ->
 			"action": func(): menu.push(shop.display_name + ": sell", func(): return _sell_page(menu, player))},
 		{"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()},
 	], shop.greeting)
+	menu.dress({"who": SHOP_KEEPERS.get(shop.id, &"traveler"), "who_name": shop.display_name})
 
 
 static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, group: String = "") -> Array:
