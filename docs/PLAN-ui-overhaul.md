@@ -55,8 +55,8 @@ before-and-after, so show the current form small beside the new one if it fits c
 
 4. **Pause, Mode Stone, quest log (step 690, done).** Paper pages: creature (Shardkeeper on the quest log) left, one list right.
 5. **Shops (step 693, done).** Keeper standing left, stock list, the item card of the focused piece.
-6. **Evolution Shrine.** The focused form huge, the current one small beside it, the forms along the bottom.
-7. **Options, title too.** Tabs over wide rows with a help box. No setting added or removed; the title bot's row
+6. **Evolution Shrine (step 694, done).** The focused form huge, the current one small beside it, the forms along the bottom.
+7. **Options, title too (step 691, another session).** Tabs over wide rows with a help box. No setting added or removed; the title bot's row
    count must be kept right (`settings-option`).
 8. **Compendium (step 692, done).** Big model for creature pages, a wide reading page for text, the shared tab strip
    (GDD 16 "The Compendium").

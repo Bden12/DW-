@@ -64,6 +64,10 @@ python tools/balance_lab.py stop                     # the owner wants the PC: e
 - A run is remembered by a hash of the game's files, so any edit to `scripts/`, the bot or a fixture means playing again: settle the code first, then measure. A run takes 6-10 min, nine at a time.
 - After changing the search: `balance_tune.py selftest all` (a made-up game with known faults): it must never prove a wrong change.
 
+- **After a new hazard, check the hands see it** (step 687): much damage under `why` as "floor" or "mark: none on it" from the new thing means blind, not hard. Four of playtest 6's hazards read up to twice too high until taught
+  (`_see_marks`, `_mind_the_beams`, `_mind_the_curtain`). Give the taught hand to the "before" copy (a `git worktree`) too.
+- One boss, a minute a run: `balance_run.gd -- --hands skilled --seed N --region <key> --at <boss> --normal-only`. The Wickgulper: `tools/gulper_hands.gd`; the Swarm trial: `tools/swarm_hands.gd`.
+
 ## 2b. Runs with the old bot (compare with GDD 09's older tables only)
 It runs at 11 m/s, never defends, casts for free, and takes the skilled player's odds off afterwards. **Always pass `--fixed-fps 60`**: its speed follows the frame rate.
 ```

@@ -59,6 +59,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Starhook / Sunlens**: region 4's two tools: the Starhook (won in the field's trial) zips, chains and pulls along star anchors; the Sunlens (won from the Sun sanctum) aims a sun beam, reflects off mirrors and shows hidden anchors (GDD 09, 14).
 - **Royal / seal**: the three Royal Celestials (Solarch, Lunarch, Astrarch) each guard a sanctum and drop a seal; all three seals open the Orrery Citadel (GDD 18).
 - **Zenith Sovereign**: the master of the Orrery Citadel, last boss before endgame; it borrows the Royals' moves on rotation, and its fall opens the next mode (GDD 18, 10).
+- **Boss arena standard / opening / topple**: the rule that a boss's room has its own hazard from the start, still live while the boss can be hit (an opening), at half pace when it is knocked down (a topple) (GDD 18).
 - **Boss move kit**: boss moves as reusable `BossMove` pieces, so one boss can borrow another's (GDD 18).
 - **Bloom Idol / causeway**: Gloamfen's three idols, each behind a jump course; lighting all three raises the causeway to the Hollow's gate (GDD 09).
 - **Blight Siege**: region 2's Gate Siege, with a flooding lane, burrowing columns and latching leeches (GDD 09, 19).
@@ -80,6 +81,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Special socket**: a Surge, Spark or Tempered chip slot that Zeta and Omega gear can drop with (GDD 06).
 - **Second floor / Knellborn / Bell Shard**: from Hard, a level under each region's main dungeon, the boss that ends it, and its core ([PLAN-knellborn](../PLAN-knellborn.md)).
 - **The Hush / Glimmerwick / lampstead**: the Deep's living dark, the beetle whose lamp holds it back, and the rest stop that ends a trip (GDD 20).
+- **Deep gear / light bearer**: seven pieces found only in the Deep, whose own light holds the Hush off for 4 s in all; the creatures that carry lamps into the Lode Warden's hall (GDD 20).
 - **Deepglass / glowmoss**: the Deep's pay, spent at Marrow's, and the feed a trip costs (GDD 20).
 - **Cast**: the weapon type of staves and wands (GDD 04, [PLAN-new-forms](../PLAN-new-forms.md)).
 - **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).

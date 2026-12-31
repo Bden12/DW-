@@ -97,11 +97,11 @@ One fresh session each. Take the next free step number (`tools/sh/branches.sh`) 
 
 | Row | What | Size | Needs | Status |
 |---|---|---|---|---|
-| **EN1** | **Pilot:** canyon to the first chasm bridge | M | owner's OK | ☐ |
+| **EN1** | **Pilot:** canyon to the first chasm bridge | M | owner's OK | ✅ step 628 |
 | **Owner gate** | Before and after pictures, a Windows build, frame rates on the PC | - | EN1 | ☐ |
-| **EN2** | Ground, track and grass over all of Saltmere; batches in squares for every field | M | the gate | ☐ |
-| **EN3** | Rock, cliffs and chasm edges | M | EN2 | ☐ |
-| **EN4** | Trees and tall plants | M | EN2 | ☐ |
+| **EN2** | Ground, track and grass over all of Saltmere; batches in squares for every field | M | the gate | ✅ step 629 |
+| **EN3** | Rock, cliffs and chasm edges | M | EN2 | ✅ step 629 |
+| **EN4** | Trees and tall plants | M | EN2 | ✅ step 634 |
 | **EN5** | Stretches, south half: moor, marsh, salt flats | L | EN3, EN4 | ☐ |
 | **EN6** | Stretches, north half: drowned kingdom, lake and pass, gate yard | L | EN5 | ☐ |
 | **EN7** | The whole field checked and trimmed to budget | S | EN6 | ☐ |

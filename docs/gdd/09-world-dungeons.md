@@ -1512,6 +1512,48 @@ The hands could not see a laser before; they now jump sweeping ones (`human_hand
 - No multiplier moved. A blow costs 13 to 18% of max HP on Normal and 20 to 26% on Hard (`boss_hits.gd`), not the 24 to 33% the plan expected of step 651.
 - Easy to tune: `Tuning.SZ_LINE_*`, `SZ_LUNGES`, `SZ_SPIT*`, `BOSS_TOPPLE_PACE`.
 
+### Balance check after playtest 6 (step 687)
+The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skilled hands; damage is % of max HP; "before" is `main` just before steps 679-683, on the same seeds. *Chance* = the 90% range of the difference holds 0.
+**The hands had been blind to four of the new hazards** (`human_hand.gd`: the Sovereign's floor beam, Patient Nine's wall lines, the Custodian's curtain, the Lunarch's sea: 264% before it could jump that); taught, in both versions. Numbers from before that read too high.
+
+| Normal | Pairs | Length before / after, s | Damage before / after | Falls a fight |
+|---|---|---|---|---|
+| Thornwarden | 8 | 32 / 42, longer | 127 / 143, chance | 0.1 / 0.1 |
+| Zenith Sovereign | 8 | 142 / 147, chance | 350 / **496** | 0.9 / 1.6 |
+| ... with the jump fix below | 8 | 151 | 494 | 1.6 |
+| Specimen Zero | 8 | 84 / 84 | 172 / 164, chance | 0.1 / 0.1 |
+| Custodian's room | 8 | 46 / 62, longer | 74 / **143** | 0.1 / 0.3, chance |
+| Lunarch | 6 | 93 / 86, chance | 123 / 120, chance | 0 / 0 |
+| Bellwether (his floor, Hard) | 5 | 158 / 161, chance | not measured | 0 |
+| Wickgulper, in his real lair | 8 | 41 / 42, chance | 152 / 143, chance | 2 and 3 of 8 lost |
+
+- **The Thornwarden did not get easier.** The 21 to 28 s (31 before) were the old bot on loose dice: on the same dice (6 pairs) its fights are the same before and after, 12.3 s and 78 blows.
+- **Fixed: a jump beside the Sovereign came down on the back of her beam** (16 of 19 hits in two logged fights). At 2.4 to 3.2 m it took up to 0.65 s to pass, and a short jump clears 0.6 s: it turns 10% faster and is 10% narrower
+  (`ZS_HAND_RATE` 0.85 to 0.935, `ZS_HAND_WIDTH` 0.70 to 0.63). Of the beams sent, 11% still caught a landing, 33% before. It did not lower the total.
+- **Her beam keeps its full damage: the owner's choice** (31 Dec 2026, by way of the front desk: "leave it as B because I want it to be hard"). Offered: 60% of it (438%, 1.1 falls a fight, 8 fights). Don't tune it down in a later pass.
+- **The Trial of the Swarm is fair on Hard and up:** 36 of 36 runs Gold, no falls (6 each on Hard, Very Hard, Nightmare; skilled and average hands, a build for the mode). Average hands lost 61 / 46 / 46% of max HP, 124% at most.
+  The script times the tanks perfectly, so this judges the fights, not how hard Gold is (`tools/swarm_hands.gd`).
+- **Sluiceguard's room** (whole Normal Spires, the same 10 seeds): 122 before, **174** after (+11 to +95), no falls in it either way. His geysers never hit the hands; dodging them lets the rest of the room land more.
+  Tried and not kept: a march every 15 s in place of 10 gives 168 (10 runs; the difference is chance), so the wait is no lever. Still inside its line (109 to 182); older "before" sets read 145 and 151, so the true rise is smaller than it looks.
+
+**Against the round's goals** (Normal, skilled hands, % of max HP):
+
+| | Step 651 | Now | Goal |
+|---|---|---|---|
+| Spire rooms | 365 | 317 (10 runs, 273 to 363) | 345 to 385, unclear |
+| Hollow rooms | 366 | 378 (5) | 440, missed |
+| Crucible rooms | 394 | 307 (5, 215 to 457) | 445 to 480, missed |
+| Patient Nine and Custodian | 124 | 228 (5) | |
+| Specimen Zero | 131 | 189 (5) | about 195, **met** |
+| Falls: Spire / Hollow / Crucible | 0.7 / 0 / 0.8 | 0.5 / 0 / 1.4 | about 1 a dungeon for average hands |
+
+- The Crucible's rooms read lower than in step 651, most likely because the hands learnt to jump lasers in step 665; no step made the rooms easier. Its bosses more than make up for it.
+- Hard, sanity only (10 Spires): rooms 1.3x Normal's, the Leviathan 1.4x, disks 1.1x, against a wish of 1.5 to 2.5x. The disk line is clearly low: the 20 s wait (step 651) caps how many can be used. 5.0 falls a run, in line.
+- Left out: one Hollow run whose bot got stuck, two runs that died to Godot's sound crash (skill `test-scope`); the Spire seed was played again.
+- Tools: `balance_batch.py` for the pairs, `gulper_hands.gd` for the Wickgulper's real cave.
+- **Open, found by the unit sweep (`TEST_SWEEP=1`), from step 680:** the Thornwarden stuck or kneeling in the corner (15.8, -15.8) while an earlier briar still runs has 19% of his edge safe, where the standard wants a third (`test_step680.gd`, 4 of its cases).
+- The wide run, 48 jobs: 45 passed at once, the Aetherworks and Gloamfen fields and the Spire on a second go (a stuck bot, 3 jump links missed, a Leviathan felled before her lightning).
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
