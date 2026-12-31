@@ -15,7 +15,7 @@ const STARTS := {
 	"matriarch": {"region": "gloamfen", "room": &"boss", "kind": "GloamMatriarch",
 		"checks": ["the Gloam Matriarch fought", "the Bog Flood", "the gloom:"]},
 	"nine": {"region": "aetherworks", "room": &"patient9", "kind": "PatientNine", "checks": ["Patient Nine fought", "Patient Nine's wall lasers fired"]},
-	"custodian": {"region": "aetherworks", "room": &"custodian", "kind": "Custodian", "checks": ["the Custodian fought"]},
+	"custodian": {"region": "aetherworks", "room": &"custodian", "kind": "Custodian", "checks": ["the Custodian fought", "the Custodian's gantry fought too"]},
 	"solarch": {"region": "skyreach", "key": "sun", "room": &"boss", "kind": "Solarch", "checks": ["it beamed", "the mirrors turned"]},
 	"lunarch": {"region": "skyreach", "key": "moon", "room": &"boss", "kind": "Lunarch", "checks": ["the Lunarch"]},
 	"astrarch": {"region": "skyreach", "key": "star", "room": &"boss", "kind": "Astrarch",
