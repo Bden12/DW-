@@ -88,7 +88,7 @@ const LUNGE_MIN := 7.0               # up close it charges through you and on: a
 ## What each blow costs: a share of the boss's strength (the Matriarch's flop is 2.7), times Tuning.SZ_DMG_MULT (step 260:
 ## the owner wants it at least 20% above the Matriarch's blows, on top of D12's skill). Whether a hit is about a third of max HP is R3-17's boss_hits check.
 const BLOWS := {"sweep": 2.4, "slam": 2.7, "lane": 2.0, "arc": 2.0, "spit": 1.8}
-const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["sweep", "lunge", "sweep", "lunge"], ["sweep", "lunge"]]
+const ROTATION := [[], ["sweep", "lunge", "sweep", "lunge", "lunge"], ["lunge", "sweep", "lunge", "sweep"], ["lunge", "sweep"]]   # a new phase opens with the lunge: starting over at the sweep, a topple could keep it from ever coming
 ## Phase 2 (Breach): coolant channels on both axes, two rails across them, four prisms, the receiver, the emitter.
 const CHANNEL_W := 3.6
 const CHANNEL_STEP := 3.6
