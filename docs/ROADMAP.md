@@ -1,9 +1,12 @@
-# EvoShard roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 531)
+# EvoShard roadmap (from the review of `main` at step 46, Dec 2026; progress updated at step 687)
 
 **The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
-**Next, 31 Dec 2026: playtest 6** ([PLAN-playtest-6.md](PLAN-playtest-6.md)): the owner's notes on build 0.631. Normal about 25% harder,
-a boss arena standard with the weakest fights rebuilt, clearer puzzles and lasers, Ascendancy trees, Lantern Deep gear. The first batch is built; the arena standard is on trial on Klaxon and Vesper (step 663) and waits for the owner to play them.
+**Progress, 31 Dec 2026 (steps 645-687): playtest 6 is built** ([PLAN-playtest-6.md](PLAN-playtest-6.md), [patch notes](../PATCH-NOTES-playtest-6.md)). No Windows build until the owner asks.
+- **Difficulty:** Normal's enemies hit harder and an HP Disk every 20 s (651), a parry sign for slow heavy hitters (660), a balance check of the whole round (687).
+- **Boss rooms:** the boss arena standard ([GDD 18](gdd/18-bosses.md)) in all fourteen weak rooms (663-668, 679, 680). **Not played by a person yet:** whether moving while you hit is fun is open.
+- **Fields and dungeons:** readable lasers (648), kill-switch runs and the Cold Core (647), mirror puzzles (646), climbing towers (671), the flare run (672), the citadel's opening (673), the Crucible's trials (678).
+- **Map, menus, Deep:** big marks and the siege breach alert (649), Ascendancy trees (674), Deep gear (676, 681), the Hush after the lampstead (650).
 
 **Progress, 31 Dec 2026 (steps 636-662): nine bosses look the part** ([PLAN-boss-looks.md](PLAN-boss-looks.md), built). Overhauls: the Astrarch (642) and the
 Solarch (654). Touch-ups: Sluiceguard (636), Zenith Sovereign (638), Custodian (639, 644), Vesper (652), Bellwether (653), Patient Nine (655), Lunarch (658, 662).

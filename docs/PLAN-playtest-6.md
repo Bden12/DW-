@@ -67,29 +67,29 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Region 3 siege: alert when enemies break through | Only a text line and a flash on the map mark | M | done (step 649) |
 | Siege offers: players should be directed to them | One 6 s message and a ring on the stone | M | done (step 649) |
 | Dungeon marker more prominent | A 2 m square, the same as any door | M | done (step 649) |
-| Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | open |
-| "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | open |
+| Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | done (step 648) |
+| "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | done (step 651) |
 | Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | done (step 664) |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | done (step 678) |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | done (step 665); his own damage more than doubled, the whole fight 167% of max HP (123 before, same hands), 195 wanted |
-| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | S on trial (663); B1-B7 built |
+| Boss rooms need built-in hazards; a standard for all; themed | 6 of 17 arenas fail, 8 are weak, 3 pass | S, B1-B7 | done (steps 663-668, 679, 680); none played by a person yet |
 | Ascendancy trees are a list | The nodes already have tree positions; the page draws rows | A | done (674, look A, one per form) |
-| Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
-| Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
-| Flare run is lame | Three flares and a chest in one room | R | built, step 672 |
+| Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | done (step 651; heavy hitters' sign, step 660) |
+| Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | done (step 671) |
+| Flare run is lame | Three flares and a chest in one room | R | done (step 672) |
 | Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
 | Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
-| Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
+| Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | done (step 666) |
 | Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | done (673) |
 | Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | done (646) |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
 | Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | done (step 667); not played yet |
-| Normal 25% harder overall | See D | D | open |
+| Normal 25% harder overall | See D | D | done (step 651) |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | done (step 676): 2 boards, 2 cores, 3 weapons; GDD 20 "Deep gear" |
-| Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
+| Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | done (step 651) |
 | Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | fixed (645) |
 | Tolmarrow stuck on the ceiling; bells that ring AOEs | Reproduced: he was drawn 2.8 m up all fight, and "overturned" he stood upright 8 m up | B5 | done (668), not played yet |
 | (found while planning) Solarch's leap pushes you through the floor | Fixed on `claude/windows-build-631`, never merged | F | fixed (645) |
