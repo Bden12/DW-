@@ -80,7 +80,7 @@ RULES = [
     (r"sluiceguard",
      ["region saltmere at sluiceguard"], "the Spire's mini-boss the Sluiceguard (starts in its room)"),
     # Dungeons of the later regions: the region's own run is the field and never goes inside.
-    (r"dawn_sanctum|sun_(hazard|dial|mirror)|mirror_post",
+    (r"dawn_sanctum|flare_run|sun_(hazard|dial|mirror)|mirror_post",
      ["region skyreach at sun"], "the Dawn Sanctum and the sun hazards"),
     (r"moonwell|moon_(hazard|plate)",
      ["region skyreach at moon"], "the Moonwell Sanctum and the moon hazards"),
