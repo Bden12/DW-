@@ -124,6 +124,23 @@ const CU_STOMP_RADIUS := 2.6
 const CU_RAIN_TELL := 1.3
 const CU_RAIN_RADIUS := 2.2
 const CU_RAIN_COUNT := 5
+## Step 680 (playtest 6 row B6): its gantry (WashDown). The wash boom warns CU_BOOM_WARN s on every mode, crosses at CU_BOOM_SPEED m/s and rests
+## CU_BOOM_REST[mode] s; its dry gap is CU_BOOM_GAP wide, CU_BOOM_SHIFT m from you. When it is open the boom rushes to CU_BOOM_OPEN_AT m off its
+## side, the gap CU_BOOM_OPEN_SHIFT m from you. No pass starts while CU_BOOM_RED red marks are on you.
+const CU_BOOM_FIRST := 2.5
+const CU_BOOM_WARN := 1.0
+const CU_BOOM_SPEED := 5.0
+const CU_BOOM_RUSH := 32.0
+const CU_BOOM_REST := [3.0, 2.4, 2.0, 1.6]     # one per Enums.Mode
+const CU_BOOM_GAP := 5.0
+const CU_BOOM_SHIFT := 4.5
+const CU_BOOM_OPEN_SHIFT := 3.4
+const CU_BOOM_OPEN_AT := 1.5
+const CU_BOOM_SHARE := 0.08     # of max HP (x the mode, as every hazard), and Chill
+const CU_BOOM_RED := 2
+## The curtain soaks it for CU_SOAK s; soaked on a live plate it short-circuits, and that plate is dead for CU_PLATE_BLOWN s.
+const CU_SOAK := 9.0
+const CU_PLATE_BLOWN := 10.0
 ## The Gloam Matriarch (Blightroot Hollow's boss, step 156; GDD 18): after a belly-flop she sinks to
 ## the hips in the mud for MATRIARCH_SUNK[phase] s, the opening her own move makes (x OPEN_MULT,
 ## break gauge x2, the venom sac in reach from every side); a missed tongue lodges for

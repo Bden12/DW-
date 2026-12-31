@@ -167,6 +167,7 @@ var patient_room: AmbushRoom      # Patient Nine's pen (step 246: the mini-boss,
 var pen_tanks: Array[EggCluster] = []   # its tanks (tag PatientNine.TANK_TAG; never armed, not the trials' eggs)
 var pen_lasers: PenLasers         # its wall lasers (step 664)
 var custodian_room: AmbushRoom    # the gantry (R3-15b)
+var wash_down: WashDown           # its own hazards (step 680)
 var boss_room: Rect2i             # the arena M
 var zero_room: AmbushRoom         # step 247 (R3-16): Specimen Zero's arena (M)
 var hidden_room: AmbushRoom
@@ -320,6 +321,7 @@ func _build() -> void:
 		[{"kind": "Custodian", "count": 1, "at": Vector3(0, 0, 0), "variant": Enums.Variant.NORMAL}],
 	])
 	custodian_room.level_bonus = 2
+	wash_down = WashDown.build(self, layout.room_center("U"), layout.room_size("U") * 0.5, mode)
 	# Path ambushes: conduit stalkers on the way up from the hall, a drop-in on the north wing's top corridor.
 	triggers.append(_trigger(&"path1", Vector2i(25, 37), Encounter.waves("aw_conduit_ambush", rng, Enums.Mode.NORMAL)))
 	triggers.append(_trigger(&"path2", Vector2i(25, 3), Encounter.waves("aw_skirmish", rng, Enums.Mode.NORMAL)))
@@ -943,6 +945,8 @@ func _keep_clear() -> Array[Vector3]:
 		out.append(hz.position)
 	for l in lasers:
 		out.append(l.position)
+	for at: Vector3 in WashDown.PLATE_AT:
+		out.append(wash_down.position + at)
 	var nodes: Array = [shrine, shrine2, shrine3, key_door, north_door, lift_down, lift_up, chute, exit_door, terminal]
 	nodes.append_array(chests + generators + pen_tanks + secret_walls.values() + urns + triggers)
 	for nd in nodes:
