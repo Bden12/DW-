@@ -90,7 +90,7 @@ Klaxon or Vesper, so the trial asks one question only. The Solarch's court and t
 | Thornwarden | None | Only its Elites | Fail | B6 |
 | Klaxon | Charged plates: 6 from the start, 12 from phase 2 | The plates, at full pace; half in a topple | On trial | done (663) |
 | Vesper | A comet from the start, two in the dark, four in phase 3 | The inner circle's comets come and run round it; half pace in a topple | On trial | done (663) |
-| Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him every 4 s; half pace in a topple | Rebuilt, not played yet | done (665) |
+| Specimen Zero | The containment line from the start; coolant, then lasers and belts | The line comes through him about every 3 s; half pace in a topple | Rebuilt, not played yet | done (665) |
 | Lode Warden | Posts, light, the Hush | No new event | Weak | B4 |
 | Tolmarrow | None in phase 1; flooded walls, pools | Water at the edges | Weak | B5 |
 | Sluiceguard | Three geysers at the edges | Far from him | Weak | B7 |
@@ -442,15 +442,15 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   runs at least 7 m, so up close it charges through you: hugging it is no safe spot. A lunge that hits nobody
   **pins** its arm in the floor for 1.6 s (a short opening).
 - **In a string (step 665):** 2 / 2 / 3 lunges in a row by phase (`SZ_LUNGES`), each with its whole tell and its own puddle; only the last can pin.
-- **Sparks (step 665):** the last slam spits 3 / 3 / 4 red circles (1 s tell, 2 m, 1.8×STR), the first where you stand, the rest at the same distance
+- **Sparks (step 665):** every slam spits 3 / 3 / 4 red circles (1 s tell, 2 m, 1.8×STR), the first where you stand, the rest at the same distance
   round the slam; each leaves a small puddle for 6 s. So the side you hit a pinned arm from is one you walk to.
 - Gaps between moves 1.4 / 1.4 / 1.1 s (the Matriarch's 1.5 / 1.25 / 1.0 by phase since step 391); Hard shortens gaps, never tells.
 
 ### The room (step 665; "The boss arena standard")
-- **Containment line** (`ContainmentLine`, `SZ_LINE_*`): one low beam from wall to wall that swings 8 m to either side of it at 4 m/s from the first second,
-  so it comes through him every 4 s, openings included: hit from one side, hop it, hit from the other. Lit anew it warns 1.2 s, 4.5 m to
+- **Containment line** (`ContainmentLine`, `SZ_LINE_*`): one low beam from wall to wall that swings 7 m to either side of it at 4 / 4.5 / 5 m/s by phase from the first second,
+  so it comes through him about every 3 s, openings included: hit from one side, hop it, hit from the other. Lit anew it warns 1.2 s, 4.5 m to
   the side away from you. In phase 1 it always runs north-south; later it turns a quarter each time it is lit.
-- **One beam at a time:** it rests under its own beam, and from the Breach on while it lunges. In Meltdown the scan and the patterns have the floor between
+- **One beam at a time:** it rests under its own beam, and while it lunges (a lane and sparks are two red shapes already). In Meltdown the scan and the patterns have the floor between
   its moves, the line every opening of 2.4 s or more.
 - The boss drives line, coolant and belts (`_tick_room`), so all of them run at half pace in a topple.
 - **The first prism** (north-east) and the receiver stand from phase 1, one blow apart. A dashed blue line on the floor shows where a beam would leave

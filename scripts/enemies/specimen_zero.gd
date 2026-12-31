@@ -78,7 +78,7 @@ const SLAM_RADIUS := 3.4
 const PUDDLE_RADIUS := 2.6
 const PUDDLE_LIFE := 9.0
 const CHAIN_BEAT := 0.35              # between two lunges of a chain: it tears its arm free
-## The last slam of a chain spits sparks: circles round where it lands, the first where you stand, each leaving a small puddle.
+## Every slam spits sparks: circles round where it lands, the first where you stand, each leaving a small puddle.
 const SPIT_RADIUS := 2.0
 const SPIT_NEAR := 4.2               # from the slam's middle at least (past its own puddle) ..
 const SPIT_FAR := 8.0                # .. and at most
@@ -702,8 +702,7 @@ func _sz_slam() -> void:
 		animate("sz_pinned", Tuning.SZ_PIN)
 	if not is_inside_tree():
 		return
-	if _chain == 0:
-		_spit(c)
+	_spit(c)
 	popup_text("Pinned!" if stage == Stage.PINNED else "", Color(0.55, 0.75, 1.0))
 	get_tree().call_group("camera_rig", "add_trauma", 0.5)
 	Sfx.play("bulwark_clank", c + Vector3(0, 0.3, 0), 4.0, 0.6)
@@ -897,14 +896,14 @@ func room_pace() -> float:
 
 
 ## Which of the room's beams has the floor, so one beam reaches you at a time: none under its own; in Meltdown the wide ones (the reactor's scan, then
-## the patterns) between its moves and the containment line in every long opening; before that the line all along, resting from the Breach on while it
-## lunges (the lane and the coolant are enough).
+## the patterns) between its moves and the containment line in every long opening; before that the line all along, resting while it
+## lunges (a lane and the sparks are the two red shapes you get at once).
 func _room_beam() -> StringName:
 	if stage in [Stage.FLARE, Stage.SWEEP]:
 		return &""
 	if is_instance_valid(reactor) or not patterns.is_empty():
 		return &"line" if is_open() and _stage_len >= Tuning.SZ_LONG_OPEN else &"wide"
-	return &"" if phase >= 2 and stage in [Stage.COIL, Stage.LUNGE] else &"line"
+	return &"" if stage in [Stage.COIL, Stage.LUNGE] or _chain > 0 else &"line"
 
 
 func _tick_room(delta: float) -> void:

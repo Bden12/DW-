@@ -1,6 +1,6 @@
 extends TestCase
 ## Step 665 (playtest 6 row B2): Specimen Zero's room against the boss arena standard (GDD 18; tests/arena_standard.gd), and what came with it: the
-## containment line, one beam at a time, lunges in a string, the last slam's sparks, and the prism that stands from phase 1.
+## containment line, one beam at a time, lunges in a string, a slam's sparks, and the prism that stands from phase 1.
 
 const C := SpecimenZero.START
 ## From the arena's middle: near it, by a wall, in a corner.
@@ -108,7 +108,7 @@ func test_the_line_warns_whole_then_swings_over_it_fast_enough_to_jump() -> void
 		e._physics_process(0.05)
 		lo = minf(lo, e.line.at)
 		hi = maxf(hi, e.line.at)
-	check(lo < C.x - 6.0 and hi > C.x + 6.0, "to and fro over it (%.1f .. %.1f)" % [lo, hi])
+	check(lo < C.x - 5.5 and hi > C.x + 5.5, "to and fro over it (%.1f .. %.1f)" % [lo, hi])
 	check(hi - lo <= Tuning.SZ_LINE_SWING * 2.0 + 0.1, "no further")
 	for v in Tuning.SZ_LINE_SPEED:
 		check(v >= LaserHazard.MIN_CROSS_SPEED, "a jump on the spot clears it")
@@ -152,6 +152,19 @@ func test_one_beam_at_a_time_and_half_pace_in_a_topple() -> void:
 	_free([p, e])
 
 
+func test_the_line_rests_through_a_string_of_lunges() -> void:
+	var p := _player(C + Vector3(0, 0, -5))
+	for ph in [1, 2]:
+		var e := _boss(p, ph)
+		e._physics_process(0.05)
+		check(e.line.active, "phase %d: it runs" % ph)
+		e._enter(SpecimenZero.Stage.COIL, 1.0)
+		e._tick_room(0.05)
+		check(not e.line.active, "and leaves the floor to the lane and the sparks")
+		_free([e])
+	p.free()
+
+
 func test_lunges_come_in_a_string_and_only_the_last_can_pin() -> void:
 	var p := _player(C + Vector3(0, 0, -9))
 	var e := _boss(p)
@@ -177,7 +190,7 @@ func test_lunges_come_in_a_string_and_only_the_last_can_pin() -> void:
 	_free([p, e])
 
 
-func test_the_last_slam_spits_where_you_stand_and_leaves_puddles() -> void:
+func test_a_slam_spits_where_you_stand_and_leaves_puddles() -> void:
 	var p := _player(C + Vector3(0, 0, -9))
 	var e := _boss(p)
 	e._lunge_from = C
