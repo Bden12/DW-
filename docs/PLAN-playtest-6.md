@@ -26,7 +26,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
 | 4 | T | Trials of the Grid and the Swarm | next free | `crucible.gd` (secrets; **after B1**) | L |
 | 4 | R | Flare run | next free | `dawn_sanctum.gd` (room X) | M |
-| 4 | J | Bigger, harder climbing towers | next free | `wayside_ruin.gd` | M |
+| 4 | J | Bigger, harder climbing towers | 671, done | `wayside_ruin.gd` | M |
 | 4 | C | The Orrery Citadel's opening film | next free | new file in `scripts/cinematics/`, `skyreach_field.gd`, `test_arena.gd` | L |
 | 4 | A | Ascendancy trees | next free | `ascendancy_page.gd`, a new view | L |
 | 4 | G | Lantern Deep gear | next free | `slice_content.gd`, loot files, `tuning.gd` (own block) | L |
