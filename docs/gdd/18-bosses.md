@@ -588,10 +588,10 @@ blow x`AS_DMG_MULT` 1.6 (Zero 1.2); `tools/boss_hits.gd -- boss=astrarch` prints
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
   room is an ordinary `_ambush("M", &"boss")`.
 ## The Lunarch (step 330, plan row R4-18; the Moon Royal of the Moonwell Sanctum)
-A vast moon moth (the Tidemoth's frame, x3.2, with a great silver crescent moon past each wingtip and a glowing moon-disk on its back) over the sanctum's five
+A vast moon moth (the Tidemoth's frame, x3.2, with a carved silver crescent moon gripped by each wing and a glowing moon-disk on its back) over the sanctum's five
 isles. `Lunarch` (`scripts/enemies/lunarch.gd`) is the host of the Royal move kit (`BossMove`): **Gravity Well**
 (`gravity_well.gd`) and **Tide Ring** (`tide_ring.gd`) are kit moves, so the Zenith Sovereign can borrow them; Mirror Phase is its own.
-- **Look** (step 658): the two crescents frame the disk from the game camera and stay when the disk breaks. They are decoration: the hit area stays the body's (3.4 m), so their outer 1.5 m can't be struck. The mirror copies wear them too.
+- **Look** (steps 658, 662): the two crescents frame the disk from the game camera and stay when the disk breaks: thick at the belly, a ridge and two dark grooves, held by fingers grown from the wing's own bones. The hit area stays the body's (3.4 m): they reach about 0.5 m past it in flight, 0.4 m held folded in the opening (0.97 m for a moment as the wings come down). The mirror copies wear them too.
 - **Gravity Well:** a violet ring with a red core under you for 1.0 s, a 2 s pull you can out-walk (3 m/s), a 0.5 s push that hurts in the core only.
 - **Tide Ring:** a ring fills outward from the moth for 0.9 s, then a low wave runs out; it hurts feet under 0.6 m in its band (jump it; in low gravity a jump floats clear). Two at once in phase 3 (the second 1.1 s behind the first).
 - **Mirror Phase** (phases 2-3): two moon copies (`MoonCopy`, an `Enemy` puppet that pays nothing) fly in; each draws a red lane and dashes down it; they take no damage (a spark). The real moth casts a shadow on the floor; the copies have none; with the Sunlens in the bag the copies are drawn as ghosts at once.
