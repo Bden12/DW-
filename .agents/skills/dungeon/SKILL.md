@@ -132,6 +132,8 @@ Model for a small sanctum: `dawn_sanctum.gd` (map and checks `tools/dawn_map.py`
 - A chasm crossed by the Starhook: `f` cells + a `JumpCourse` pit (`safe_fixed` pad) + `StarAnchor`s (validate with `Starhook.validate`; the last anchor hangs over the far bank). Bot: chained `"hook"` waypoints; a route waypoint that sits near its own action target makes the bot oscillate, so give each walk-to spot its own waypoint.
 - The Royal's arena stays empty until its row; a `debug_grant_*` stand-in gives the tool and opens the portal. `TestArena.dungeon_key` picks the sanctum; the bot sets it with `--at sun`.
 - The bot must stop short of the return portal (entering it frees the dungeon before the checks run).
+- A run in a secret room (step 672): `FlareRun` steps its own `SunHazard`s in `advance(delta, players)` and `restart`s them, so a unit test can walk it (`guide`) at two speeds in every
+  mode. Walls inside a room stand on cell middles and answer `is_blocked`, or the grid paths go through them. Nothing in a secret room may be drawn above 2.5 m: it pokes through the roof.
 
 ## The Moonwell Sanctum (step 323, region 4)
 A region with several dungeons builds one by key: `TestArena.dungeon_key` (`moon`) and `current_dungeon_script()` read `RegionDef.dungeons[].dungeon_script`
