@@ -477,8 +477,8 @@ static func deep_gear_entry(c: Dictionary) -> Dictionary:
 		own[g.perk] = true
 	var o: Dictionary = Tuning.DEEP_GEAR_DROP.odds
 	var b := B.p("Seven pieces that drop only in the Lantern Deep: no shop, chest elsewhere, Fault, cache or reroll ever gives one. Each is a family you know with a perk of its own in place of the rolled one. The perk is fixed: the Forge and the Blightwell can change the affixes, never the perk. It is strong in the Deep and modest elsewhere.")
-	b += B.table(["Piece", "Is a", "Perk", "Effect"], DeepGear.ROWS.keys().map(func(id):
-		return [DeepGear.piece_name(id) + (" ◄ yours" if own.has(id) else ""), DeepGear.ROWS[id].family, DeepGear.display_name(id), DeepGear.describe(id)]))
+	b += B.table(["Piece", "Perk"], DeepGear.ROWS.keys().map(func(id):
+		return [DeepGear.piece_name(id) + (" ◄ yours" if own.has(id) else "") + ", a " + DeepGear.ROWS[id].family, "%s: %s" % [DeepGear.display_name(id), DeepGear.describe(id)]]))
 	b += B.h("Where they drop") + B.table(["From", "Chance at depth 1", "At depth 12"], [["The chest at a held lampstead", &"stead"], ["Any other chest down there", &"cache"],
 		["Elites", &"elite"], ["Super Elites", &"super"], ["The Lode Warden", &"warden"], ["One of its light bearers, once a fight", &"bearer"], ["The Wickgulper", &"colossus"]].map(func(r):
 			return [r[0], B.pct(o[r[1]]) if not r[1] in [&"warden", &"bearer", &"colossus"] else "-", B.pct(DeepGear.chance(r[1], 12)) if r[1] != &"colossus" else "%s at depth 20" % B.pct(DeepGear.chance(r[1], 20))]))

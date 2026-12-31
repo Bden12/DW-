@@ -44,8 +44,8 @@ static func value(id: StringName, key: String = "v") -> float:
 
 
 static func describe(id: StringName) -> String:
-	var n := func(key: String) -> String: return str(snappedf(value(id, key), 0.1))
-	var pct := func(key: String) -> String: return str(snappedf(value(id, key) * 100.0, 0.1)) + "%"
+	var n := func(key: String) -> String: return str(snappedf(value(id, key), 0.1)).trim_suffix(".0")
+	var pct := func(key: String) -> String: return str(snappedf(value(id, key) * 100.0, 0.1)).trim_suffix(".0") + "%"
 	match id:
 		&"deep_afterglow":
 			return "In the Deep: a kill lights a %s m circle round you for %s s. Anywhere: a kill gives +%s damage for %s s." % [
