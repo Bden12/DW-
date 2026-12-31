@@ -6,6 +6,7 @@ extends Node3D
 ## angled gnomon) and shows its progress: while the beam rests on it the gnomon's shadow line turns from its rest mark to
 ## the target mark (the inlaid diamond). Reaching it locks the dial: a blue-white glow, the target mark lit, a chime.
 ## Unsolved it stays plain stone (never red: it never hurts).
+## Step 646: a mirror puzzle's dial takes only light off its mirrors (`min_bounces`); straight light glances off it.
 signal lit_changed(dial: SunDial)
 
 const HOURS := 12
@@ -18,6 +19,9 @@ const MARK := Color(0.36, 0.38, 0.44)
 const LOCK_GLOW := Color(0.72, 0.86, 1.0)   # blue-white: safe/solved (art README colour language)
 
 var sun_radius := 0.55
+## Mirrors the Sunlens' light must come off before it counts (0 = any light).
+var min_bounces := 0
+var glance_seen: Dictionary = {}
 ## The plate's radius; the whole dial is built to it (the lens room's bigger dial sets it before entering the tree).
 var plate_radius := 0.75
 var is_lit := false
@@ -133,6 +137,11 @@ func progress() -> float:
 
 func sun_progress() -> float:
 	return -1.0 if is_lit else progress()
+
+
+func sun_glance(at: Vector3, bounces: int) -> void:
+	if not is_lit:
+		SunLens.glance_fx(self, at, bounces, glance_seen)
 
 
 func sun_hit(delta: float) -> void:

@@ -25,6 +25,7 @@ import monsters_gloam
 import monsters_guard
 import monsters_lab
 import monsters_sky
+import monsters_solarch
 import monsters_wild
 
 REPO = os.path.dirname(os.path.dirname(HERE))
@@ -2636,7 +2637,7 @@ BUILDERS = {
     "gloomtoad": monsters_gloam.gloomtoad,
     "brood_frog": monsters_gloam.brood_frog,
     "dawn_lion": monsters_sky.dawn_lion,
-    "solarch": monsters_sky.solarch,
+    "solarch": monsters_solarch.solarch,
     "tidemoth": monsters_sky.tidemoth,
     "starstag": monsters_sky.starstag,
     "astrarch": monsters_sky.astrarch,

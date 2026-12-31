@@ -14,7 +14,8 @@ func _player() -> PlayerController:
 
 func test_cooldown_numbers() -> void:
 	near(Tuning.disk_cooldown(&"gate_disk"), 60.0, 0.001, "Gate Disk 60 s")
-	near(Tuning.disk_cooldown(&"hp_disk_a"), 8.0, 0.001, "other disks 8 s")
+	near(Tuning.disk_cooldown(&"hp_disk_a"), 20.0, 0.001, "an HP Disk 20 s (step 651)")
+	near(Tuning.disk_cooldown(&"mp_disk_a"), 8.0, 0.001, "other disks 8 s")
 	for id in SliceContent.DISK_IDS:
 		check(Tuning.disk_cooldown(id) >= 8.0, "%s has a cooldown" % id)
 
@@ -27,7 +28,7 @@ func test_cooldown_blocks_every_path() -> void:
 	var before := inv.disk_count(&"hp_disk_a")
 	check(pc.use_disk(slot), "first use works")
 	eq(inv.disk_count(&"hp_disk_a"), before - 1, "one used")
-	near(pc.disk_cooldown_left(), 8.0, 0.001, "8 s started")
+	near(pc.disk_cooldown_left(), 20.0, 0.001, "20 s started")
 	check(not pc.use_disk(slot), "quick slot blocked")
 	check(not pc.use_disk_id(&"hp_disk_a"), "bag / menu path blocked")
 	eq(inv.disk_count(&"hp_disk_a"), before - 1, "nothing was spent while cooling down")

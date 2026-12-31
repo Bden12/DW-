@@ -64,6 +64,8 @@ This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others
 - Look at few, small images. **Run tests only when they can tell you something** (skill
   `test-scope`): nothing changed, docs or skills → none (`check.sh` skips them itself); while iterating → `check.sh --only <test file>`; gameplay → one bot run, the one the
   change needs. Run it once and wait for it to finish (one watcher).
+- **Titles and the front desk** (skill `front-desk`): a session renames itself `NEEDS YOU: <question>` or `CHECK: <what>` while it waits on the owner, and
+  `* <step> <detail>` once finished and merged, and tells the session titled `FRONT DESK`. "status" from the owner means that skill's report.
 - **Merge each verified step to `main`** (standing permission): unit tests green and the needed bot
   run passing, fast-forward or merge `main`, push, check the push (skill `verify-and-ship`). A step
   that fails or is half done stays on its branch.
@@ -85,7 +87,7 @@ Each skill's one-line description says when to use it; read its `SKILL.md` only 
 `setup`, `creature-model`, `creature-animation`, `enemy-kind`, `weapon-family`, `dungeon`,
 `field-area`, `region`, `sfx`, `sfx-rework`, `benchmark`, `trailer`, `verify-and-ship`, `lean-session`,
 `test-scope`, `session-sync`, `balance-pass`, `handoff`, `research`, `ui-feature`, `settings-option`,
-`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `patch-video`, `docs-sync`, `skill-authoring`, `jump-course`, `studio-review`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
+`item-economy`, `difficulty-mode`, `menu-fit`, `playtest-round`, `patch-video`, `docs-sync`, `skill-authoring`, `jump-course`, `studio-review`, `front-desk`. Scripts: `gdd.py` (one GDD section), `plan_tick.py` (plan rows from `main`), `setup.sh`, `env.sh` (source it:
 `$GODOT`, `$BPY`), `check.sh`, `wide.py`, `test_times.py`, `render.sh`, `branches.sh`, `peek.py`, `bench.sh`, `trailer.sh`, `export.sh` (a Windows build; skill `setup`),
 `import.sh`, `rebuild_models.sh`, `glb_tris.py`, `shrink_pngs.py`, `sync_skills.py`. When a process changes or teaches a
 lesson, update its skill.

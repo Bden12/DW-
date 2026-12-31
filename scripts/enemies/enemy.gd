@@ -126,6 +126,8 @@ var squad: Squad
 ## Pincer order: which side of you it takes (+1 / -1; 0 = not in the pincer).
 var pincer_side := 0.0
 var _pincer_done := false
+var _parry_call: Label3D
+var _heavy_said := false          # this blow's small parry sign has shown (step 660)
 var _string: Array = []           # a staff string's blows still to come
 var _blow_gen := 0                # bumped by a stun, so a pending blow never lands
 var _banner_cd := 0.0
@@ -327,6 +329,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	else:
 		Sim.reseed(rng)
 	died.connect(func(_w):
+		hide_parry_call()
 		RoyalGuards.cancel(self)   # step 305: a ring or constellation ends with it
 		if job != null:
 			job.died()
@@ -345,7 +348,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.overload_hp_mult(overload)
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.rank_hp_mult(variant, mode) * Difficulty.overload_hp_mult(overload)
 	if d.get("boss", "") == "" and Encounter.ROLES.has(p_kind):
 		at.hp *= float(Tuning.KIND_HP.get(p_kind, Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0)))
 	at.defense *= m.def
@@ -1146,6 +1149,8 @@ func _mind_the_floor() -> void:
 func _physics_process(delta: float) -> void:
 	GroupTactics.run_clock(self, delta)
 	_retry_t = maxf(_retry_t - delta, 0.0)
+	if _state != State.WINDUP:
+		hide_parry_call()
 	if _state != State.TRAVEL and not _run_past.is_empty():
 		_stop_run_past()
 	_unstack()
@@ -1261,6 +1266,7 @@ func _physics_process(delta: float) -> void:
 		State.WINDUP:
 			_stop()
 			face(to, delta, _turn() * 0.25)    # it tracks you a little while it winds up
+			_say_heavy(dist)
 			if _timer <= 0.0:
 				_melee()
 		State.RECOVER, State.DAZED:
@@ -2225,11 +2231,26 @@ func is_shooter() -> bool:
 	return role in ["ranged", "caster", "support"]
 
 
+## Step 651: what its hit on a player is worth by mode and level: regular enemies and Elites only (Tuning.BLOW_*).
+func blow_mult(red: bool) -> float:
+	return 1.0 if boss_rank != "" or variant == Enums.Variant.SUPER_ELITE else Tuning.blow_mult(red, level, int(mode))
+
+
+## `expected` with that on it. A blow on Normal is raised to BLOW_CAP of `foe_hp` at most, and never lowered.
+func raised_blow(expected: float, red: bool, foe_hp: float) -> float:
+	var out := expected * blow_mult(red)
+	if mode == Enums.Mode.NORMAL:
+		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_CAP))
+	return out
+
+
 ## A hit on a player. `guardable`: a raised shield blocks it (blows and shots; the telegraphed
 ## specials go through a guard, and only a parry or stepping out stops them).
 func _deal(target_c: Combatant, expected: float, can_block: bool, guardable: bool = can_block, tag: String = "") -> void:
 	if target_c is Enemy:   # a Rampager's blow on another enemy: lighter, and it learns from it
 		expected *= Rampage.ENEMY_DMG
+	else:
+		expected = raised_blow(expected, not can_block and not guardable, target_c.max_hp)
 	var result := DamageCalc.roll(rng, expected, can_block, target_c.stats.speed, stats.speed)
 	# Unblockable hits are the telegraphed specials: a player can step out of them.
 	result["telegraphed"] = not can_block
@@ -2257,8 +2278,62 @@ func _players_where(pred: Callable) -> Array:
 		func(p): return p is Combatant and not p.is_dead() and pred.call(p))
 
 
+## "Press block now", for a plain blow whose whole point is the parry: a flash and a shield-and-bang sign `up` over its head (a shape, not only
+## a colour) with a chime (the Sluiceguard; step 651: the Ordeals' guardians too).
+func show_parry_call(up := 0.8, flash_at := 1.8) -> void:
+	Sfx.play("guard_up", global_position + Vector3(0, 1.6, 0), -2.0, Tuning.PARRY_CUE_PITCH)
+	if not is_inside_tree():
+		return
+	ImpactFx.burst(get_parent(), global_position + Vector3(0, flash_at, 0), Vector3.UP, Color(1.0, 1.0, 0.85), 10)
+	if _parry_call == null:
+		_parry_call = _sign_label("◆ PARRY ◆", 56)
+		_parry_call.position = Vector3(0, body_top + up, 0)
+		add_child(_parry_call)
+	_parry_call.visible = true
+
+
+## Step 660: a slow, heavy hitter (a regular brute with one long wind-up, never a boss).
+func is_heavy_hitter() -> bool:
+	return boss_rank == "" and Encounter.ROLES.has(kind) and Encounter.role(kind) == "brute" and not profile.has("string") and float(profile.get("windup", 0.55)) >= Tuning.HEAVY_SIGN_WINDUP
+
+
+## Its small sign, as long before the blow as the Sluiceguard's and true to a held one: one white diamond over its head and a soft tick, only
+## for a player its blow would reach.
+func _say_heavy(dist: float) -> void:
+	if _heavy_said or _timer > Tuning.PARRY_WINDOW + Sluiceguard.CUE_LEAD or not is_heavy_hitter() \
+			or not target is PlayerController or dist > _reach() + target.hit_radius():
+		return
+	_heavy_said = true
+	Sfx.play("guard_up", global_position + Vector3(0, 1.2, 0), -8.0, Tuning.PARRY_CUE_PITCH)
+	if _parry_call == null:
+		_parry_call = _sign_label("◆", 72)
+		_parry_call.position = Vector3(0, body_top + 0.45, 0)
+		add_child(_parry_call)
+	_parry_call.visible = true
+
+
+func _sign_label(text: String, size: int) -> Label3D:
+	var l := Label3D.new()
+	l.text = text
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.fixed_size = false
+	l.pixel_size = 0.012
+	l.font_size = size
+	l.outline_size = 16
+	l.modulate = Color(1.0, 1.0, 0.8)
+	l.outline_modulate = Color(0.1, 0.12, 0.2)
+	return l
+
+
+func hide_parry_call() -> void:
+	if _parry_call != null:
+		_parry_call.visible = false
+
+
 func _begin_windup() -> void:
 	_state = State.WINDUP
+	_heavy_said = false
 	_timer = float(profile.get("windup", 0.55)) * _tell_mult()
 	# A delay (GDD 17 E): now and then the blow is held a beat longer; the tell stays up all the
 	# while, so it is still fair (it punishes mashing block, not reading).

@@ -59,14 +59,14 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 ## Note → prompt index
 | Note | What is behind it | Id | Status |
 |---|---|---|---|
-| Cold Core: "you can only jump a certain direction sometimes" | Plates count in order, and each lap reverses (`LAPS.way` 1, -1, 1). Nothing says so | K | open |
-| Region 3 kill switch "blocked off", "seems to do nothing"; props missing; short | A solid wall stands right behind the console, so from that side it is walled off. The console answers only while a run is on, started at a plate at the other end (`LaserRun.Console.prompt`). The corridor is bare by design and 34 m long | K | open |
+| Cold Core: "you can only jump a certain direction sometimes" | Plates count in order, and each lap reverses (`LAPS.way` 1, -1, 1). Nothing says so | K | done (step 647) |
+| Region 3 kill switch "blocked off", "seems to do nothing"; props missing; short | A solid wall stands right behind the console, so from that side it is walled off. The console answers only while a run is on, started at a plate at the other end (`LaserRun.Console.prompt`). The corridor is bare by design and 34 m long | K | done (step 647) |
 | Region 3 siege: alert when enemies break through | Only a text line and a flash on the map mark | M | done (step 649) |
 | Siege offers: players should be directed to them | One 6 s message and a ring on the stone | M | done (step 649) |
 | Dungeon marker more prominent | A 2 m square, the same as any door | M | done (step 649) |
 | Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | open |
 | "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | open |
-| Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | open |
+| Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
 | Patient Nine: 2 elites at 75%, super elite at 25%, wall lasers | Phase 1's room has no hazard at all | B1 | open |
 | Trial of the Grid and of the Swarm are lame | Four corner plates under two sweepers; four tanks to smash | T | open |
 | Specimen Zero: weak attacks, lame arena, harder | Blows measured at 16-22% of max HP, against a design target of a third; phase 1's room is empty | D, B2 | open |
@@ -75,21 +75,21 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Region 4 Ordeal: parrying is tough, no circle | The ring exists only for red circles; these guardians only swing, so none can appear | D | open |
 | Climbing towers: like them; bigger and harder | One size: 4 steps and a crown | J | open |
 | Flare run is lame | Three flares and a chest in one room | R | open |
-| Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | open |
-| Later dial puzzles are easy with the Sunlens | Same cause | P | open |
+| Sunlens room: the mirror isn't needed | The dial takes direct light through the pane | P | done (646) |
+| Later dial puzzles are easy with the Sunlens | Same cause | P | done (646) |
 | Region 4's 3rd miniboss is boring | The arena has no hazard of its own | B3 | open |
 | Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | open |
-| Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | open |
-| Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | open |
+| Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | done (646) |
+| Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
 | Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | open |
 | Normal 25% harder overall | See D | D | open |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
-| Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | open |
+| Drowned Spire: mud slows you in mid-air | MIRE never looks at height (`safe_above` is infinite) | F | fixed (645) |
 | Tolmarrow stuck on the ceiling; bells that ring AOEs | Unknown; likely his overturned pose, crown down and legs up | B5 | open |
-| (found while planning) Solarch's leap pushes you through the floor | Fixed on `claude/windows-build-631`, never merged | F | open |
+| (found while planning) Solarch's leap pushes you through the floor | Fixed on `claude/windows-build-631`, never merged | F | fixed (645) |
 | Liked: Cold Core, region 3 siege and its offers, Patient Nine, the towers, Lantern Deep, Lode Warden | Keep what works | - | noted |
 
 ## Batch 1

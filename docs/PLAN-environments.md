@@ -1,6 +1,6 @@
 # Richer, more varied environments (plan, step 626; Saltmere Flats first)
 
-**Status: EN1 to EN4 (steps 628, 629, 634), Gloamfen (step 640, section 13) and the Aetherworks (step 643, section 14) are built. Next: the Skyreach; Saltmere's own stretches (EN5, EN6) wait.** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
+**Status: all four fields have the richer look: Saltmere (EN1 to EN4, steps 628, 629, 634), Gloamfen (step 640), the Aetherworks (step 643) and the Skyreach (step 656, section 15). Open: frame rates on the owner's PC, Saltmere's own stretches (EN5, EN6) and the last check (EN7).** Seen in the game's own camera at a0c3d01a (steps 622-624 in), 16 views of Saltmere; counts measured there.
 The other three regions were not rendered for this plan.
 
 Decided by the owner (30 Dec 2026): bring the scenery's detail up towards the enemies'; make places richer and more varied; pay with the draw calls step 622 gave back; Saltmere goes first.
@@ -233,3 +233,12 @@ They get relief and batches in squares almost free after EN2; each then needs it
 - **What grows back** (`AetherworksField.RICH`, `_drift_ok`): everything where the paving has gone, much along broken edges and wall feet, the odd sprig in a joint. New piece `ivy`, a flat creeping mat, also where flat green plates lay beside the road. Rubble along the broken edges, ankle-high, no collider.
 - **Bare on purpose:** laser runs, vents, traps and the road (tested). Colliders, events and packs unchanged. No red or blue in the dressing.
 - The buildings, dome and puzzle walls are as they were; the concrete banks have grain, streaks and moss.
+
+## 15. The Skyreach (step 656)
+![The Skyreach](screenshots/s656-skyreach.jpg)
+
+- **The road is fitted star-stone** with gold dust in some joints (`ground.gdshader` `flags`); turf and stone have relief that reads under the moon; star-dust lies in grainy drifts, not soft blobs.
+- **Plants** (`SkyreachField.RICH`): star flowers (`starbloom`, new), silver sedge, feather grass. None over an isle's edge, on a bridge or in an updraft; the tall ones stay out of the hook's lines (tested).
+- **Trees of star-glass leaves** (`star_leaf_a`, `star_leaf_b`) stand where the old ones stood, drawn in batches.
+- **Isle edges** are ragged ledges, at most about 0.4 m past the ground: you can walk off an isle, so a wider one would look safe to stand on.
+- Colliders, events and packs unchanged. Bridges, sanctum doors, the orrery, the undersides and the night are as they were.

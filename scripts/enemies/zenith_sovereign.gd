@@ -187,6 +187,8 @@ func bar_phase_text() -> String:
 
 
 func bar_state_text() -> String:
+	if shield_up:   # step 646
+		return "SHIELDED  ·  BOUNCE YOUR LIGHT OFF THE SUN MIRROR"
 	match stage:
 		Stage.LOCK: return "CORE OPEN  ·  STRIKE NOW"
 		Stage.TOPPLED: return "TOPPLED  ·  STRIKE NOW"
@@ -1004,7 +1006,7 @@ func _catch_falls() -> void:
 
 
 ## The last shield: a gold shell round the crown, a sun target that only light which bounced off a mirror opens
-## (SunLens `needs_bounce`); the Sun isle's mirror is there for it.
+## (SunLens `min_bounces`); the Sun isle's mirror is there for it.
 func _raise_shield() -> void:
 	shield_up = true
 	shield_sun = 0.0

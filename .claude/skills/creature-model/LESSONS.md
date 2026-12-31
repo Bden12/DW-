@@ -96,3 +96,5 @@ Part of the `creature-model` skill; `SKILL.md` says when to read this.
   black only above and outside the eye, pupils at 0.6 or more of the iris, a wide short muzzle, an open grin with two even fangs. Several thin upward spikes read as
   eyelashes: make them thick and sweep them back. Heads alone (`FACE=1`, three at once) are the cheap loop. A shorter body fails `test_swing_paths` (weapons in the floor) and the
   run's cadence: keep the shoulder joint near 0.77 m and the hips near 0.5.
+- **Recolouring a painted boss** (step 653, Bellwether): the `main` slot's colour is the content `color` in `SliceContent` (`test_step319` wants `HIDES` `main` null).
+  Black marks on a thin spun shell were holes: the triangle budget had coarsened its grid. Judge a moved part with `screenshot_under <dir> <region> face,side,back`.

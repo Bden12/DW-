@@ -471,6 +471,7 @@ static func sluice_wave(p_mode: int, p_rng: RandomNumberGenerator = null) -> Arr
 ## The boss arena (GDD 18): the storm pylon in the middle and the Leviathan's four wells.
 func _obelisk(center: Vector3) -> void:
 	crown_chamber = CrownChamber.build(self, center, DRESSING)
+	add_child(LeviathanWarmup.new())   # step 645: her effects drawn once, long before she needs them
 
 
 # --- Run events -----------------------------------------------------------------------------

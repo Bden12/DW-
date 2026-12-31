@@ -23,7 +23,7 @@ GRAFT = {"main": ((.44, .36, .42), SKIN), "belly": ((.6, .48, .46), SKIN), "dark
 TONES = {i: MACHINE for i in ("sentry", "bulwark", "overseer", "guard_drone", "repair_drone", "custodian")}
 TONES |= {i: GRAFT for i in ("voltoad", "splicerling", "cablestalker", "specimen_zero")}
 RUST = ((.55, .46, .4), (9, 6, 9))      # the Custodian's rusted paint: dark blotches in the orange
-TONES["patient_nine"] = {**GRAFT, "main": ((.4, .38, .4), FUR), "belly": ((.62, .54, .52), SKIN)}
+TONES["patient_nine"] = {**GRAFT, "main": ((.72, .66, .62), FUR), "belly": ((.7, .56, .54), SKIN)}   # bleached: it has to stand out on the pen's grey-green floor
 
 
 def bolts(s, o, u, v, R, n, r=.02, slot="metal", a0=0):
@@ -402,40 +402,57 @@ def cablestalker(c):
     c.paint_hide(TONES["cablestalker"])
 
 
+def brain(h, at, w, l, top):
+    """What the glass shows from above: two pale-pink lobes in a rim of light, under a steel cage."""
+    x, y, z = at
+    for e in (1., -1.):
+        for k in range(3): h.add(blob((x + e*w*.42, y + top, z + (k - 1)*l*.52), (w*.42, .05, l*.38), (0, 20*e, 0)), "belly", k=.03)
+
+
 def patient_nine(c):
-    """A hare grown wrong in a tank: shaved and stapled, a feed rig bolted to its spine, half its skull replaced with glass."""
+    """A hare grown wrong in a tank, and it broke out still wearing the rim (step 655): a wide steel ring with the broken glass standing in
+    it, bleached body hunched through the middle, a big glass skull well out in front, long ears swept back over the rim. Drawn for the
+    camera above. Its feed cells hang off the back of the ring."""
     c.detail = 1.3
     for i in range(2):
-        s = side(c, f"Leg{i}"); g = Sculpt("main"); g.add(blob((.02*s, .0, .08), (.125, .24, .25), (-25, 0, 0))); g.add(limb((.03*s, -.06, -.1), (.04*s, -.2, -.19), .105, .06), k=.06); g.bone = f"Shin{i}"; g.add(limb((.04*s, -.2, -.17), (.045*s, -.27, .16), .06, .034), k=.03); g.bone = f"Foot{i}"; g.add(limb((.045*s, -.28, .17), (.05*s, -.385, -.13), .036, .044), k=.02)
-        g.bone = None; g.add(cyl((.06*s, .02, .06), (.16*s, .02, .06), .13, .015), "metal", k=.01); g.add(torus((.155*s, .02, .06), .1, .02, (0, 0, 90)), "accent", k=.005); g.add(ball((.165*s, .02, .06), .05), "glow", k=.005); g.add(cyl((.1*s, -.02, .18), (.06*s, -.26, .17), .022, .005), "metal", k=.005)     # graft clamp and piston
-        for y, z, b in ((-.25, .04, "Shin"), (-.335, .04, "Foot")): g.bone = f"{b}{i}"; g.add(torus((.045*s, y, z), .05, .014, (90, 0, 0)), "metal", k=.004)
-        for k in range(3): x = .05*s + (k - 1)*.052; g.add(limb((.05*s, -.375, -.12), (x*1.1, -.395, -.28), .035, .028), k=.02); g.add(tip((x*1.1, -.385, -.29), (x*1.25, -.42, -.43), .026), "claw", k=.006)
-        c.sculpt(f"Leg{i}", "leg", g, .006, 1400); c.bend(f"Leg{i}", g)
-    b = Sculpt("main"); b.add(blob((0, .0, .1), (.19, .2, .22))); b.add(limb((0, .08, .1), (0, .3, .02), .13, .14), k=.08); b.add(blob((0, .33, -.06), (.215, .25, .22), (-28, 0, 0)), k=.07); b.add(blob((0, .47, .08), (.17, .13, .17)), k=.08); b.add(limb((0, .46, .0), (0, .55, -.12), .13, .1), k=.06); b.add(limb((.14, .38, -.12), (.19, .04, -.21), .1, .068), k=.05, sym=True)
-    b.paint(blob((0, .24, -.24), (.14, .26, .13)), "belly")
-    for k in range(5): b.carve(limb((.06, .18 + .06*k, -.28 + .01*k), (.2, .22 + .06*k, -.12), .011), k=.016, sym=True, slot="dark")
-    stitches(b, [(0, .5, -.27), (.015, .34, -.3), (-.01, .16, -.2), (0, .02, -.12)], .012, .05, (0, 0, -1)); stitches(b, [(.2, .42, -.02), (.2, .24, .08), (.18, .04, .18)], .011, .04, (1, 0, 0)); stitches(b, [(-.2, .36, .0), (-.18, .12, .16)], .011, .04, (-1, 0, 0))
-    b.add(rbox((0, .46, .24), (.12, .16, .045), .03, (-20, 0, 0)), "metal", k=.015); jar(b, (.1, .4, .32), (.13, .8, .42), .085); jar(b, (-.1, .4, .32), (-.13, .74, .42), .075)                                              # feed rig
-    b.add(torus((0, .58, .3), .19, .022, (0, 0, 0)), "metal", k=.006); chain(b, [(.13, .8, .42), (.06, .96, .3), (0, .84, .04), (0, .62, -.04)], [.04, .04, .036, .036], "dark", .012); chain(b, [(-.13, .74, .42), (-.2, .86, .24), (-.14, .56, .04)], [.028]*3, "accent", .01)
-    for y, z, q in ((.93, .2, 60), (.78, .02, 0)): b.add(torus((.01, y, z), .045, .014, (q, 0, 0)), "metal", k=.004)
-    for k in range(4): b.add(tip((0, .3 - .12*k, .24 + .025*k), (0, .34 - .13*k, .4 + .02*k), .04), "metal", k=.012)                                                  # bolted spine
-    for s in (1., -1.): cable(b, [(.12*s, .36, .32), (.26*s, .2, .32), (.2*s, .0, .28)], .022, "dark" if s > 0 else "accent"); cable(b, [(.06*s, .3, .3), (.12*s, .04, .4), (.05*s, -.2, .38)], .016, "dark")
-    c.sculpt("Hips", "body", b, .0065, 5600)
-    h = Sculpt("main"); h.add(blob((0, .08, -.04), (.145, .14, .17))); h.add(limb((0, .04, -.14), (0, -.0, -.28), .1, .068), k=.05); h.add(limb((0, -.06, -.1), (0, -.1, -.25), .06, .042), "belly", k=.015); h.carve(blob((0, -.045, -.25), (.07, .022, .1)), k=.008, slot="pupil")
-    for s in (1., -1.): h.add(tip((.024*s, -.025, -.315), (.026*s, -.15, -.33), .022), "claw", k=.004); h.add(tip((.02*s, -.095, -.28), (.022*s, -.01, -.315), .016), "claw", k=.004); [h.add(tip(((.045 + .006*k)*s, -.03, -.27 + .04*k), ((.047 + .006*k)*s, -.08, -.275 + .04*k), .012), "claw", k=.003) for k in range(3)]
-    h.carve(blob((.085, .15, -.02), (.11, .1, .12)), k=.008, slot="dark"); h.add(blob((.07, .14, -.02), (.085, .085, .1)), "glow", k=.003); h.add(torus((.07, .135, -.02), .1, .016, (0, 0, -42)), "metal", k=.005)                     # the window in its skull
-    for k in range(3): q = -40 + 40*k; h.add(limb((.135, .075, -.02 + .09*math.sin(math.radians(q))), (.04, .235, -.02 + .09*math.sin(math.radians(q))), .009), "metal", k=.003)
-    h.carve(ball((.1, .075, -.16), .042), k=.01, slot="pupil", sym=True); h.add(blob((-.09, .125, -.16), (.06, .022, .05), (12, 12, -20)), k=.015); h.add(torus((.1, .075, -.172), .046, .012, (80, -30, 0)), "metal", k=.004)
-    E = [(-.07, .17, .02), (-.14, .4, .08), (-.16, .62, .2), (-.12, .74, .34)]; h.add(ribbon([V(p) for p in E], (.045, .07, .06, .008), (-.35, .1, -1), .026), k=.02); h.paint(ribbon([V(p) + V((.01, 0, -.02)) for p in E], (.02, .042, .035, .004), (-.35, .1, -1), .03), "belly"); h.carve(ball((-.2, .56, .16), .032), k=.006)
-    E = [(.08, .19, .04), (.15, .36, .1), (.19, .46, .2)]; h.add(ribbon([V(p) for p in E], (.045, .065, .05), (.35, .1, -1), .026), k=.02); h.add(cyl((.185, .45, .19), (.2, .5, .24), .052, .01), "metal", k=.006); cable(h, [(.2, .5, .24), (.2, .58, .36), (.12, .42, .42), (.06, .2, .2)], .016, "accent")         # a docked ear, wired back in
-    stitches(h, [(-.02, .22, -.1), (-.05, .12, -.2), (-.03, .03, -.3)], .008, .03, (-.4, .4, -.8)); c.sculpt("Head", "head", h, .0045, 3700); eyes(c, "Head", [(.098, .075, -.162, .035)])
+        s = side(c, f"Leg{i}"); g = Sculpt("main")
+        g.add(blob((.1*s, .06, .08), (.17, .3, .34), (-25, 0, 0))); g.add(limb((.06*s, -.06, -.12), (.05*s, -.2, -.19), .12, .07), k=.06)
+        g.bone = f"Shin{i}"; g.add(limb((.05*s, -.2, -.17), (.05*s, -.27, .16), .07, .045), k=.03)
+        g.bone = f"Foot{i}"; g.add(limb((.05*s, -.28, .17), (.06*s, -.375, -.2), .045, .06), k=.02)
+        for k in range(3): x = .06*s + (k - 1)*.075; g.add(tip((x, -.37, -.22), (x*1.15, -.41, -.42), .035), "claw", k=.01)
+        g.bone = None; stitches(g, [(.24*s, .2, -.12), (.27*s, .05, .1), (.22*s, -.06, .28)], .016, .06, (s, .3, 0))
+        c.sculpt(f"Leg{i}", "leg", g, .007, 1600); c.bend(f"Leg{i}", g)
+    b = Sculpt("main"); b.add(blob((0, .02, .12), (.24, .23, .27))); b.add(limb((0, .1, .12), (0, .36, .0), .18, .19), k=.08); b.add(blob((0, .4, -.06), (.27, .24, .27), (-28, 0, 0)), k=.07); b.add(blob((0, .5, .14), (.3, .2, .28)), k=.08); b.add(limb((0, .46, .0), (0, .54, -.16), .15, .12), k=.06)
+    b.add(limb((.18, .38, -.12), (.2, .04, -.21), .12, .08), k=.05, sym=True); b.paint(blob((0, .24, -.26), (.16, .28, .14)), "belly")
+    for k in range(5): b.add(tip((0, .46 - .11*k, .22 + .05*k), (0, .54 - .12*k, .38 + .06*k), .05), "dark", k=.02)
+    C = V((0, .45, .2)); T = 16                                          # the tank's rim, tipped forward over the shoulders
+    def on(a, r, h=0.): x, z = sn(a)*r, -cs(a)*r; return tuple(C + V((x, h*cs(T) + z*sn(T), z*cs(T) + h*sn(T))))   # a point on the rim, h up the glass (which leans back)
+    b.add(torus(tuple(C), .54, .07, (-T, 0, 0)), "metal", k=.004); b.add(torus(on(0, 0, .07), .54, .03, (-T, 0, 0)), "accent", k=.004)
+    for a in (55, 125, 235, 305): b.add(limb(on(a, .16, -.05), on(a, .54), .05), "metal", k=.01)
+    for k in range(13):                                                  # broken glass, tall behind and low in front so the head stays clear
+        a = 40 + 280*k/12; back = (1 - cs(a))/2; h = (.16 + .5*back)*(1. if k % 2 else .68); p, q = V(on(a - 9, .54, .02)), V(on(a + 9, .54, .02)); m = V(on(a + (4 if k % 3 else -5), .6, h))
+        b.add(ribbon([(p + q)/2, (p + q)/4 + m/2, m], (.1, .065, .006), tuple(V((sn(a), .1, -cs(a)))), .022), "claw", k=.003)
+        if k % 2 == 0: b.add(ribbon([(p + q)/2, (p + q)*.42 + m*.16, (p + q)*.36 + m*.28], (.085, .05, .006), tuple(V((sn(a), .1, -cs(a)))), .03), "glow", k=.003)   # fluid still clinging to its foot
+    for a in (152, 208): jar(b, on(a, .6, -.2), on(a, .66, .16), .1)      # the feed cells
+    for s in (1., -1.): cable(b, [on(150*s, .54), (.36*s, .2, .58), (.16*s, -.02, .36)], .045, "dark"); cable(b, [on(100*s, .56), (.5*s, .22, .12), (.26*s, .14, -.02)], .036, "accent")
+    c.sculpt("Hips", "body", b, .0075, 7600)
+    h = Sculpt("main"); h.add(blob((0, .08, -.08), (.19, .16, .22))); h.add(limb((0, .03, -.2), (0, -.02, -.42), .125, .085), k=.05); h.add(limb((0, -.07, -.14), (0, -.12, -.36), .075, .05), "belly", k=.015); h.carve(blob((0, -.055, -.38), (.085, .024, .12)), k=.008, slot="pupil")
+    h.add(blob((0, .2, -.03), (.2, .17, .23)), "glow", k=.004); brain(h, (0, .2, -.03), .2, .23, .145); h.add(torus((0, .14, -.03), .205, .032, (6, 0, 0)), "metal", k=.006)
+    h.add(torus((0, .18, -.03), .2, .016, (90, 0, 0)), "metal", k=.004)
+    for s in (1., -1.):
+        h.add(tip((.03*s, -.03, -.47), (.032*s, -.2, -.49), .03), "claw", k=.004)
+        E = [(.13*s, .16, .06), (.32*s, .36, .16), (.5*s, .5, .4), (.56*s, .46, .72)]
+        if s < 0: E = [(.13*s, .16, .06), (.34*s, .34, .14), (.56*s, .3, .3)]                        # the docked ear, wired
+        h.add(ribbon([V(p) for p in E], (.06, .12, .11, .02) if s > 0 else (.06, .11, .09), (.2*s, 1, -.3), .035), k=.02)
+        if s < 0: h.add(cyl((.54*s, .3, .28), (.62*s, .29, .35), .075, .012), "metal", k=.006)
+    h.carve(ball((.135, .07, -.23), .05), k=.01, slot="pupil", sym=True); c.sculpt("Head", "head", h, .0055, 4200); eyes(c, "Head", [(.132, .07, -.235, .042)])
     for i in range(2):
         s = side(c, f"Arm{i}"); a = Sculpt("main"); z = c.joint[f"Arm{i}"]["xform"][1]
-        a.add(limb((0, .06, 0), (.03*s, -.22, .05), .07, .05)); a.add(limb((.03*s, -.22, .05), (.01*s, -z + .1, -.06), .05, .038), k=.02); a.add(cyl((.028*s, -.2, .045), (.02*s, -.36, .0), .066, .012), "metal", k=.006); a.add(torus((.022*s, -.28, .02), .068, .012, (14, 0, 0)), "glow" if s > 0 else "accent", k=.004)
-        for k in range(3): x = .01*s + (k - 1)*.04; a.add(limb((.01*s, -z + .09, -.07), (x*1.2, -z + .05, -.15), .03, .025), k=.012); a.add(tip((x*1.2, -z + .055, -.15), (x*1.4, -z + .01, -.27), .022), "claw", k=.004)
-        c.sculpt(f"Arm{i}", "arm", a, .0055, 850); c.bend(f"Arm{i}", a, .015, {f"Arm{i}": ((0, .04, 0), (.03*s, -.2, .05)), f"Fore{i}": ((.03*s, -.24, .045), (.01*s, -.46, -.05)), f"Paw{i}": ((.01*s, -.53, -.1), (.01*s, -.57, -.27))})
-    t = Sculpt("main"); t.add(blob((0, .03, .04), (.07, .08, .09))); cable(t, [(0, .05, .08), (.03, .1, .24), (-.02, .02, .4), (.02, -.12, .5)], .022, "dark"); cable(t, [(.02, .03, .08), (-.04, .0, .24), (.03, -.12, .36)], .016, "accent"); t.add(cyl((.015, -.1, .485), (.03, -.18, .54), .032, .006), "metal", k=.005); t.add(ball((.032, -.19, .546), .02), "glow", k=.002)
-    c.sculpt("Tail0", "tail", t, .005, 700); c.paint_hide(TONES["patient_nine"])
+        a.add(limb((0, .06, 0), (.03*s, -.22, .05), .085, .06)); a.add(limb((.03*s, -.22, .05), (.01*s, -z + .1, -.06), .06, .055), k=.02); a.add(cyl((.028*s, -.2, .045), (.02*s, -.36, .0), .08, .012), "metal", k=.006)
+        for k in range(3): x = .01*s + (k - 1)*.06; a.add(limb((.01*s, -z + .1, -.07), (x*1.2, -z + .06, -.16), .04, .032), k=.012); a.add(tip((x*1.2, -z + .06, -.16), (x*1.5, -z + .01, -.34), .03), "claw", k=.004)
+        c.sculpt(f"Arm{i}", "arm", a, .006, 1000); c.bend(f"Arm{i}", a, .015, {f"Arm{i}": ((0, .04, 0), (.03*s, -.2, .05)), f"Fore{i}": ((.03*s, -.24, .045), (.01*s, -.46, -.05)), f"Paw{i}": ((.01*s, -.53, -.1), (.01*s, -.57, -.27))})
+    t = Sculpt("main"); t.add(blob((0, .03, .04), (.09, .1, .11))); cable(t, [(0, .05, .08), (.03, .1, .24), (-.02, .02, .4), (.02, -.12, .5)], .035, "dark"); c.sculpt("Tail0", "tail", t, .006, 700)
+    c.paint_hide(TONES["patient_nine"])
 
 
 def specimen_zero(c):
