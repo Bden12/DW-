@@ -20,7 +20,7 @@ One session a row. Rows in the same batch own different files and can run togeth
 | 3 | B1 | Patient Nine | next free | `patient_nine.gd`, `crucible.gd` (pen) | L |
 | 3 | B2 | Specimen Zero | 665, done | `specimen_zero.gd` | L |
 | 3 | B3 | Astrarch (**after row BL4 of PLAN-boss-looks**) | 666, done; not played yet | `astrarch.gd`, `starfall_sanctum.gd` | L |
-| 3 | B4 | Lode Warden | next free | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
+| 3 | B4 | Lode Warden | 667, done; not played yet | `lode_warden.gd`, `lode_moves.gd`, `lode_hall.gd` | L |
 | 3 | B5 | Tolmarrow | next free | `tolmarrow.gd`, `sunken_belfry.gd`, `belfry_dressing.gd` | M |
 | 4 | B6 | Custodian and Thornwarden | next free | `custodian.gd`, `thornwarden.gd`, their dungeons' rooms | L |
 | 4 | B7 | The other weak arenas, one by one | next free | `sluiceguard.gd`, `bellwether.gd`, `wickgulper.gd`, `lunarch.gd`, `zenith_sovereign.gd` | L |
@@ -86,7 +86,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
 | Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
 | The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
-| Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | open |
+| Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | done (step 667); not played yet |
 | Normal 25% harder overall | See D | D | open |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
 | Super Elites too tanky on Hard | One is worth about 21 regulars of hitting | D | open |
@@ -252,6 +252,8 @@ Check: the arena check, its unit tests, --region skyreach --at astrarch on Norma
 ```
 
 ### B4 Lode Warden
+**Done (step 667); not played yet.** GDD 20 "The lamps and the room". He eats the posts' light from phase 2; Gristlehops carry lamps in; phase 3's own glow no longer covers where you stand to hit it. Ore carts, dragged iron and
+roof falls run by themselves, and a cart can be wrecked on him. The lamps broken off his back stay yours. Pace: `Tuning.LW_ROOM_*`, `LW_DRAG`, `LW_CART`, `BOSS_TOPPLE_PACE`.
 ```
 Use lean-session and session-sync. Claim the next free step and name the row ("playtest 6 row B4"). Plan: docs/PLAN-playtest-6.md, item B4. Skills: enemy-kind, dungeon. GDD 20 and 18. Use Opus.
 Note: "The lode warden is super cool the fight needs to be more difficult though he should take out the lamps and put you in the hush and you have to kill enemies to drop light for you to stay near to remove the stacks and the environment should have more theme specific hazards."

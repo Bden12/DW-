@@ -31,6 +31,7 @@ func _hall() -> LodeHall:
 	h.light = DeepLight.new()
 	h.add_child(h.light)
 	_root().add_child(h)
+	h.room.quiet = true      # its own hazards: test_step667.gd
 	return h
 
 
