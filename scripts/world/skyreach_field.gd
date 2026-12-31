@@ -170,6 +170,16 @@ const THEME := {
 	"cliff_tree_share": 0.0, "trees": FieldKit.SWAMP_TREES,
 }
 
+## The richer look (step 656, PLAN-environments section 15), for moonlight: relief on turf and stone, a road of fitted star-stone,
+## silver feather grass and star flowers in drifts, ragged isle edges, trees of star-glass leaves.
+const RICH := {
+	"relief": Rect2(-240.0, TOP_Z - 60.0, 480.0, 420.0), "stone_tone": 1.5, "flags": 1.0, "drift_tries": 44,
+	"rim_out": 0.4,     # you can walk off an isle, so its ledge may only just stick out past the ground that holds you
+	"moor": {&"starbloom": [Color(0.42, 0.52, 0.5), Color(1.0, 0.93, 0.72)], &"sedge": [Color(0.44, 0.54, 0.54), Color(0.86, 0.84, 0.72)]},
+	"tall": {&"drygrass": [Color(0.55, 0.62, 0.6), Color(0.95, 0.88, 0.68)]},
+	"fights": "paze$MPSw1234NuhCEFGO",
+}
+
 ## The one gap hazard over the whole cloud sea: R4-12's rules, with the field telling it where you last stood.
 class SkyGap extends StarHazard:
 	func _build() -> void:
@@ -201,7 +211,10 @@ var _spin := 0.0
 
 
 func _init() -> void:
-	theme = THEME
+	theme = THEME.duplicate()
+	if rich_look:
+		theme.merge(RICH, true)
+		batch_square = 55.0
 
 
 func map_rows() -> Array:
@@ -251,6 +264,24 @@ func _grass_ok(at: Vector3) -> bool:
 
 
 # --- Building ---------------------------------------------------------------------------------
+
+## No plant hangs over an isle's edge, or stands in an updraft (step 656).
+func _drift_ok(at: Vector3) -> bool:
+	for d in [Vector3(0.6, 0, 0), Vector3(-0.6, 0, 0), Vector3(0, 0, 0.6), Vector3(0, 0, -0.6)]:
+		var c := layout.cell_of(at + d)
+		if layout.at(c.x, c.y) == "v":
+			return false
+	for u in UPDRAFTS:
+		var p := at_cell(u)
+		if Vector2(p.x - at.x, p.z - at.z).length() < 3.0:
+			return false
+	return _grass_ok(at)
+
+
+## The hook's anchors and landings stay in plain sight.
+func _tall_ok(at: Vector3) -> bool:
+	return _hook_line_dist(at) >= HOOK_CLEAR + 1.0
+
 
 func _populate() -> void:
 	for cell in VEIL_CELLS.get(&"moon", []) + VEIL_CELLS.get(&"star", []) + GATE_CELLS + GLASS_CELLS:
@@ -757,8 +788,20 @@ func _tree(at: Vector3, s: float, solid: bool = false) -> void:
 	rng.randi()
 	rng.randf_range(-0.1, 0.12)
 	var xf := Transform3D(Basis(Vector3.UP, rng.randf() * TAU).scaled(Vector3(s, s * rng.randf_range(0.92, 1.1), s)), at)
-	_add("star_tree", b if pick % 2 == 1 and b != null else a, null, xf)
+	if theme.has("relief") and FieldKit.has(FieldKit.STAR_TREES[0]):
+		_star_tree(FieldKit.STAR_TREES[pick % 2], xf, pick)
+	else:
+		_add("star_tree", b if pick % 2 == 1 and b != null else a, null, xf)
 	_count("tree")
+
+
+## A tree of star-glass leaves (step 656), pale gold, silver or amber. The foliage shader lights both sides of a leaf alike.
+func _star_tree(id: StringName, xf: Transform3D, pick: int) -> void:
+	var tint: Color = theme.leaves[posmod(pick, theme.leaves.size())]
+	var glass := EnvMaterials.foliage(Color.WHITE, 0.03)
+	_add("trunk", FieldKit.part(id, "bark"), EnvMaterials.bark(SkyKit.TRUNK), xf)
+	_add("canopy", FieldKit.part(id, "leaf"), glass, xf, tint.darkened(0.2))
+	_add("leaves", FieldKit.part(id, "leaves"), glass, xf, tint)
 
 
 ## Three rings (gold Sun, silver Moon, white Star) turning round a core: in view from the hub and the arrival isle.
@@ -840,7 +883,11 @@ func _build_dressing() -> void:
 			m.position = at
 			m.rotation.y = rng.randf() * TAU
 			m.scale = Vector3.ONE * rng.randf_range(0.9, 1.3)
-			add_child(m)
+			if theme.has("relief") and FieldKit.has(FieldKit.STAR_TREES[0]):
+				_star_tree(FieldKit.STAR_TREES[1] if m.mesh == tree_b else FieldKit.STAR_TREES[0], m.transform, placed)
+				m.free()
+			else:
+				add_child(m)
 			_solid_cylinder(at, 0.3, 3.0)
 			placed += 1
 			if crystal != null and placed % 5 == 0:

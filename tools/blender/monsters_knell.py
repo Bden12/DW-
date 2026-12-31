@@ -190,7 +190,7 @@ def horn(g, s):
 
 
 def bellwether(c):
-    """The ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, the bell still round its neck."""
+    """The ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, the bell still yoked on its shoulders."""
     c.detail = 1.0
 
     def wool(g, n, at, R, seed, r=.1, y0=-.1, skip=None):   # matted locks over an ellipsoid
@@ -230,15 +230,16 @@ def bellwether(c):
     for (p, r, h) in (((-.34, .62, -.34), .1, .12), ((-.24, .72, -.5), .07, .1), ((-.44, .5, -.12), .075, .1), ((.22, .5, .4), .09, .11), ((.1, .54, .56), .065, .09), ((.32, .42, .52), .06, .08)):
         shroom(b, p, r, h, (p[0]*.6, 1, p[2]*.2), "accent")
     for j in range(12): a = 30*j + 9; drip(b, (sn(a)*.42, -.18, cs(a)*.72), .22 + .16*jit(j, 5), .05, "belly" if j % 3 else "dark", (sn(a)*.05, 0, cs(a)*.05))
-    c.sculpt("Hips", "body", b, .011, 8300)
-    k = Sculpt("belly")                                                               # the shepherd's crook, still in its back, a lantern on it
-    chain(k, [(-.1, .56, .02), (-.2, 1.02, .16), (-.27, 1.36, .26)], [.036, .034, .032], "belly", .01)
-    chain(k, [tup((-.27 - .13 + .13*cs(a), 1.36 + .15*sn(a), .26 + .05*sn(a))) for a in range(0, 226, 45)], [.032, .031, .03, .028, .026, .02], "belly", .01)
-    k.add(limb((-.5, 1.3, .24), (-.5, 1.12, .24), .008, .008), "dark", k=.004); k.add(rbox((-.5, 1.03, .24), (.062, .085, .062), .012), "metal", k=.004)
-    for a in range(4): k.carve(rbox((-.5 + .06*sn(90*a), 1.03, .24 + .06*cs(90*a)), (.036, .058, .036), .004), k=.004, slot="dark")
-    k.add(ball((-.5, 1.02, .24), .042), "glow", k=.002); k.add(tip((-.5, 1.1, .24), (-.5, 1.18, .24), .07), "metal", k=.004)
+    c.sculpt("Hips", "body", b, .011, 7500)
+    k, o = Sculpt("belly"), V((-.3, -.04, .38))                                       # the shepherd's crook, still in its back behind the bell, a lantern on it
+    q = lambda *p: tup(V(p) + o)
+    chain(k, [(-.14, .56, .24), q(-.2, 1.02, .16), q(-.27, 1.36, .26)], [.042, .04, .038], "belly", .01)
+    chain(k, [q(-.27 - .13 + .13*cs(a), 1.36 + .15*sn(a), .26 + .05*sn(a)) for a in range(0, 226, 45)], [.038, .037, .036, .034, .03, .024], "belly", .01)
+    k.add(limb(q(-.5, 1.3, .24), q(-.5, 1.12, .24), .008, .008), "dark", k=.004); k.add(rbox(q(-.5, 1.03, .24), (.062, .085, .062), .012), "metal", k=.004)
+    for a in range(4): k.carve(rbox(q(-.5 + .06*sn(90*a), 1.03, .24 + .06*cs(90*a)), (.036, .058, .036), .004), k=.004, slot="dark")
+    k.add(ball(q(-.5, 1.02, .24), .042), "glow", k=.002); k.add(tip(q(-.5, 1.1, .24), q(-.5, 1.18, .24), .07), "metal", k=.004)
     c.sculpt("Hips", "crook", k, .006, 1100, max_cell=.01)
-    at, lean = (0, -.74, -1.2), (-13, 0, 0); m = _rot(lean); F = .62                   # the bell, hung out before its chest
+    at, lean = (0, 1.02, -.2), (-6, 0, 0); m = _rot(lean); F = .5                   # the bell, high on its shoulders where the camera sees it from every side (step 653)
     big = Shape(lambda p: spun(BELL)(((p - V(at)) @ m)/F)*F, V(at) - 1.1, V(at) + 1.1)
     on = lambda h, a, out=0.: tup(V(at) + m @ (V((sn(a)*(wall(h) + out), h, -cs(a)*(wall(h) + out)))*F))
     bite = [ball(on(.12, 48), .15), ball(on(.42, 62), .1), ball(on(.05, 82), .12)]
@@ -250,12 +251,19 @@ def bellwether(c):
     for (h0, a0, h1, a1) in ((.12, 38, .5, 22), (.5, 22, .78, 34), (.5, 22, .92, 4), (.2, -34, .6, -46), (.6, -46, .95, -30)): p.paint(limb(on(h0, a0), on(h1, a1), .021, .014), "glow")
     for k_ in range(9): a = -72 + 18*k_; p.add(torus(on(.62, a, -.01), .036, .01, (90, -a, 0)), "metal", k=.004)
     p.add(limb(tup(V(at) + m @ V((0, .7*F, 0))), tup(V(at) + m @ V((0, .05*F, 0))), .025, .03), "dark", k=.004); p.add(ball(tup(V(at) + m @ V((0, -.02, 0))), .11), "dark", k=.02)
-    c.sculpt("Hips", "bellpiece", p, .0085, 3600)
+    c.sculpt("Hips", "bellpiece", p, .0085, 5200)
+    w, top = Sculpt("belly"), at[1] + 1.58*F                                          # the yoke that carries it: stays, empty, when the bell breaks
+    for s in (1., -1.):
+        w.add(limb((.46*s, .46, -.24), (.6*s, top, at[2] - .07), .07, .055))
+        w.add(limb((.5*s, .7, -.28), (.34*s, .6, .12), .045, .04), k=.02)             # a brace back to the spine
+        w.add(torus((.6*s, top, at[2] - .07), .07, .028, (0, 0, 90)), "dark", k=.008)  # lashed
+        w.add(torus((.51*s, .85, -.26), .075, .026, (0, 0, -12*s)), "dark", k=.008)
+    w.add(limb((-.76, top, at[2] - .07), (.76, top, at[2] - .07), .065, .065), k=.02)
+    c.sculpt("Hips", "yoke", w, .008, 1100)
     y = Sculpt("belly")                                                               # its collar: rope and wood, too tight for years
     y.add(torus((0, .22, -.78), .36, .075, (62, 0, 0)), "belly"); y.add(torus((0, .22, -.78), .39, .034, (62, 0, 0)), "dark", k=.02)
     for a in range(0, 360, 45): y.add(tip((sn(a)*.38, .22 + cs(a)*.18, -.8 + cs(a)*.33), (sn(a)*.5, .22 + cs(a)*.26, -.84 + cs(a)*.42), .035), "claw", k=.008)
-    chain(y, [(0, -.0, -.98), (0, .1, -1.18), tup(V(at) + m @ V((0, 1.66*F, 0)))], [.04, .04, .036], "dark", .01)
-    c.sculpt("Hips", "collar", y, .008, 1300)
+    c.sculpt("Hips", "collar", y, .008, 1000)
     h = Sculpt("dark")
     h.add(blob((0, .02, .0), (.24, .23, .26))); h.add(limb((0, .02, -.14), (0, -.16, -.5), .19, .115), k=.05); h.add(blob((0, -.18, -.52), (.115, .095, .1)), "belly", k=.03)
     h.add(limb((0, -.1, -.1), (0, -.24, -.42), .12, .07), "belly", k=.03)

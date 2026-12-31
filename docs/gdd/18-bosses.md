@@ -677,7 +677,9 @@ Built on part A's hooks (`_aligned_rings`, `_on_phase_start`); numbers `Tuning.Z
   - **The quick rotation:** a borrowed move every cycle, its own move (Zenith Lance or Orbit) only every other one; Crown Pull
     is retired (no floor to turn). Gems still remove a Royal's moves.
   - **The last shield:** as the floor falls a gold shell (`OrreryShield`) rises round the crown; blows only spark on it. It is a
-    Sunlens target that counts only light which bounced off a mirror first (`needs_bounce`, a check in `SunLens.trace`): stand on
+    Sunlens target that counts only light which bounced off a mirror first (`min_bounces`, a check in `SunLens.trace`;
+    straight light glances off with a spark and a line, and while it is up the mirror has a halo, chevrons to the crown and a
+    ring to stand on, and the boss bar says what to do, step 646): stand on
     the Sun isle at `LENS_SPOT` and beam west into its mirror, which throws the light north onto the crown. `ZS_SHIELD_SUN` 1.2 s
     of it breaks the shield for good and **topples** it (5 s to come back over the bridge or by hook). The Sovereign's own Corona
     Beam never bounces (`mirrors = []`).
@@ -733,8 +735,8 @@ A colossal hermit crab in a green bronze bell. Water. It walks to you between mo
   storm 57 / 58 / 71%. Length (`tools/royal_run.gd`, Lv 63 Hard): 154 s at 1500 damage a second, 106 s at 3000, 96 s at 6000; the bot's run took 117 s.
 
 ### Bellwether, the Rot Shepherd (the Wether Barrow, step 434)
-A colossal ram that led its flock down and never let it leave: wool gone to felt and root, ribs open on a cold light, a shepherd's crook still in its back, its piece of the bell hung before its
-chest where the steep camera sees it. Dark. It walks to you between moves.
+A colossal ram that led its flock down and never let it leave: soot-dark wool gone to felt and root, pale horns and a bone face, ribs open on a cold light,
+a shepherd's crook still in its back, its piece of the bell hung in a wooden yoke high on its shoulders, where the camera sees it from every side (step 653; it hung at the chest before). The yoke stays, empty, when the bell breaks. Dark. It walks to you between moves.
 
 ![Bellwether's Knell in the Wether Barrow](../art/knell_bellwether.png)
 
@@ -778,7 +780,7 @@ A great night bat that hung its piece of the bell over itself to sleep under. Sh
 - From the Zenith Sovereign: **starfall** and the **gravity well**, both ringing twice, and **orbit**. They carry no element here, and the stars leave no craters: their blue would lie under the next pass's red.
 - **Phase 2, Lights Out:** the hall goes dark (`Vesper.dark`, the group `darkens`, read by `TestArena`) and your lantern lights. Two low comets run the chart's silver circle: jump them. They are gone while it is open.
 - **Phase 3, The Third Echo:** everything it rings sounds three times, the outer circle has its comets too, and between two tolls of a Knell a mark falls where you stand and sounds again.
-- **All twelve echoes are real:** Tolmarrow beats its own bell with the claw, Bellwether tosses the bell at its throat, Klaxon strikes its bell with the sledge; Vesper stoops for the roll and the Drive with its wings shut and ends dazed
+- **All twelve echoes are real:** Tolmarrow beats its own bell with the claw, Bellwether tosses the bell on its shoulders, Klaxon strikes its bell with the sledge; Vesper stoops for the roll and the Drive with its wings shut and ends dazed
   on the wall, and drops feet first for Hammerfall.
 - **The Whole Bell** (trigger relic): the fourth Knellborn you beat, in any order, gives it, once, and nothing else does (goal `whole_bell`). Every 12th attack that hits tolls: 1.8x STR within 6 m of the enemy, and Exposed.
 - **Numbers** (the same tools and kits): Hard / Very Hard / Nightmare: ring 24 / 24 / 29% of max HP, a mark of Resound 26 / 25 / 31%, the same mark again 31 / 30 / 37%, both 56 / 55 / 68%, wing cut 42 / 41 / 50%, a star or well sounding
