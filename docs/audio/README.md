@@ -408,6 +408,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `mimic_breath` | a mimic breathing (faint, every 3.5 s within 10 m), and higher as it twitches | air drawn in, let go through a wooden box, a hinge creaking |
 | `water_jet` | a Tidepot's jet (and, lower, its splash ring and unfolding) | a hard spit, a hissing gush that narrows, a low surge, drips |
 | `siege_offer` | the Wardheart has a deal to offer (step 461) | a low swell, then two glass notes, the second higher |
+| `siege_breach` | the Wardheart is hit: the breach alert (step 649) | a blow on the stone, then two falling horn notes |
 | `siege_frost` / `siege_spark` / `siege_ember` / `siege_thorn` / `siege_sentinel` | a siege ward fires (step 449) | a soft glass note, frost running out / a tight snap and current / a coal bursting / roots creak, lash, grip / a crystal spear blow |
 | `choke_rot` / `choke_cables` | a ward is choked, by rot or in the lab by cables (step 449) | growth slapping over it, its note sagging / cables clamping, power browning out |
 | `fence_up` | a lane fence is raised (step 449) | a breaker, a hard ignition, a steady hum |
@@ -539,7 +540,7 @@ Rows for sounds rebuilt in steps 489-496 (§1h) say what each sound means and wh
 | `void_pass` | "yes" at a dungeon door: into the dungeon (pitch 1.0), back out (1.12, a touch quieter) | baked, 2.1 s: air rushing up a tube, a swell and glass rung backwards, a 55 ms gap, then at ~1 s a soft "fwoomp" and the new place breathing out |
 | `keeper_chirp` | a stall keeper greets you as you walk up | baked: a short friendly two-note whistle ending upward, the stall sign warming up behind it |
 
-22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 330 streams render in under a second when
+22 050 Hz, 16-bit mono, 0.12–0.75 s each (`ui_start` 2.2 s, `void_pass` 1.6 s); all 335 streams render in under a second when
 the arena loads (`SfxSynth.prewarm`).
 
 ## 3. Playing them

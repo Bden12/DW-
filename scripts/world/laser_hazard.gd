@@ -2,8 +2,10 @@ class_name LaserHazard
 extends Node3D
 ## Region 3's lab hazards (GDD 14 "Lab / security"; plan row R3-02): the first *line sweep*.
 ## A beam is a segment (or a ring) at a height: TALL beams stop anyone, LOW beams (0.5 m) are jumped.
-## Every kind warns before it hurts (a red dashed line on the floor where the beam will be 0.7 s
-## from now, lit rails, a hum), costs a share of max HP cut by Fire resistance plus Burn, never
+## The look (step 648): the live beam is the only bright line, so lines count beams; a dim strip lies on the
+## floor under it and threads tie it down (low: knee high; tall: a full curtain). Every kind warns before it
+## hurts (lit rails and a hum; small floor arrows sweeping to where a moving beam will be 0.7 s from now; a
+## dashed line that fills in where a still beam will fire), costs a share of max HP cut by Fire resistance plus Burn, never
 ## hurts enemies, and skips a player who is jolted or Bound (they cannot jump: a short grace).
 ##   GATE      a beam across a corridor: dead 1.6 s, warn 0.7 s, live 1.0 s (tall).
 ##   SWEEPER   an emitter whose beam turns like a clock hand (full or half circle), tall or low.
@@ -32,7 +34,7 @@ const BODY_R := 0.4             # the player's half width: the body is 0.8 m acr
 const LOW_H := 0.5              # a low beam's height; feet above it clear it
 const TALL_H := 2.4             # a tall beam stops everyone below this
 const RUSH_TIME := 0.25         # the last stretch of a tell, when the floor line pulses fast
-const AHEAD := 0.7              # the floor line shows the beam this far ahead (s)
+const AHEAD := 0.7              # the floor arrows show where the beam will be this far ahead (s)
 const SWEEP_SPEED := 5.0        # a travelling bar, m/s
 const SWEEP_WARN := 1.2         # the rails light this long before a pass
 const SWEEP_REST := 4.0         # beam end → next beam start, Normal (s)
@@ -73,36 +75,17 @@ var broken := false             # a tripwire whose emitter was broken: silent
 var _t := 0.0
 var _hit_cd := {}
 var _beams: Array = []          # live beams now: {"a": Vector2, "b": Vector2} or {"c": Vector2, "r": float}
-var _ghosts: Array = []         # where the beams will be in AHEAD seconds
 var _last := &"off"
-var _beam_nodes: Array = []
-var _ghost_nodes: Array = []
+## What the last frame drew, in local space (tests): the bright lines, the warning's dashed lines, the arrows' tips.
+var drawn_beams: Array = []
+var drawn_warn: Array = []
+var drawn_arrows: PackedVector3Array = PackedVector3Array()
+var _mesh: ArrayMesh
+var _verts := PackedVector3Array()   # the frame's triangles, in drawing order
+var _cols := PackedColorArray()
 var _rails: Array = []
 var _rail_mat: StandardMaterial3D
-var _beam_mat: StandardMaterial3D
-var _core_mat: StandardMaterial3D
-var _ghost_mat: ShaderMaterial
 var _built := false
-
-const GHOST_SHADER := """
-shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never;
-uniform vec4 col : source_color = vec4(1.0, 0.08, 0.05, 0.85);
-uniform float dash = 1.0;
-uniform float amount = 1.0;
-uniform float fill = 1.0;     // 0..1: dashes fill in solid from the emitter end (UV.x = 1: the quad faces away from it) toward the far end
-uniform float rush = 0.0;     // 1 in the last moments of the tell: the whole line pulses fast
-void fragment() {
-	float dashed = step(0.5, fract(UV.x * dash));
-	float solid = step(1.0 - UV.x, fill);
-	float d = max(dashed * 0.55, solid);
-	float pulse = mix(1.0, 0.55 + 0.45 * step(0.0, sin(TIME * 60.0)), rush);
-	vec3 c = mix(col.rgb, vec3(1.0, 0.55, 0.3), solid * 0.6);
-	ALBEDO = c;
-	ALPHA = col.a * d * amount * pulse;
-}
-"""
-
 
 static func gate(at: Vector3, p_heading: float, p_length: float, offset: float = 0.0,
 		p_mode: Enums.Mode = Enums.Mode.NORMAL, p_overload: int = 0) -> LaserHazard:
@@ -252,7 +235,6 @@ func set_active(on: bool) -> void:
 	_t = 0.0
 	_hit_cd.clear()
 	_beams.clear()
-	_ghosts.clear()
 	_last = &"off"
 	toggled.emit(on)
 
@@ -365,13 +347,15 @@ func _sample(t: float) -> Array:
 	return pose["beams"] if pose["live"] else []
 
 
+## The beam's height: feet at or above it are clear. A gate or an upright sweeper is tall, the rest low.
+func beam_top() -> float:
+	return TALL_H if kind == Kind.GATE or (kind == Kind.SWEEPER and not low) else LOW_H
+
+
 ## Is `feet` (a player's feet position) in a beam right now? The beam's thickness plus the body's
 ## half width must overlap, and a low beam only counts while the feet are below its height.
 func beam_hits(beam: Dictionary, feet: Vector3) -> bool:
-	var top := LOW_H if (low or (is_sweep() and kind != Kind.GATE) or kind == Kind.TRIPWIRE) else TALL_H
-	if kind == Kind.GATE or (kind == Kind.SWEEPER and not low):
-		top = TALL_H
-	if feet.y >= top:
+	if feet.y >= beam_top():
 		return false
 	var pt := Vector2(feet.x, feet.z)
 	var reach := BEAM_W * 0.5 + BODY_R
@@ -414,9 +398,6 @@ func advance(delta: float, players = null) -> void:
 		_hit_cd[id] = _hit_cd[id] - delta
 	var pose := pose_at(_t)
 	_beams = pose["beams"] if pose["live"] else []
-	var warm: bool = kind != Kind.TRIPWIRE and (pose["live"] or look() == &"warn")
-	var soon := pose_at(_t + AHEAD)
-	_ghosts = soon["beams"] if warm and (soon["live"] or look() == &"warn") else []
 	_sound_phase()
 	var pool: Array = players if players != null else \
 		(get_tree().get_nodes_in_group("players") if is_inside_tree() else [])
@@ -556,24 +537,26 @@ func footprint() -> Rect2:
 
 # --- Look -------------------------------------------------------------------------------------
 
+const ARROW_STEPS := 14         # samples of the path between now and AHEAD
+const ARROW_RATE := 1.2         # the arrows sweep outward this many times a second
+const RAIL_TOP := 0.33          # warnings that lie along a wall rail are drawn on top of it
+const DRAW_RANGE := 34.0        # beyond this from the camera's view of the floor, nothing is drawn (m)
+
 func _build() -> void:
 	if _built:
 		return
 	_built = true
-	_beam_mat = StandardMaterial3D.new()
-	_beam_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_beam_mat.albedo_color = Color(1.0, 0.25, 0.12)
-	_beam_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_beam_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	_beam_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_core_mat = StandardMaterial3D.new()
-	_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_core_mat.albedo_color = Color(1.0, 0.95, 0.85)
-	_core_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var sh := Shader.new()
-	sh.code = GHOST_SHADER
-	_ghost_mat = ShaderMaterial.new()
-	_ghost_mat.shader = sh
+	_mesh = ArrayMesh.new()
+	var mi := MeshInstance3D.new()
+	mi.mesh = _mesh
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.vertex_color_use_as_albedo = true
+	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
 	_rail_mat = StandardMaterial3D.new()
 	_rail_mat.albedo_color = Color(0.25, 0.27, 0.3)
 	_rail_mat.emission_enabled = true
@@ -616,111 +599,244 @@ func _build_posts() -> void:
 				_post(o, Vector3(0.7, 0.6, 0.7))
 
 
-func _place_seg(m: MeshInstance3D, beam: Dictionary, y: float, thick: float, ghost: bool) -> void:
-	var a: Vector2 = beam["a"] if beam.has("a") else Vector2.ZERO
-	var b: Vector2 = beam["b"] if beam.has("b") else Vector2.ZERO
-	var mid := (a + b) * 0.5
-	var l := maxf(a.distance_to(b), 0.01)
-	var origin := _origin()
-	m.visible = true
-	m.position = Vector3(mid.x - origin.x, y, mid.y - origin.y)
-	m.rotation = Vector3(0, -(b - a).angle(), 0)
-	if ghost:
-		(m.mesh as QuadMesh).size = Vector2(l, 0.22)
-		(_ghost_mat).set_shader_parameter("dash", l * 1.4)
-		m.position.y = 0.04
-	else:
-		(m.mesh as BoxMesh).size = Vector3(l, thick, thick)
-		if m.get_child_count() > 0:
-			var core := m.get_child(0) as MeshInstance3D
-			(core.mesh as BoxMesh).size = Vector3(l, minf(thick * 0.35, 0.07), minf(thick * 0.35, 0.07))
+## A beam as points in local space on the floor: the two ends of a straight one, a circle for a ring.
+func _line(beam: Dictionary) -> PackedVector3Array:
+	var o := _origin()
+	var out := PackedVector3Array()
+	if beam.has("r"):
+		var c: Vector2 = beam["c"] - o
+		for k in 33:
+			var p := c + Vector2.from_angle(TAU * k / 32.0) * float(beam["r"])
+			out.append(Vector3(p.x, 0, p.y))
+		return out
+	for e in [beam["a"], beam["b"]]:
+		var q: Vector2 = (e as Vector2) - o
+		out.append(Vector3(q.x, 0, q.y))
+	return out
 
 
-func _beam_y() -> float:
-	return LOW_H if (low or (is_sweep() and kind != Kind.GATE) or kind == Kind.TRIPWIRE) else 1.1
+static func _length(line: PackedVector3Array) -> float:
+	var total := 0.0
+	for k in line.size() - 1:
+		total += line[k].distance_to(line[k + 1])
+	return total
+
+
+## The point a share `f` (0..1, from the emitter end) of the way along `line`.
+static func _along(line: PackedVector3Array, f: float) -> Vector3:
+	var x := clampf(f, 0.0, 1.0) * (line.size() - 1)
+	var k := mini(int(x), line.size() - 2)
+	return line[k].lerp(line[k + 1], x - k)
 
 
 func _animate(_delta: float) -> void:
 	if not _built:
 		return
-	# Beams
-	var tall := kind == Kind.GATE or (kind == Kind.SWEEPER and not low)
-	var y := _beam_y()
-	var thick := BEAM_W if not tall else 0.9
-	var live_beams: Array = _beams if kind != Kind.TRIPWIRE else pose_at(_t)["beams"]
-	var n := live_beams.size()
-	while _beam_nodes.size() < n:
-		_beam_nodes.append(_make_beam())
-	for i in _beam_nodes.size():
-		var m: MeshInstance3D = _beam_nodes[i]
-		if i >= n:
-			m.visible = false
-			continue
-		var b: Dictionary = live_beams[i]
-		if b.has("r"):
-			_place_ring(m, b, y)
-		else:
-			_beam_mat.albedo_color = Color(1.0, 0.8, 0.25) if kind == Kind.TRIPWIRE else Color(1.0, 0.25, 0.12)
-			m.mesh = m.mesh if m.mesh is BoxMesh else BoxMesh.new()
-			_place_seg(m, b, y, (0.05 if kind == Kind.TRIPWIRE else thick), false)
-	# Ghost lines (where the beam will be): the dashed red floor line that fills in solid as the beam charges.
-	var tl := tell()
-	_ghost_mat.set_shader_parameter("fill", float(tl["fill"]))
-	_ghost_mat.set_shader_parameter("rush", 1.0 if (float(tl["fill"]) < 1.0 and float(tl["left"]) < RUSH_TIME) else 0.0)
-	var g := _ghosts.size() if active else 0
-	while _ghost_nodes.size() < g:
-		_ghost_nodes.append(_make_ghost())
-	for i in _ghost_nodes.size():
-		var m2: MeshInstance3D = _ghost_nodes[i]
-		if i >= g:
-			m2.visible = false
-			continue
-		var gb: Dictionary = _ghosts[i]
-		if gb.has("r"):
-			_place_ring(m2, gb, 0.04)
-		else:
-			_place_seg(m2, gb, 0.04, 0.2, true)
-	# Rails glow while a pass is coming or running.
+	_mesh.clear_surfaces()
+	_verts.clear()
+	_cols.clear()
+	drawn_beams.clear()
+	drawn_warn.clear()
+	drawn_arrows.clear()
 	var l := look()
-	_rail_mat.emission_energy_multiplier = 1.4 if l == &"live" else (0.8 if l == &"warn" else 0.0)
+	if active and _in_view():
+		if kind == Kind.TRIPWIRE:
+			# A thin amber line: an alarm, not a beam that hurts.
+			var wire := _line(pose_at(_t)["beams"][0])
+			_tube(wire, LOW_H, 0.05, Color(1.0, 0.8, 0.25))
+			drawn_beams.append(_raised(wire, LOW_H))
+		else:
+			if _beams.is_empty() and l == &"warn":
+				_countdown()
+			if kind != Kind.GATE:
+				_arrows()
+			_live()
+	if not _verts.is_empty():
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = _verts
+		arrays[Mesh.ARRAY_COLOR] = _cols
+		_mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	# Rails glow while a pass is coming; once it runs they dim, so the beam is the brightest thing.
+	_rail_mat.emission_energy_multiplier = 0.8 if l == &"warn" else (0.25 if l == &"live" else 0.0)
 
 
-func _make_beam() -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	m.mesh = BoxMesh.new()
-	m.material_override = _beam_mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.visible = false
-	# A white-hot core inside the glow: the live beam never looks like the red dashed warning.
-	var core := MeshInstance3D.new()
-	core.mesh = BoxMesh.new()
-	core.material_override = _core_mat
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.add_child(core)
-	add_child(m)
-	return m
+## Near enough the camera to be worth drawing (no camera, as in tests: yes).
+func _in_view() -> bool:
+	if not is_inside_tree():
+		return true
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return true
+	# The point of the floor the camera looks at.
+	var fwd := -cam.global_basis.z
+	var at := cam.global_position + fwd * (cam.global_position.y / maxf(-fwd.y, 0.2))
+	var r := footprint().grow(DRAW_RANGE)
+	return r.has_point(Vector2(at.x, at.z))
 
 
-func _make_ghost() -> MeshInstance3D:
-	var m := MeshInstance3D.new()
-	var q := QuadMesh.new()
-	q.orientation = PlaneMesh.FACE_Y
-	m.mesh = q
-	m.material_override = _ghost_mat
-	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	m.visible = false
-	add_child(m)
-	return m
+## The height a floor mark at `p` (local) is drawn at: on top of a wall rail where it would be inside one.
+func _mark_y(p: Vector3, y: float) -> float:
+	if is_sweep() and (absf(absf(p.x) - size.x * 0.5) < 0.25 or absf(absf(p.z) - size.y * 0.5) < 0.25):
+		return RAIL_TOP
+	return y
 
 
-func _place_ring(m: MeshInstance3D, beam: Dictionary, y: float) -> void:
-	var r := maxf(float(beam["r"]), 0.05)
-	if not (m.mesh is TorusMesh):
-		var t := TorusMesh.new()
-		t.inner_radius = 0.97
-		t.outer_radius = 1.0
-		m.mesh = t
-	m.visible = true
-	m.position = Vector3(0, y, 0)
-	m.rotation = Vector3.ZERO
-	m.scale = Vector3(r, 1.0, r)
+static func _raised(line: PackedVector3Array, y: float) -> PackedVector3Array:
+	var out := line.duplicate()
+	for k in out.size():
+		out[k].y = y
+	return out
+
+
+## The live beams, back to front: curtain, floor strip, threads, then the one bright line each, on top.
+func _live() -> void:
+	var lines: Array = _beams.map(_line)
+	lines = lines.filter(func(line): return _length(line) > 0.1)
+	var top := beam_top()
+	var up := Vector3(0, top, 0)
+	var tall := top > LOW_H
+	for line in lines:
+		if tall:
+			for k in line.size() - 1:
+				_quad(line[k], line[k + 1], line[k + 1] + up, line[k] + up,
+					Color(1.0, 0.12, 0.06, 0.14), Color(1.0, 0.12, 0.06, 0.08))
+		_flat(line, 0.03, 0.2, Color(0.75, 0.06, 0.04, 0.75))
+		var n := maxi(2, int(round(_length(line) / (0.5 if tall else 1.2))))
+		for i in n + 1:
+			var at := _along(line, float(i) / n)
+			var along := (_along(line, (i + 0.5) / n) - _along(line, (i - 0.5) / n)).normalized()
+			for side in [along, Vector3(-along.z, 0, along.x)]:
+				var w: Vector3 = side * 0.018
+				_quad(at - w, at + w, at + up + w, at + up - w,
+					Color(1.0, 0.35, 0.22, 0.75), Color(1.0, 0.35, 0.22, 0.75))
+				if not tall:
+					w = side * 0.055
+					var k := Vector3(0, 0.055, 0)
+					_quad(at + up - w - k, at + up + w - k, at + up + w + k, at + up - w + k,
+						Color(1.0, 0.5, 0.3), Color(1.0, 0.5, 0.3))
+	for line in lines:
+		_tube(line, top, BEAM_W, Color(1.0, 0.22, 0.1, 0.9))
+	for line in lines:
+		_tube(line, top + 0.005, 0.05, Color(1.0, 0.96, 0.88))
+		drawn_beams.append(_raised(line, top))
+
+
+## A beam that is not there yet (a gate's warning, a sweep's rails): a dashed line on the floor that fills in
+## solid from the emitter end and pulses fast in the last moments.
+func _countdown() -> void:
+	var tl := tell()
+	var fill := float(tl["fill"])
+	var pulse := 1.0
+	if float(tl["left"]) < RUSH_TIME and sin(_t * 60.0) < 0.0:
+		pulse = 0.55
+	for beam in pose_at(_t)["beams"]:
+		if beam.has("r"):
+			beam = {"c": beam["c"], "r": maxf(float(beam["r"]), 0.8)}
+		var line := _line(beam)
+		var n := maxi(3, int(round(_length(line) / 0.7)))
+		for i in n:
+			var f0 := float(i) / n
+			var solid := f0 < fill
+			var f1 := float(i + (1.0 if solid else 0.55)) / n
+			var col := Color(1.0, 0.3, 0.14, 0.85 * pulse) if solid else Color(1.0, 0.08, 0.05, 0.5 * pulse)
+			var part := PackedVector3Array()
+			for j in 4:
+				part.append(_along(line, lerpf(f0, f1, j / 3.0)))
+			_flat(part, _mark_y(_along(part, 0.5), 0.045), 0.2, col)
+		drawn_warn.append(_raised(line, 0.045))
+
+
+## Small arrowheads on the floor, sweeping from each moving beam to where it will be AHEAD seconds from now.
+## Never a line with a crisp edge: that read as a second beam.
+func _arrows() -> void:
+	var samples: Array = []
+	var was_live := false
+	var warning := look() == &"warn"
+	if not (warning or not _beams.is_empty()):
+		return
+	for k in ARROW_STEPS + 1:
+		var pose := pose_at(_t + AHEAD * k / ARROW_STEPS)
+		if pose["live"]:
+			was_live = true
+		elif was_live or not warning:
+			break
+		samples.append(pose["beams"].map(_line))
+	if samples.size() < 2 or not was_live:
+		return
+	var last := samples.size() - 1
+	for i in samples[0].size():
+		var now: PackedVector3Array = samples[0][i]
+		var longest := _length(now)
+		for sample in samples:
+			longest = maxf(longest, _length(sample[i]))
+		var n := clampi(int(round(longest / 1.4)), 2, 24)
+		for c in n:
+			# Neighbouring beams' arrows sit between each other, so two passing beams don't make diamonds.
+			var s := (c + (0.3 if i % 2 == 0 else 0.8)) / n
+			var from_now := _along(now, s)
+			# One arrow stays where the beam will be at the far end of the warning.
+			var far := _along(samples[last][i], s)
+			for k in range(last - 1, -1, -1):
+				var back := far - _along(samples[k][i], s)
+				if back.length() > 0.05:
+					_arrow(far, back.normalized(), 0.9)
+					break
+			# The others sweep from the beam out to it.
+			for a in 2:
+				var f := fposmod(_t * ARROW_RATE + a / 2.0, 1.0)
+				var j := clampi(int(ceil(f * last)), 1, last)
+				var x := clampf(f * last - (j - 1), 0.0, 1.0)
+				var prev := _along(samples[j - 1][i], s)
+				var next := _along(samples[j][i], s)
+				var p := prev.lerp(next, x)
+				var dir := next - prev
+				if dir.length() < 0.005 or p.distance_to(from_now) < 0.3 or p.distance_to(far) < 0.35:
+					continue
+				_arrow(p, dir.normalized(), lerpf(0.8, 0.45, f))
+
+
+func _arrow(p: Vector3, dir: Vector3, alpha: float) -> void:
+	var lift := Vector3(0, _mark_y(p, 0.04), 0)
+	var side := Vector3(-dir.z, 0, dir.x)
+	var col := Color(1.0, 0.3, 0.18, alpha)
+	var tip := p + dir * 0.22 + lift
+	for w in [-1.0, 1.0]:
+		var wing: Vector3 = p - dir * 0.08 + side * 0.26 * w + lift
+		_quad(wing, wing - dir * 0.13, tip - dir * 0.15, tip, col, col)
+	drawn_arrows.append(tip)
+
+
+## p0-p1 take c0, p2-p3 take c1. Colours are raw (linear), as the picked look was drawn.
+func _quad(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, c0: Color, c1: Color) -> void:
+	_verts.push_back(p0)
+	_verts.push_back(p1)
+	_verts.push_back(p2)
+	_verts.push_back(p0)
+	_verts.push_back(p2)
+	_verts.push_back(p3)
+	_cols.push_back(c0)
+	_cols.push_back(c0)
+	_cols.push_back(c1)
+	_cols.push_back(c0)
+	_cols.push_back(c1)
+	_cols.push_back(c1)
+
+
+## A flat ribbon `width` wide along `line`, `y` above the floor.
+func _flat(line: PackedVector3Array, y: float, width: float, col: Color) -> void:
+	var up := Vector3(0, y, 0)
+	for k in line.size() - 1:
+		var d := (line[k + 1] - line[k]).normalized()
+		var s := Vector3(-d.z, 0, d.x) * width * 0.5
+		_quad(line[k] - s + up, line[k + 1] - s + up, line[k + 1] + s + up, line[k] + s + up, col, col)
+
+
+## A beam `thick` wide and high along `line` at height `y`: a flat and an upright ribbon crossed.
+func _tube(line: PackedVector3Array, y: float, thick: float, col: Color) -> void:
+	var c := col.srgb_to_linear()
+	_flat(line, y, thick, c)
+	var h := Vector3(0, thick * 0.5, 0)
+	var up := Vector3(0, y, 0)
+	for k in line.size() - 1:
+		_quad(line[k] + up - h, line[k + 1] + up - h, line[k + 1] + up + h, line[k] + up + h, c, c)

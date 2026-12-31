@@ -1079,8 +1079,7 @@ func build_field() -> void:
 			return
 		hud.message("The %s's heart rises at the largest maw. Break its spore sacs to open it, then strike.%s" % [
 			_rot_name(), " From phase 2 it tethers a ward: hit the knot on the red line to cut it." if field.siege.blight() else " Runners keep coming."], 9.0))
-	field.siege.heart_leaked.connect(func(n):
-		hud.message("A walker reached the Wardheart! -%d%%" % roundi(n), 3.0))
+	field.siege.heart_leaked.connect(func(_n): hud.breach(field.siege))   # step 649: the band across the screen
 	field.waystone_attuned.connect(func(_s, _p):
 		autosave()
 		hud.message("The waystone wakes with a hum. The Realm Portal in camp can set you down here now.", 6.0))
@@ -2827,13 +2826,13 @@ func _on_deep_held() -> void:
 	_stinger(&"cleared")
 	if d.hall != null:
 		_brief_banner("The great lamps are home")
-		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on.", 9.0, true)
+		hud.message("The Lode Warden is down, and the tunnel goes on past any map Marrow has. Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.", 9.0, true)
 		return
 	_brief_banner("A great lamp is lit" if d.kind == DeepChart.LAMP else "The lampstead is lit")
 	if deepest:
-		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on.%s" % [d.depth, key], 9.0, true)
+		hud.message("Depth %d: no lampstead this deep has been lit before. Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.%s" % [d.depth, key], 9.0, true)
 		return
-	hud.message("%s Climb out here, or feed the Glimmerwick and go on.%s" % [
+	hud.message("%s Climb out here, or feed the Glimmerwick and go on. Past the lamps the Hush still hurts, at half strength.%s" % [
 		"The Glimmerwick can start from this lamp from now on." if fresh and d.kind == DeepChart.LAMP else "You held the light.", key], 9.0, true)
 
 

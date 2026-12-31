@@ -61,9 +61,9 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 |---|---|---|---|
 | Cold Core: "you can only jump a certain direction sometimes" | Plates count in order, and each lap reverses (`LAPS.way` 1, -1, 1). Nothing says so | K | open |
 | Region 3 kill switch "blocked off", "seems to do nothing"; props missing; short | A solid wall stands right behind the console, so from that side it is walled off. The console answers only while a run is on, started at a plate at the other end (`LaserRun.Console.prompt`). The corridor is bare by design and 34 m long | K | open |
-| Region 3 siege: alert when enemies break through | Only a text line and a flash on the map mark | M | open |
-| Siege offers: players should be directed to them | One 6 s message and a ring on the stone | M | open |
-| Dungeon marker more prominent | A 2 m square, the same as any door | M | open |
+| Region 3 siege: alert when enemies break through | Only a text line and a flash on the map mark | M | done (step 649) |
+| Siege offers: players should be directed to them | One 6 s message and a ring on the stone | M | done (step 649) |
+| Dungeon marker more prominent | A 2 m square, the same as any door | M | done (step 649) |
 | Crucible lasers hard to read: two or four? | Two beams; the other lines are floor warnings of where each will be in 0.7 s | L | open |
 | "Rework regular enemies ... never in a position to die" | Blow rate is capped, disks out-heal a pack, auto-block takes much of the rest | D | open |
 | Half stuck on a shrine for a second | Unknown. Suspects: the plinth's 0.5 m step, or the save written that moment | F | not reproduced (645) |
@@ -81,8 +81,8 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 | Orrery Citadel needs a film, a map mark, a grand entrance | A lock text changes; nothing is announced | C | open |
 | Zenith Sovereign: unclear that the shield needs the mirror | One floating line as it rises; direct light does nothing and says nothing | P | open |
 | Spire Leviathan laggy at spawn and in some attacks | Likely first-use hitches: the Matriarch has a warm-up (`GloamWarmup`, step 577), the Leviathan has none | F | fixed (645): warm-up; judge on your PC |
-| Glimmerwick marked on the minimap | It is not drawn at all | M | open |
-| The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | open |
+| Glimmerwick marked on the minimap | It is not drawn at all | M | done (step 649) |
+| The Hush should still hurt after the lampstead, at about half | `done` counts as lit everywhere | H | done (step 650) |
 | Lode Warden: harder; lamps out; kills drop light; themed hazards | See B4 | B4 | open |
 | Normal 25% harder overall | See D | D | open |
 | Deep-only boards, cores and weapons | None exist; only three relics drop there | G | open |
@@ -126,6 +126,7 @@ Tests to watch: test_step572, test_laser_run, the grounds runs' tests, the bot's
 ```
 
 ### L Lasers you can read
+**Done (step 648):** the owner picked look A (posts and arrows).
 ```
 Use lean-session and session-sync. Your step number is 648; don't take another. Plan: docs/PLAN-playtest-6.md, item L. Skills: dungeon, lean-session.
 Note: "I dont like how the lasers look in the crucible as it is hard to tell which one to jump over? is it two back to back lazers and the shadow of one of them or 4 total lazers?"

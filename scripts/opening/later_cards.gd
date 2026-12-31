@@ -11,6 +11,7 @@ extends CanvasLayer
 ##   parry   a pack beaten (step 563)          (nothing to do at once: it just goes)
 ##   caught  an enemy was caught out at its    (nothing to do at once: it just goes)
 ##           waiting job (step 580)
+##   offer   the Wardheart's first offer      done when it is taken or gone (step 649; never waits for calm)
 ##   ordeal  an Ordeal's landmark is near      (nothing to do at once: it just goes)
 ##           and not won (step 571)
 ##   chips   a loose chip fits a worn piece,   done when a worn piece holds a chip
@@ -21,6 +22,7 @@ extends CanvasLayer
 
 const TEXT := {
 	"react": "%s = %s! Every pair is in the Compendium.",
+	"offer": "The Wardheart offers a boon with a catch. Use the stone, or pass.",
 	"pair": "Twinblades Poison, you Burn: hold them for a Blight Flare. [menu]",
 	"bloom": "Glowing crystals are aether blooms. Harvest them for shards.",
 	"better": "You found something better. Press [menu] and open Equipment.",
@@ -86,15 +88,26 @@ func _process(delta: float) -> void:
 			card.teach("")
 			_end()
 		return
+	if due("offer") and not _player.progress.quests_done.has(flag("offer")) and _can_show():
+		show_card("offer")   # it closes in two waves, and a siege is never calm
+		return
 	if _scan > 0.0 or _gap > 0.0:
 		return
 	_scan = EVERY
-	if not GameSettings.get_value("tips") or _calm < CALM or not _hud.visible or _player.is_dead() or (hushed.is_valid() and hushed.call()):
+	if _calm < CALM or not _can_show():
 		return
 	for id in TEXT:
 		if not _player.progress.quests_done.has(flag(id)) and due(id):
 			show_card(id)
 			return
+
+
+func _can_show() -> bool:
+	return GameSettings.get_value("tips") and _hud.visible and not _player.is_dead() and not (hushed.is_valid() and hushed.call())
+
+
+func _offer_open() -> bool:
+	return is_instance_valid(_hud) and is_instance_valid(_hud.siege) and _hud.siege.active() and _hud.siege.offers.is_open()
 
 
 func show_card(id: String) -> void:
@@ -120,6 +133,8 @@ func due(id: String) -> bool:
 	if id in NEW_ONLY and p.level > NEW_UNTIL:
 		return false
 	match id:
+		"offer":
+			return _offer_open()
 		"react":
 			return _player.last_reaction != &""
 		"pair":
@@ -154,6 +169,7 @@ func due(id: String) -> bool:
 func done(id: String) -> bool:
 	var p := _player.progress
 	match id:
+		"offer": return not _offer_open()
 		"pair": return _holds_pair(p)
 		"bloom": return _bloom() == null and _harvested()
 		"better": return _piece != null and p.equipment.is_equipped(_piece)

@@ -152,6 +152,10 @@ It follows the hazard rules (GDD 14), so it's fair:
   real job here.
 - **Light clears it.** Stacks fall off fast in any light (the beetle, a flare, a lit waypoint, a
   burning Ember field).
+- **It stays after the lampstead is held, at half strength** (step 650, `DEEP_HUSH_HELD`): the same grace and stacks,
+  half the drain, and the screen and heartbeat close half as far. Hazards and rockfalls stay asleep. The lampstead,
+  the beetle, the way up, the onward choice and the reward chests stand in light; the caches out in dark pockets don't.
+  It can still knock you out, under the old rule: after a held lampstead you keep all the deepglass.
 - **Players only.** Enemies don't take the Hush. They hide in it (built, step 451): eyes glinting in the dark,
   only fully visible once lit, like the reference's ranged monsters hiding outside the light.
 
