@@ -1530,7 +1530,25 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - **Fixed: a jump beside the Sovereign came down on the back of her beam** (16 of 19 hits in two logged fights). At 2.4 to 3.2 m it took up to 0.65 s to pass, and a short jump clears 0.6 s: it turns 10% faster and is 10% narrower
   (`ZS_HAND_RATE` 0.85 to 0.935, `ZS_HAND_WIDTH` 0.70 to 0.63). Of the beams sent, 11% still caught a landing, 33% before. It did not lower the total.
 - **Her beam keeps its full damage: the owner's choice** (31 Dec 2026, by way of the front desk: "leave it as B because I want it to be hard"). Offered: 60% of it (438%, 1.1 falls a fight, 8 fights). Don't tune it down in a later pass.
-- **Still playing:** the Spire before and after, and the Swarm trial on Hard and up.
+- **The Trial of the Swarm is fair on Hard and up:** 36 of 36 runs Gold, no falls (6 each on Hard, Very Hard, Nightmare; skilled and average hands, a build for the mode). Average hands lost 61 / 46 / 46% of max HP, 124% at most.
+  The script times the tanks perfectly, so this judges the fights, not how hard Gold is (`tools/swarm_hands.gd`).
+- **Sluiceguard's room** (whole Normal Spires, the same 10 seeds): 122 before, **174** after (+11 to +95), no falls in it either way. His geysers never hit the hands; dodging them lets the rest of the room land more.
+
+**Against the round's goals** (Normal, skilled hands, % of max HP):
+
+| | Step 651 | Now | Goal |
+|---|---|---|---|
+| Spire rooms | 365 | 317 (10 runs, 273 to 363) | 345 to 385, unclear |
+| Hollow rooms | 366 | 378 (5) | 440, missed |
+| Crucible rooms | 394 | 307 (5, 215 to 457) | 445 to 480, missed |
+| Patient Nine and Custodian | 124 | 228 (5) | |
+| Specimen Zero | 131 | 189 (5) | about 195, **met** |
+| Falls: Spire / Hollow / Crucible | 0.7 / 0 / 0.8 | 0.5 / 0 / 1.4 | about 1 a dungeon for average hands |
+
+- The Crucible's rooms read lower than in step 651, most likely because the hands learnt to jump lasers in step 665; no step made the rooms easier. Its bosses more than make up for it.
+- Hard, sanity only (10 Spires): rooms 1.3x Normal's, the Leviathan 1.4x, disks 1.1x, against a wish of 1.5 to 2.5x. The disk line is clearly low: the 20 s wait (step 651) caps how many can be used. 5.0 falls a run, in line.
+- Left out: one Hollow run whose bot got stuck, two runs that died to Godot's sound crash (skill `test-scope`); the Spire seed was played again.
+- Tools: `balance_batch.py` for the pairs, `gulper_hands.gd` for the Wickgulper's real cave.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
