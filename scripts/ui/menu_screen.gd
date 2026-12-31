@@ -51,6 +51,7 @@ var _card_title: Label
 var _card_sub: Label
 var _detail: RichTextLabel
 var _detail_scroll: ScrollContainer
+var _gear_card: GearCard   ## step 686: stands in for the icon, title and text on a piece of gear
 ## False on the title screen, where the world behind keeps running (the Compendium opens there).
 var pauses_tree := true
 var _status: Label
@@ -346,7 +347,14 @@ func _build_card(body: HBoxContainer) -> void:
 	_detail_scroll = ScrollContainer.new()
 	_detail_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_detail_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	_detail_scroll.add_child(_detail)
+	var pages := VBoxContainer.new()
+	pages.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pages.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pages.add_child(_detail)
+	_gear_card = GearCard.new()
+	_gear_card.visible = false
+	pages.add_child(_gear_card)
+	_detail_scroll.add_child(pages)
 	cv.add_child(_detail_scroll)
 
 
@@ -872,6 +880,7 @@ func _show_detail(i: int) -> void:
 		_card_title.text = ""
 		_card_sub.text = ""
 		_detail.text = ""
+		_show_gear_card({}, "")
 		_show_compare({})
 		return
 	var e: Dictionary = _entries[i]
@@ -886,6 +895,7 @@ func _show_detail(i: int) -> void:
 	var bb := CompendiumBB.fit(desc) if e.get("rich", false) else desc.replace("[", "[lb]")
 	if not e.get("buy", {}).is_empty():
 		bb = buy_block_bb(e.buy) + "\n\n" + bb
+	var above := bb   # what the page itself says (a price, a LOCKED reason), over a gear card's blocks
 	bb = _join_blocks(bb, sections_bb(e.get("sections", []), false))
 	var cmp: Dictionary = e.get("compare", {})
 	var lines: Array = e.get("compare_lines", [])
@@ -902,8 +912,21 @@ func _show_detail(i: int) -> void:
 		bb += "\n\n[color=#%s]%s[/color]\n%s" % [UiStyle.hex(UiStyle.AQUA), e.get("compare_label", "COMPARED WITH WHAT YOU WEAR"),
 			"  ".join(parts) if not parts.is_empty() else "[color=#%s]no change to your stats[/color]" % UiStyle.hex(UiStyle.FAINT)]
 	_detail.text = _join_blocks(bb, sections_bb(e.get("sections", []), true))
+	_show_gear_card(e, above)
 	_detail_scroll.scroll_vertical = 0
 	_show_compare(cmp)
+
+
+## Step 686: a piece of gear is shown as its showcase card (GearCard); everything else as icon, title and text.
+## The plain fields are still filled, for the tests and tools that read them.
+func _show_gear_card(e: Dictionary, above: String) -> void:
+	var on := e.has("gear") and not _full and not _compact
+	_gear_card.visible = on
+	_detail.visible = not on
+	for n in [_card_icon.get_parent(), _card_rule]:
+		(n as Control).visible = not on
+	if on:
+		_gear_card.show_entry(e, above, _card.size.x - 40.0)
 
 
 static func _join_blocks(a: String, b: String) -> String:

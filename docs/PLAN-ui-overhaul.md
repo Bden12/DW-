@@ -14,7 +14,7 @@ The earlier `docs/PLAN-ui-polish.md` (done) was about missing information, not t
 - The new typeface is used by the new card and the C pages only, never through `UiStyle.font()`.
 
 ## Build prompts (one step each; claim it per `session-sync`; merge when verified)
-1. **Card (step 686).** Item pictures (`tools/item_art.gd` -> `assets/ui/items/`, drawn-icon fallback), Rajdhani
+1. **Card (step 686, done).** The big picture is drawn live (`gear_art.gd`; row thumbnails come with step 2), Rajdhani
    (`assets/ui/fonts/`), `scripts/ui/gear_card.gd` shown by `MenuScreen` for gear entries. Keep everything today's card says:
    LOCKED reason, every comparison line, mastery text, granted spell, Deep perk, Pure-cut, NEW / FAV / LOADOUT.
 2. **C bag.** A custom two-column Container that keeps `_list` flat (`get_child(i)` is `_entries[i]`); four-way movement past

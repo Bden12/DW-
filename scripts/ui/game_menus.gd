@@ -52,6 +52,7 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "".join(g.layers().map(func(l): return "  ·  " + l)),
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
 		"equipped": eq.is_equipped(g), "locked": g.locked,
+		"gear": g,   # step 686: the card shows its picture, marks and blocks (GearCard)
 		"new_of": g,   # step 377: the row shows NEW until it has been highlighted (MenuScreen._see_new)
 		"on_lock": func(): g.locked = not g.locked}
 	# Gear with chips in it: the C key / pad R3 takes them all out (the menu asks first).
