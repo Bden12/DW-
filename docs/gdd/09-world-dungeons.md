@@ -744,7 +744,7 @@ the tank; toppled twice); the bot checks it fought in the pen and ran the pipes.
 ### The Dawn Sanctum (step 322, plan row R4-15)
 Region 4's first sanctum (`DawnSanctum`, `scripts/world/dawn_sanctum.gd`; map and checks `tools/dawn_map.py`; DungeonDef `sun`,
 records id `dawn_sanctum`; bot `check.sh --region skyreach --at sun`; unit test `tests/unit/test_dawn_sanctum.gd`). White stone,
-gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look (step 349, `WorldLook.NIGHT_*`). About 350 open cells, 15-20 minutes.
+gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look (step 349, `WorldLook.NIGHT_*`). About 420 open cells, 15-20 minutes.
 - **Route:** the glare corridor (a sunlit stretch with one shade pergola, taught alone) -> hall A (a Dawn Lion on watch) ->
   shrine 1 -> the sunbeam corridor (a sun-eye in the wall, one line across the way, taught alone) -> the Sun Hall B (the one
   ambush: glare with two shades, a beam down its length and two flares, all asleep until the doors slam) -> west to the mirror
@@ -761,7 +761,18 @@ gold seams and the R4-05 star-glass props (`SkyKit`) under region 4's night look
   light rises over the walls at the opened gate, and a HUD line says where it is. The lens room's dial does the same.
 - **The chasm:** the first hook chain: anchors at 7, 14 and 21 m (the last hangs over the north bank, so you drop onto floor);
   `Starhook.validate` passes it; a fall returns you to the south bank at the pit's usual cost.
-- **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (a flare run: three staggered flares guard a chest).
+- **Secrets:** Y by the start (an urn vault and a chest), X off the Sun Hall (the flare run).
+- **The flare run** (step 672, `FlareRun`, `scripts/world/flare_run.gd`; why it is so: [PLAN-flare-run.md](../PLAN-flare-run.md)): a 70 m hall. Stand on the
+  sun-plate and the dawn comes up in the doorway: a front of light follows at 4 m/s (you run 6) while you weave through five broken walls.
+  Behind the front everything is a glare (the usual 1.5 s of heat, then a burn a second; shade cools). One pillar past each wall gives shade and falls
+  2 s after you first shelter in it. A flare bursts in every gap on one beat (2.75 s on Normal), phased so that a runner who never stops finds
+  each has just burst; six more fill the corners, none in a shade. Two mirrors hold the front 2.5 s, one turn each a run. Three burns of
+  any kind and you are set down by the plate; everything stands again. The chest is sealed until a finish: plain, or the rich
+  `hidden_chest` after a clean run (no burn), and a retry before you open it can still improve it. Time: Gold 13.5 s, Silver 18 s, else Bronze;
+  10 / 20 / 40 shards and as much gold, once a trip (a better grade pays the difference). The best time sits in `laser_run_best` as
+  `dawn_flare_run`. A clean line takes 11.6 s with a real stick. Test `test_flare_run.gd`; played and pictured by `tools/screenshot_flare_run.gd`.
+
+  ![The flare run: the light behind its red bars, held back by a mirror; outlined shade past each pillar; a flare warning in the gap](../screenshots/s672-flare-run.png)
 - **The Royal's court (empty):** a round 40 m sun-court inside the 9 x 9 cell room: four shade pillars on the diagonals
   (`court_pillars`, `court_shades`) and four turnable mirrors on the axes facing the middle (`court_posts`). R4-16 adds the fight.
 - **The way out is a lens puzzle:** the Sunlens is won from the Solarch. The lens room is split by a wall; the east half holds a

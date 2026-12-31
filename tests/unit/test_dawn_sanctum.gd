@@ -52,7 +52,7 @@ func test_layout_parses_with_rectangle_rooms_secrets_and_an_event_alcove() -> vo
 		for c in String(DawnSanctum.MAP[0]).length():
 			if l.is_floor(c, r):
 				walk += 1
-	check(walk >= 300 and walk <= 420, "about 350 open cells (%d)" % walk)
+	check(walk >= 380 and walk <= 460, "about 420 open cells, 42 of them the flare run's hall (%d)" % walk)
 
 
 func test_the_route_opens_in_order_and_the_chasm_needs_the_hook() -> void:
