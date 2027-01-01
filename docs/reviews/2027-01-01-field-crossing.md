@@ -16,7 +16,7 @@ everywhere" is the wrong cure. Fix what an event is worth, then give a crossing 
 Score from the critic: **4/10** (things to do on the way 8, total pay 6, variety 5, event pay 3, stakes 3, reason to cross again 2).
 
 ## What to keep
-- **The Bounty** (four of six named it): you pick the risk, see the pay, and it grows while you wait. The model for everything below.
+- **The Bounty** (three of the six named it): you pick the risk, see the pay, and it grows while you wait. The model for everything below.
 - **The Ordeals**: a real test, with a prize only the field has. They simply run out.
 - **Pace.** The critic expected dead walking and did not find it: no quiet stretch over 42 m (Measured, 3 trips a field).
 - **The burst when an event ends** is big enough already. Don't make it louder.
