@@ -547,7 +547,7 @@ static func disk_entries(c: Dictionary) -> Array:
 	for id in SliceContent.DISK_IDS:
 		var d := SliceContent.disk(id)
 		dr.append([d.display_name, d.description, "%d gold" % d.price, str(p.inventory.disk_count(id))])
-	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them under Equipment, Quick slots. After using one there is a %s pause before the next disk of any kind (%s after an HP Disk, %s after a Gate Disk)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"hp_disk_a")), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
+	var db := B.p("Disks are one-use items on quick slots (keys %s, or D-pad down + %s on a pad). Choose them under Equipment, Quick slots. After using one there is a pause of %s before the next disk of any kind (%s after an HP Disk, %s after a Gate Disk)." % [", ".join(["disk1", "disk2", "disk3", "disk4"].map(func(a): return PlayerInput.describe(a, "key"))), PlayerInput.pad_text("B"), B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"hp_disk_a")), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
 	db += B.table(["Disk", "Effect", "Price", "You have"], dr)
 	db += B.note("The bag holds at most %d of each disk; more are lost. There are %d quick slots." % [Inventory.DISK_MAX, Tuning.QUICK_SLOTS])
 	out.append(_e("Disks", "disk", db, "CONSUMABLES"))
@@ -752,7 +752,7 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 	var b := B.p("Three ways to hunt for a build on purpose. All roll gear inside a THEME: a status (every piece carries a perk that applies it), a weapon type or family, or an armor family. Themed gear is always %s or better and always has a perk." % Enums.RARITY_NAMES[Tuning.TARGET_CHEST_MIN_RARITY])
 	b += B.table(["", "Detail"], [
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
-		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
+		["Curio Trader", "A stall on camp's Services street. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
 		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s. See Aether Faults." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
 		["Chest grade", "The best you can use (tech for weapons, level for armor), up to the top grade of your hardest open mode, now %s." % Enums.GRADE_NAMES[BuildTargets.chest_top(p)]],
 		["Trader grade", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
@@ -788,7 +788,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 		["Prime effects", "Forge", "first pick free", "Switch for %d / %d / %d gold" % Tuning.PRIME_SWITCH_FEE],
 		["Passive tree", "Shardkeeper", "shards", "Refund %s, or a respec stone for all" % B.pct(Tuning.TREE_REFUND)],
 		["Element trees", "Shardkeeper", "shards and Aether Cores", "Refund (all cores back), or a respec stone"],
-		["Ascendancy", "Shardkeeper, Passive trees", "feat points", "A respec stone"]])
+		["Ascendancy", "Shardkeeper, Passive trees", "points from Ordeals and feats", "A respec stone"]])
 	b += B.h("Habits that pay") + B.p("Hit with one weapon type to raise its tech; types far behind your best catch up %s faster. Bank shards at the Shardkeeper before a risky run: a knock-out costs %s of what you carry. Claim the Ledger's goals: they pay relics, respec stones and targeted chests, not just shards. Lock gear you mean to keep so it can't be sold or dismantled by mistake. Raise the mode when fights get easy: the grade of drops and Glass gear climb with it, and Distorted dungeons open from Hard." % [B.mult(Tuning.CATCHUP_TECH_MULT), B.pct(Tuning.KO_SHARD_LOSS)])
 	var item: GearItem = c.item
 	var el: Array = item.hit_element()
@@ -864,7 +864,10 @@ static func tree_entries(c: Dictionary) -> Array:
 		["Notable", str(int(Tuning.ETREE_COST[&"notable"])), str(Tuning.ETREE_CORES[&"notable"])],
 		["Keystone", str(int(Tuning.ETREE_COST[&"key"])), str(Tuning.ETREE_CORES[&"key"])]])
 	var dun: Array = Distortion.DUNGEONS.keys().map(func(d): return ElementTrees.NAMES[Distortion.DUNGEONS[d].element])
-	b += B.p("Aether Cores drop only from the boss of a Distorted dungeon (see Distorted dungeons), each of that dungeon's element: today %s. A refund gives back all the cores and %s of the shards; a respec stone gives back everything." % [" and ".join(dun), B.pct(Tuning.TREE_REFUND)])
+	b += B.p("Aether Cores drop only from the boss of a Distorted dungeon (see Distorted dungeons), each of that dungeon's element: %s. A refund gives back all the cores and %s of the shards; a respec stone gives back everything." % [", ".join(dun), B.pct(Tuning.TREE_REFUND)])
+	var none: Array = ElementTrees.ORDER.filter(func(el): return not Distortion.DUNGEONS.values().any(func(d): return d.element == el)).map(func(el): return ElementTrees.NAMES[el])
+	if not none.is_empty() and not core_kinds.is_empty():
+		b += B.p("No dungeon gives a core of %s, so those trees stop at the nodes that ask for none. Think of that before you choose your first tree." % " or ".join(none))
 	var prim := ElementTree.primary(p)
 	b += B.example(["Your Aether Cores: " + ", ".join(ElementTrees.ORDER.map(func(el): return "%s %d" % [ElementTrees.NAMES[el], ElementTree.cores(p, el)])) + ".",
 		"Primary tree: %s." % ("none yet" if prim == &"" else PassiveTrees.for_form(prim).display_name)])
@@ -1045,6 +1048,9 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 			body += B.note("Spoil it and the enemy is caught out: it sprawls, Exposed, for %s." % B.secs(Tuning.JOB_OPEN))
 		if boss and T.BOSS_TEXT.has(kind):
 			body += B.h("Phases") + B.p(String(T.BOSS_TEXT[kind].phases))
+			var calls := boss_calls(kind, cur) if boss else ""
+			if calls != "":
+				body += B.h("What it brings on %s" % Enums.MODE_NAMES[cur]) + B.p(calls)
 	if p.studied.has(kind):   # step 227 (R3-09): a lab terminal taught you this kind
 		body += B.h("Studied: its weakness") + B.p(LabStudy.line(kind))
 		body += B.note("You studied it at a lab terminal: you deal +%d%% damage to it for good." % roundi(LabStudy.BONUS * 100.0))
@@ -1056,6 +1062,29 @@ static func _enemy_entry(c: Dictionary, kind: String) -> Dictionary:
 	if c.get("menu") != null and BestiaryView.can_view(p, kind):
 		extra["action"] = func(): open_model(c, kind)
 	return _e(kind, "enemy", body, "BOSS" if boss else Encounter.role(kind).to_upper(), extra)
+
+
+## The helpers a boss fight brings on `mode`, with their number there (step 713); "" when it fights alone.
+static func boss_calls(kind: String, mode: int) -> String:
+	match kind:
+		"Sluiceguard":
+			var n := clampi(1 + mode, 1, DrownedSpire.SLUICE_SPOTS.size())
+			var elites: int = DrownedSpire.SLUICE_ELITE_COUNT[mode]
+			return "%s with a Warden or a Mender and a Rare%s. Kill the Warden or Mender first." % ["One Sluiceguard," if n == 1 else "%d Sluiceguards, each" % n,
+				"; %d Elites come as well" % elites if elites > 0 else ""]
+		"Thornwarden":
+			return "It roars as the fight begins, and %d Elites burrow up round it. The room is clear only once they have fallen too." % Tuning.THORNWARDEN_ELITES[mode]
+		"Patient Nine":
+			return "%d Elites at %s of its health and %d Super Elite%s at %s. Nothing hurts it until they fall." % [Tuning.PN_GATE1[mode], B.pct(Tuning.PN_GATE_AT[0]),
+				Tuning.PN_GATE2[mode], "" if Tuning.PN_GATE2[mode] == 1 else "s", B.pct(Tuning.PN_GATE_AT[1])]
+		"Custodian":
+			return "At half health it calls %d Elites, and nothing hurts it until they fall. It vents the moment the last one does: be beside it." % Tuning.CUSTODIAN_GATE[mode]
+		"Specimen Zero":
+			return "At %s of its health a blue shell shuts round it and %d Elites come. It heals until they fall, so be quick. At %s the shell returns with %d Elites: it hangs dazed while the hall's lasers fire, and once the last one falls it lies open for %s." % [
+				B.pct(Tuning.SZ_GATE1_AT), Tuning.SZ_GATE1[mode], B.pct(Tuning.SZ_GATE2_AT), Tuning.SZ_GATE2[mode], B.secs(Tuning.SZ_STUN_OPEN)]
+		"Spire Leviathan":
+			return "%s it sends a water tornado after you for %s. It is slow: keep moving and it never catches you." % ["After every topple" if Tuning.LEVIATHAN_TORNADO_EVERY_TOPPLE[mode] else "After its first topple", B.secs(WaterTornado.LIFE)]
+	return ""
 
 
 static func _model_line(p: PlayerProgress, kind: String) -> String:

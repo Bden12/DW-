@@ -110,3 +110,21 @@ func test_see_links_lead_somewhere() -> void:
 			n += 1
 			check(places.any(func(t): return m.get_string(1).begins_with(t)), "%s: see \"%s\"" % [where, m.get_string(1)])
 	check(n > 10, "links found: %d" % n)
+
+
+## The bosses that bring helpers say how many come on each mode.
+func test_boss_helpers_are_counted_from_the_data() -> void:
+	for m in Enums.Mode.values():
+		check(CompendiumPages.boss_calls("Specimen Zero", m).contains("%d Elites" % Tuning.SZ_GATE2[m]), "Specimen Zero's second call, mode %d" % m)
+		check(CompendiumPages.boss_calls("Custodian", m).contains("%d Elites" % Tuning.CUSTODIAN_GATE[m]), "the Custodian's call, mode %d" % m)
+		check(CompendiumPages.boss_calls("Sluiceguard", m).contains("Elites") == (DrownedSpire.SLUICE_ELITE_COUNT[m] > 0), "the Sluiceguard's Elites, mode %d" % m)
+	for kind in Tuning.BOSS_ADD_DMG:
+		check(CompendiumPages.boss_calls(kind, 0) != "", kind + " calls Elites, so its page says so")
+	var page := ""
+	var p := _far()
+	Records.mark_met(p, "Specimen Zero")
+	p.add_kill(Goals.kill_key("Specimen Zero"), 1)
+	for e in CompendiumPages.enemy_entries(Compendium.context(p)):
+		if e.text == "Specimen Zero":
+			page = e.desc
+	check(page.contains(CompendiumPages.boss_calls("Specimen Zero", p.mode)), "and the page shows it once beaten")
