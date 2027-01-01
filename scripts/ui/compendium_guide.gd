@@ -387,7 +387,7 @@ static func goals_paying(p: PlayerProgress, key: String) -> Array:
 static func _where(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
 	var ranks := " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].reward)))
-	var b := B.p("Say what you want, then go where it is. Late materials have a page of their own: What each material is for.")
+	var b := B.p("Say what you want, then go where it is. Every material is on one page: Forge, shops and money, What each material is for.")
 	b += B.h("To grow") + B.table(["I want", "Go"], [
 		["Levels", "XP grows with an enemy's level and rank: Rares, Elites and Super Elites pay %s, and an enemy with a colour %s." % [ranks, B.mult(Tuning.AFFINITY_REWARD)]],
 		["Tech", "Hit things with one weapon type. A blow the enemy blocks teaches only %s. The highest-level enemies you can handle teach the most." % B.pct(Tuning.BLOCKED_TECH_MULT)],
@@ -456,7 +456,7 @@ const WORDS := [
 	["Reaction", "What two different statuses do when they meet on an enemy.", "status", "Reactions"],
 	["Relic", "A worn item that changes what your attacks do.", "gear", "Relics for one weapon type"],
 	["RES", "Resistance to one element.", "stats", "RES: resistance"],
-	["Sapstone", "A stone made from siege sap. It changes a piece of gear: a reroll at the Forge, a stir at the Blightwell.", "endgame", "What each material is for"],
+	["Sapstone", "A stone made from siege sap. It changes a piece of gear: a reroll at the Forge, a stir at the Blightwell.", "craft", "What each material is for"],
 	["Specialty", "The weapons your form learns fastest.", "builds", "Forms and evolution"],
 	["Tech", "Your skill with one weapon type.", "stats", "Tech levels"],
 	["Tell", "The warning before a blow.", "guide", "How boss fights work"],

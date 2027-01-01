@@ -65,6 +65,17 @@ static func row(id: StringName) -> Array:
 	return []
 
 
+## The icon of a material (`UiIcon`): a shape of its own, so the bag, the Forge and its footer never rest on colour or a word.
+const ICONS := {PARTS: "parts", HEART: "prime_heart", Sapstones.ID: "sapstone", &"lab_scrap": "scrap", &"faultglass": "faultglass", &"pure_cut": "pure_cut",
+	&"target_chest": "chest", &"fault_cache": "chest", &"blightseeds": "blightseed", &"aether_cores": "aether_core", &"glowmoss": "moss", &"deepglass": "lamp",
+	&"chip_attempt": "chip", &"respec_stone": "respec"}
+
+
+static func icon(id: StringName) -> String:
+	var s := String(id)
+	return ICONS.get(id, "blightseed" if s.begins_with("seed_") else ("aether_core" if s.begins_with("aether_core_") else "material"))
+
+
 static func display_name(id: StringName) -> String:
 	var r := row(id)
 	return "" if r.is_empty() else String(r[0])
@@ -163,6 +174,15 @@ static func lead_prime(p: PlayerProgress) -> GearItem:
 		if g == p.equipment.weapon:
 			return g
 		if best == null or g.prime_level > best.prime_level:
+			best = g
+	return best
+
+
+## The Prime you have that is raised the furthest, whatever its state; null without one.
+static func best_prime(p: PlayerProgress) -> GearItem:
+	var best: GearItem = null
+	for g: GearItem in p.all_gear():
+		if g.prime and (best == null or g.prime_level > best.prime_level):
 			best = g
 	return best
 

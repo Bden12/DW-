@@ -45,10 +45,11 @@ func test_forge_says_what_a_prime_is_without_one() -> void:
 	var pc := _player()
 	var menu: MenuScreen = own(MenuScreen.new())
 	var rows := GameMenus._forge_root(menu, pc)
-	check(String(rows[0].text) == "Raise a Prime weapon" and rows[0].disabled and String(rows[0].desc).contains("Spire Leviathan"), "the first row explains it")
+	var how := rows.filter(func(r): return r.text == "Raise a Prime weapon")
+	check(how.size() == 1 and how[0].disabled and String(how[0].desc).contains("Spire Leviathan"), "a row explains it")
 	pc.progress.inventory.add_gear(SliceContent.prime_longblade())
 	rows = GameMenus._forge_root(menu, pc)
-	check(String(rows[0].text).contains("Longblade") and not rows[0].get("disabled", false), "then the weapon itself comes first")
+	check(not rows.any(func(r): return r.text == "Raise a Prime weapon") and rows.any(func(r): return String(r.text).contains("Prime Longblade")), "then the weapon itself stands there")
 
 
 func test_every_shortage_shows_at_once() -> void:

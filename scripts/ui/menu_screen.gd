@@ -1383,7 +1383,7 @@ func _refresh_money() -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 6)
 		if it[0] != "":
-			var col := UiStyle.GOLD if it[0] == "gold" else (UiStyle.AQUA if it[0] in ["shard", "material"] else UiStyle.DIM)
+			var col := UiStyle.GOLD if it[0] == "gold" else (UiStyle.DIM if it[0] in ["", "bag"] else UiStyle.AQUA)
 			h.add_child(UiIcon.make(it[0], col, 22, 0, false))
 		var l := UiStyle.label(h, it[1], 18, UiStyle.TEXT, UiStyle.font(0.3, 1))
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

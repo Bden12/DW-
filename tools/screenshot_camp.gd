@@ -456,7 +456,7 @@ func _process(_delta: float) -> bool:
 				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, to)
 				if view.ends_with("tree"):
 					GameMenus.push_tree_preview(m, PassiveTrees.for_form(to.id), to)
-			"forge":
+			"forge", "forgepiece", "forgeroot":   # step 707: the pick, one piece, its Prime page
 				var inv := p.inventory
 				var prime := SliceContent.prime_longblade()
 				prime.prime_level = 2
@@ -468,8 +468,12 @@ func _process(_delta: float) -> bool:
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.BETA), Enums.Rarity.EPIC))
 				var m: MenuScreen = arena.menu
 				GameMenus.open_forge(m, player)
-				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime), "", false, Callable(),
-					{"paper": 2, "slots": false, "hold": prime})
+				if view == "forgepiece":
+					prime.masterwork = 2
+					m.push("Prime " + prime.base_name(), func(): return GameMenus._forge_piece(m, player, prime), "", false, Callable(), GameMenus._on_anvil(prime))
+				elif view == "forge":
+					m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime), "", false, Callable(),
+						{"paper": 2, "slots": false, "hold": prime})
 			"imprint":
 				var old := SliceContent.prime_longblade()
 				old.prime_level = 7
@@ -492,7 +496,7 @@ func _process(_delta: float) -> bool:
 				Aetherforge.forge(p, p.inventory.gear[-2])
 				var fm: MenuScreen = arena.menu
 				GameMenus.open_forge(fm, player)
-				fm.push("Aetherforge: choose a Mythic", func(): return GameMenus._forge_layer_items(fm, player))
+				fm.push("Forge: a Mythic", func(): return GameMenus._forge_piece(fm, player, p.inventory.gear[-1]), "", false, Callable(), GameMenus._on_anvil(p.inventory.gear[-1]))
 			"blightwell", "corrupt", "ascend", "ascend_card":   # step 398: the device in camp, and its page; step 406: a seed's odds, an ascended card
 				player.global_position = FrontierCamp.ORIGIN + FrontierCamp.HOOKS["blightwell"] + Vector3(-2.6, 0.1, -0.4)
 				player.rotation.y = -PI / 2

@@ -9,7 +9,7 @@ const WHY := "Why it's worth it"
 
 
 static func entries(c: Dictionary) -> Array:
-	return ([_glance(c)] + Compendium.grouped("Making a top weapon", [_road(c), _materials(c), _ladder(c), _chips(c), _seeds(c)])
+	return ([_glance(c)] + Compendium.grouped("Making a top weapon", [_road(c), _ladder(c), _chips(c), _seeds(c)])
 		+ Compendium.grouped("What to do", [_faults(c), _weekly(c), _overload(c), _distorted(c), _distort_rolls(c), _floors(c), _deep(c), _wager(c), _between(c)]))
 
 
@@ -215,7 +215,8 @@ static func materials(p: PlayerProgress) -> Array:
 	return out
 
 
-static func _materials(c: Dictionary) -> Dictionary:
+## Under Forge, shops and money since step 707: it starts with what the first hour pays.
+static func materials_entry(c: Dictionary) -> Dictionary:
 	var b := B.p("Every material, where it comes from and what it is for. None takes room from your gear. Equipment, Materials shows the ones you have met.")
 	b += B.table(["Material", "From", "Used for", "You have"], materials(c.p))
 	return _e("What each material is for", "material", b, "MATERIALS")

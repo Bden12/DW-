@@ -6,7 +6,7 @@ extends Control
 
 const KINDS := ["slash", "blunt", "shot", "cast", "weapon", "core", "board", "relic", "chip", "disk",
 	"gold", "shard", "stats", "bag", "save", "quit", "back", "evolve", "mode", "spell", "upgrade", "corrupt",
-	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "lock", "none", "book", "enemy", "hazard", "clock", "heart", "dice", "flag", "search",
+	"disk_hp", "disk_mp", "disk_purge", "disk_cure", "disk_gate", "disk_seed", "disk_cap", "lamp", "moss", "bank", "new", "controls", "map", "quick", "material", "parts", "prime_heart", "sapstone", "scrap", "faultglass", "pure_cut", "blightseed", "aether_core", "chest", "respec", "lock", "none", "book", "enemy", "hazard", "clock", "heart", "dice", "flag", "search",
 	"st_burn", "st_bleed", "st_poison", "st_chill", "st_numb", "st_shock", "st_weaken", "st_exposed",
 	"st_bind", "st_blind", "st_rallied", "st_fortified", "st_hastened", "st_sundered", "st_hush",
 	"ord_surround", "ord_press", "ord_shield_wall", "ord_pincer", "ord_volley", "ord_hold", "ord_ward"]
@@ -184,6 +184,62 @@ func _draw() -> void:
 		"shard", "material":
 			_diamond(c, k, col)
 			draw_line(c + Vector2(0, -k), c + Vector2(0, k), Color(1, 1, 1, 0.55), w * 0.6)
+		"parts":   # step 707, Weapon Parts: a hexagonal nut
+			var nut := PackedVector2Array()
+			for i in 7:
+				nut.append(c + Vector2.from_angle(TAU * i / 6.0) * k * 0.95)
+			draw_colored_polygon(nut.slice(0, 6), Color(col, 0.35))
+			draw_polyline(nut, col, w * 1.2)
+			draw_arc(c, k * 0.42, 0, TAU, 20, col, w * 1.2)
+		"prime_heart":   # a cut heart: facets run down to the point
+			var hp := PackedVector2Array([c + Vector2(0, k * 0.95), c + Vector2(-k * 0.95, -k * 0.15), c + Vector2(-k * 0.5, -k * 0.85),
+				c + Vector2(0, -k * 0.4), c + Vector2(k * 0.5, -k * 0.85), c + Vector2(k * 0.95, -k * 0.15)])
+			draw_colored_polygon(hp, Color(col, 0.35))
+			draw_polyline(hp + PackedVector2Array([hp[0]]), col, w * 1.2)
+			draw_polyline(PackedVector2Array([hp[1], c + Vector2(-k * 0.35, 0), c + Vector2(k * 0.35, 0), hp[5]]), col, w * 0.8)
+			for x in [-0.35, 0.35]:
+				draw_line(c + Vector2(k * x, 0), hp[0], col, w * 0.8)
+		"sapstone":   # a drop of hardened sap
+			var drop := PackedVector2Array([c + Vector2(0, -k)])
+			for i in 13:
+				drop.append(c + Vector2(0, k * 0.3) + Vector2.from_angle(-0.5 + (PI + 1.0) * i / 12.0) * k * 0.66)
+			draw_colored_polygon(drop, col)
+			draw_arc(c + Vector2(0, k * 0.3), k * 0.38, PI * 0.55, PI, 8, Color(1, 1, 1, 0.65), w)
+		"scrap":   # a torn plate with two rivet holes
+			var plate := PackedVector2Array([c + Vector2(-k * 0.9, -k * 0.6), c + Vector2(k * 0.3, -k * 0.8), c + Vector2(k * 0.45, -k * 0.3), c + Vector2(k * 0.95, -k * 0.1),
+				c + Vector2(k * 0.5, k * 0.25), c + Vector2(k * 0.6, k * 0.8), c + Vector2(-k * 0.75, k * 0.7)])
+			draw_colored_polygon(plate, Color(col, 0.35))
+			draw_polyline(plate + PackedVector2Array([plate[0]]), col, w * 1.2)
+			draw_circle(c + Vector2(-k * 0.5, -k * 0.25), w * 1.1, col)
+			draw_circle(c + Vector2(-k * 0.4, k * 0.35), w * 1.1, col)
+		"faultglass":   # three splinters of glass
+			for v in [[Vector2(-0.15, -1.0), Vector2(0.25, 0.35), Vector2(-0.35, 0.95)], [Vector2(0.5, -0.5), Vector2(0.95, 0.4), Vector2(0.4, 0.9)], [Vector2(-0.6, -0.35), Vector2(-0.5, 0.75), Vector2(-0.98, 0.3)]]:
+				draw_colored_polygon(PackedVector2Array([c + v[0] * k, c + v[1] * k, c + v[2] * k]), col)
+		"pure_cut":   # a brilliant seen from above
+			var ring := PackedVector2Array()
+			for i in 9:
+				ring.append(c + Vector2.from_angle(TAU * i / 8.0 + PI / 8.0) * k * 0.95)
+			draw_polyline(ring, col, w * 1.2)
+			for i in 8:
+				draw_line(ring[i], c + Vector2.from_angle(TAU * i / 8.0) * k * 0.45, col, w * 0.7)
+				draw_line(c + Vector2.from_angle(TAU * i / 8.0) * k * 0.45, c + Vector2.from_angle(TAU * (i + 1) / 8.0) * k * 0.45, col, w)
+		"blightseed":   # a seed with a hooked sprout
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * 0.25), c + Vector2(k * 0.55, k * 0.3), c + Vector2(0, k), c + Vector2(-k * 0.55, k * 0.3)]), col)
+			draw_arc(c + Vector2(k * 0.35, -k * 0.35), k * 0.38, PI * 0.9, PI * 1.9, 12, col, w * 1.3)
+		"aether_core":   # an orb in a tilted ring
+			draw_circle(c, k * 0.5, col)
+			var orb := PackedVector2Array()
+			for i in 25:
+				orb.append(c + (Vector2.from_angle(TAU * i / 24.0) * Vector2(1.05, 0.38) * k).rotated(-0.5))
+			draw_polyline(orb, col, w)
+		"chest":   # a lidded chest, its clasp in the middle
+			draw_rect(Rect2(c + Vector2(-k * 0.9, -k * 0.1), Vector2(k * 1.8, k * 0.9)), Color(col, 0.35))
+			draw_rect(Rect2(c + Vector2(-k * 0.9, -k * 0.1), Vector2(k * 1.8, k * 0.9)), col, false, w)
+			draw_polyline(PackedVector2Array([c + Vector2(-k * 0.9, -k * 0.1), c + Vector2(-k * 0.65, -k * 0.75), c + Vector2(k * 0.65, -k * 0.75), c + Vector2(k * 0.9, -k * 0.1)]), col, w)
+			draw_rect(Rect2(c + Vector2(-k * 0.18, -k * 0.22), Vector2(k * 0.36, k * 0.42)), col)
+		"respec":   # an arrow turning back on itself
+			draw_arc(c, k * 0.72, -PI * 0.35, PI * 1.25, 24, col, w * 1.4)
+			draw_colored_polygon(PackedVector2Array([c + Vector2(k * 0.05, -k * 0.95), c + Vector2(k * 0.75, -k * 0.85), c + Vector2(k * 0.4, -k * 0.25)]), col)
 		"stats":
 			for i in 3:
 				var hgt: float = [0.8, 1.5, 1.15][i] * k

@@ -95,7 +95,7 @@ func test_every_late_material_is_listed() -> void:
 		check(n in names, n + " is listed")
 	eq(rows[names.find("Faultglass")][3], "3", "what you hold")
 	eq(rows[names.find("Blightseeds")][3], "2", "seeds of every type together")
-	var body := _page(p, "What each material is for")
+	var body := String(E.materials_entry(Compendium.context(p)).desc)
 	for r in rows:
 		check(body.contains(r[2]), r[0] + " says what it is for")
 

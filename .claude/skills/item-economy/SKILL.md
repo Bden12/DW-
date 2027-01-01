@@ -21,7 +21,8 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Loot filter: `LootFilter.decide` (the player's rules from the top, then the `loot_rarity`/`loot_tier` pair), `matches`, `salvage` (hooked in `TestArena._collect_item`; payout via `Dismantle.pay`), `look` (a drop's colour, read by `Pickup`). Rules (step 588): `LootRules`, setting `loot_rules`; a new condition goes in `fresh`, `clean`, `fits`, `sentence` and `LootFilterPage.rule_page` | `scripts/items/loot_filter.gd`, `loot_rules.gd`, `scripts/ui/loot_filter_page.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
-| **Every material**: name, use, source, who has met it, old-save conversion | `scripts/items/materials.gd` (`Materials.all`, `cost_line`, `convert_old`). A new material needs a row there or `test_step705` fails; give it one job and say where it comes from |
+| **Every material**: name, use, source, who has met it, old-save conversion | `scripts/items/materials.gd` (`Materials.all`, `cost_line`, `convert_old`). A new material needs a row there or `test_step705` fails; give it one job, say where it comes from, and draw it a `UiIcon` shape (`Materials.ICONS`, `test_step707`) |
+| The Forge: one page a piece, a row a work | `GameMenus._forge_root`, `_forge_piece`, `_work_row` |
 | Which armor families a save and a region can give (step 510): `ArmorPool`, `RegionDef.armor` | `scripts/loot/armor_pool.gd` |
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |

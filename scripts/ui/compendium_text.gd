@@ -34,7 +34,7 @@ const SECTIONS := [
 	{"id": "gear", "title": "Armor, chips and relics", "icon": "chip", "group": "Gear",
 		"blurb": "Rarity, grades, affixes, Prime and glass gear; armor and its perks; chips; relics and boss uniques."},
 	{"id": "craft", "title": "Forge, shops and money", "icon": "upgrade", "group": "Gear",
-		"blurb": "What the Forge and the Blightwell do to a piece, targeted chests, the Curio Trader, shards, prices and dismantling."},
+		"blurb": "What each material is for, what the Forge and the Blightwell do to a piece, targeted chests, the Curio Trader, shards, prices and dismantling."},
 	{"id": "supplies", "title": "Disks and tools", "icon": "disk", "group": "Gear",
 		"blurb": "What goes on your quick slots, what the Lantern Deep sells, and the two tools."},
 	{"id": "world", "title": "Camp, regions and goals", "icon": "map", "group": "The world",

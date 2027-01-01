@@ -5,6 +5,11 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · all four + critic · materials · 35 materials on Normal for one job each: merge to Weapon Parts, Prime Heart, Sapstone · accepted ("yes to all three") · step 706
+2027-01-01 · systems, newcomer · materials · first Prime is a Longblade whatever you play: give the held family · accepted · step 706; an Imprint across types was not picked
+2027-01-01 · systems · materials · masterwork dies with the piece: let an Imprint carry it for gold · accepted · step 706
+2027-01-01 · ui, newcomer · materials · Forge hides prices, shortages and sources; chests pay a grade you can't use · accepted ("fix all of what is wrong here") · steps 705, 707
+2027-01-01 · critic · materials · lower the tech requirements of high grades · later · needs a real late save to judge
 2026-12-30 · art-director · bosses · Astrarch and Solarch are their guards' bodies with parts added: overhaul both · accepted · rows BL4, BL5 of PLAN-boss-looks, design sheet first
 2026-12-30 · art-director · bosses · Sluiceguard and Zenith Sovereign too small in their rooms · accepted · rows BL1, BL2, done first
 2026-12-30 · art-director · bosses · Custodian and Vesper wear their floor's colour · accepted · rows BL3, BL7

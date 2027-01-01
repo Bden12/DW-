@@ -95,7 +95,7 @@ func _setup() -> void:
 		["chipslots", func(): bag.call(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))],
 		["chippick", func(): bag.call("Slot 1", func(): return GameMenus._chip_pick_page(m, player, w, 0))],
 		["quick", func(): bag.call("Quick slots", func(): return GameMenus._quick_page(m, player))],
-		["materials", func(): bag.call("Materials", func(): return GameMenus._materials_page(m, player))],
+		["materials", func(): bag.call("Materials", func(): return GameMenus._materials_page(m, player), GameMenus.PAPER)],
 		["shop", func(): GameMenus.open_shop(m, player, arena.shops[&"armory"])],
 		["buy", func():
 			GameMenus.open_shop(m, player, arena.shops[&"armory"])
@@ -126,6 +126,11 @@ func _setup() -> void:
 			m.push("Raise Delta chips", func(): return GameMenus._chip_level_page(m, player, null))],
 		["evolution", func(): GameMenus.open_evolution(m, player, arena.evolutions)],
 		["forge", func(): GameMenus.open_forge(m, player)],
+		["forgepiece", func():   # step 707: every work, short of something in all of them
+			var fp := SliceContent.prime_longblade()
+			fp.prime_level = 2
+			GameMenus.open_forge(m, player)
+			m.push("Forge: %s" % fp.base_name(), func(): return GameMenus._forge_piece(m, player, fp), "", false, Callable(), GameMenus._on_anvil(fp))],
 		["records", func():
 			player.progress.fault_weeks[2972] = {"rules": 1, "tier": 12, "time": 512.0, "level": 87, "form": "pyrefang", "family": "Double-Head Axe"}
 			GameMenus.open_records(m, player)],
