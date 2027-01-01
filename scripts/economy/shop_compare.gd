@@ -61,7 +61,7 @@ static func real_changes(p: PlayerProgress, form: CreatureFormDef, g: GearItem, 
 		for k in LEADS:
 			add.call(LEADS[k], (a[k] / maxf(b[k], 0.001) - 1.0) * 100.0, "%")
 	for k in a:
-		if not LEADS.has(k) and not k.begins_with("_"):
+		if not LEADS.has(k) and (g.is_weapon() or k != "POWER"):   # on armor the weapon damage line counts Power chips already
 			add.call(NAMES.get(k, k), a[k] - b[k], "%" if SHARES.has(k) else "", k == "GLASS")
 	if g.is_weapon():
 		add.call("dodge", (g.weapon.dodge_chance() - (worn.weapon.dodge_chance() if worn else 0.0)) * 100.0, "%")
@@ -71,7 +71,7 @@ static func real_changes(p: PlayerProgress, form: CreatureFormDef, g: GearItem, 
 	add.call("chip slots", g.chip_slots - (worn.chip_slots if worn else 0))
 	var mine := _powers(worn)
 	var new := _powers(g)
-	var idle := "" if g.is_weapon() else ArmorPerks.idle_with(g.perk, p.equipment.weapon.weapon)
+	var idle := "" if g.is_weapon() else ArmorPerks.idle_with(g.perk, p.equipment.weapon.weapon if p.equipment.weapon else null)
 	for n in new:
 		if not mine.has(n):   # a perk your weapon can't use is no gain
 			var dead: bool = idle != "" and n == g.perk_name()
@@ -92,11 +92,12 @@ const SHARES := ["CRIT", "HASTE", "CHARGE SPEED", "STATUS TIME", "AIM", "POWER",
 
 ## Your numbers in `eq`. Keys starting "_" are the LEADS sums; shares are in %.
 static func sheet(p: PlayerProgress, form: CreatureFormDef, eq: Equipment) -> Dictionary:
-	var s := eq.total_stats(form.stats_at(p.level), PassiveTree.stat_pct(p))
-	var out := {"ATK": eq.weapon.shown_atk()}
+	var s := eq.total_stats(form.stats_at(p.level) if form != null else StatBlock.new(), PassiveTree.stat_pct(p))
+	var w: WeaponDef = eq.weapon.weapon if eq.weapon != null else WeaponDef.new()   # bare hands: a plain blade with no attack
+	var atk := eq.weapon.shown_atk() if eq.weapon != null else 0.0
+	var out := {"ATK": atk}
 	for st in Enums.Stat.values():
 		out[GearItem.STAT_SHORT[st]] = s.get_stat(st)
-	var w := eq.weapon.weapon
 	var crit := w.crit_chance + eq.crit_bonus()
 	out["CRIT"] = crit * 100.0
 	out["HASTE"] = eq.haste() * 100.0
@@ -113,7 +114,7 @@ static func sheet(p: PlayerProgress, form: CreatureFormDef, eq: Equipment) -> Di
 	out["FOCUS"] = eq.focus() * 100.0
 	out["LEECH"] = eq.leech() * 100.0
 	out["GLASS"] = eq.glass_taken() * 100.0
-	out["_dmg"] = (eq.weapon.shown_atk() + (s.wisdom if w.uses_wisdom() else s.strength)) * (1.0 + eq.power()) \
+	out["_dmg"] = (atk + (s.wisdom if w.uses_wisdom() else s.strength)) * (1.0 + eq.power()) \
 		* (1.0 + minf(crit, 1.0) * (w.crit_mult - 1.0)) * (1.0 + eq.haste())
 	out["_blows"] = s.hp * (100.0 + s.defense) / (1.0 + eq.glass_taken())
 	out["_specials"] = s.hp * (100.0 + s.spirit) / (1.0 + eq.glass_taken())

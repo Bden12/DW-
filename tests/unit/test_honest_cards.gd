@@ -81,6 +81,11 @@ func test_compares_real_totals() -> void:
 	var before := p.equipment.total_stats(form.stats_at(40), PassiveTree.stat_pct(p)).defense
 	near(_rows(p, better)["DEF"].delta, before * 0.10, 0.6, "a % affix is shown as the DEF it really gives")
 	check(p.equipment.core != better, "nothing was put on")
+	better.affixes = []
+	better.socket(ChipDef.make(ChipDef.Family.POWER, 2), 0)
+	var chip := _rows(p, better)
+	near(chip["weapon damage, perks aside"].delta, 12.0, 0.01, "a Power chip is in the damage line")
+	check(not chip.has("weapon damage (chips)"), "and isn't said twice")
 
 
 func test_idle_perks_say_so() -> void:
@@ -94,3 +99,10 @@ func test_idle_perks_say_so() -> void:
 	check(ArmorPerks.idle_with(&"steady_hand", wand) != "", "a wand's bolt is no gun's round")
 	eq(ArmorPerks.idle_with(&"steady_hand", rifle), "")
 	eq(ArmorPerks.idle_with(&"ebb", rifle), "")
+
+
+func test_works_with_bare_hands_and_no_form() -> void:
+	var p := PlayerProgress.new()
+	p.equipment.weapon = null
+	var rows := ShopCompare.real_changes(p, null, _armor("Bark Plate", &"ebb"), null)
+	check(rows.any(func(r): return r.label == "DEF" and r.good), "armor over nothing is a gain")
