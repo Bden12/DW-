@@ -154,6 +154,9 @@ var _pool_sign: Label3D
 ## The jump courses (BlightrootCourses): "shaft" (the Rot Shaft) and "crossing" (the combination room).
 var courses := {}
 var shaft_valve: Valve
+## Step 710: what valves 1 and 2 wake on the way back (_build_wakes), and the brood in the drained vat (it holds the stair).
+var wakes: Array[AmbushRoom] = []
+var vat_brood: AmbushRoom
 var shaft_open := false
 var crossing_plates: BloomPlates
 
@@ -287,6 +290,7 @@ func _build() -> void:
 		[{"kind": "Rootstalker", "count": 1, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Leechling", "count": 3}]]))
 	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 3}, {"kind": "Gloomtoad", "count": 1},
 		{"kind": "Leechling", "count": 4, "style": "burrow"}]]))
+	_build_wakes()
 	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
 	_plain("z")
@@ -576,8 +580,10 @@ func _drain(k: int, silent := false) -> void:
 		pool_drained = true
 		_pool_wall.queue_free()
 		_pool_sign.queue_free()
-	if k == 2:
-		stair_down.set_lock("")
+	if k < 2:
+		wakes[k].dormant = false
+	if stages_drained() == valves.size():   # whatever order they were turned in: a stage still full shuts the stair off
+		_wake_brood()
 	_vat_map[k].kind = "path"
 	if not silent:
 		tell(drain_line())
@@ -591,12 +597,12 @@ const VALVE_WAY := ["west, behind the vines", "north, past the rot pool", "down 
 func drain_line() -> String:
 	var n := stages_drained()
 	if n == valves.size():
-		return "The vat is dry. The stair down stands in the middle of it."
+		return "The vat is dry, and its brood wakes in the mud. It holds the stair down."
 	var left: Array = []
 	for i in valves.size():
 		if not drained[i]:
 			left.append(VALVE_WAY[i])
-	return "The vat drains: %d of 3 valves turned.%s Still shut: %s." % [n,
+	return "The vat drains: %d of 3 valves turned. Something stirs on the way back.%s Still shut: %s." % [n,
 		" The rot pool to the north is dry too." if drained[0] and not drained[1] else "", "; ".join(left)]
 
 
@@ -607,6 +613,40 @@ func _next_way() -> Vector3:
 	if not drained[1]:
 		return layout.center_v(layout.find("x")[-1])
 	return stair_down.position if drained[2] else key_door.position
+
+
+## Step 710 (owner: "the second dungeon as a whole ... much harder"): the ways back were empty. Valve 1 wakes the north path, valve 2
+## the east one, and the dry vat its brood: two waves round the stair, which opens once they are beaten (BROOD_KEY: it stays open in a saved run).
+const BROOD_KEY := "blightroot_hollow/brood"
+
+func _build_wakes() -> void:
+	wakes = [
+		_trigger(&"wake1", Vector2i(19, 14), [
+			[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 4, "style": "burrow"}]]),
+		_trigger(&"wake2", Vector2i(26, 22), [
+			[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Sporewing", "count": 2}, {"kind": "Gristlehop", "count": 2}]]),
+	]
+	vat_brood = _trigger(&"brood", layout.find(">")[0], [
+		[{"kind": "Gloomtoad", "count": 3, "style": "rise"}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 6, "style": "burrow"}],
+		[{"kind": "Rootstalker", "count": 1, "style": "burrow", "variant": Enums.Variant.ELITE}, {"kind": "Gloomtoad", "count": 2, "style": "rise"},
+			{"kind": "Sporewing", "count": 1}]])
+	vat_brood.size = Vector2.ONE * (STAGES[0].size.x * TileLayout.CELL - 1.0)
+	vat_brood.holds = true
+	vat_brood.cleared.connect(func(_r):
+		run.add_key(StringName(BROOD_KEY))
+		stair_down.set_lock("")
+		tell("The brood is beaten. The stair down is open."))
+	for w in wakes + [vat_brood]:
+		w.dormant = true
+		triggers.append(w)
+
+
+func _wake_brood() -> void:
+	vat_brood.dormant = run.has_key(StringName(BROOD_KEY)) or run.checkpoint == &"shrine3"   # a run saved below, before there was a brood
+	if vat_brood.dormant:
+		stair_down.set_lock("")
+	else:
+		stair_down.set_lock("The vat's brood holds the stair. Beat it first.")
 
 
 func _say_vat() -> void:
@@ -656,8 +696,6 @@ func restore_run() -> void:
 	for i in valves.size():
 		if valves[i].is_turned:
 			_drain(i, true)
-	if drained[2]:
-		stair_down.set_lock("")
 
 
 func stages_drained() -> int:

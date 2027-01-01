@@ -1636,7 +1636,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.message("The walls wake! Fight in the light.", 3.0)
 			_stinger(&"ambush")
 			return
-		hud.message("Enemies drop from above!", 3.0)
+		hud.message("The vat's brood rises!" if r.room_id == &"brood" else "Enemies drop from above!", 3.0)
 		return
 	match r.room_id:
 		&"sluice":
