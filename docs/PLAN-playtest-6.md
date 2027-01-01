@@ -50,7 +50,7 @@ Model: Opus for D, S, B1-B7, A and G; Sonnet for the rest.
 ## Your decisions (the prompts use the default)
 1. **How it gets 25% harder (D).** *Default:* enemies hurt more, chiefly the red attacks you can walk out of; they don't get more health. Damage taken in a dungeon on Normal rises about 25%. Enemy damage in Saltmere, the first hour, stays as it is. This is not a flat 25% on everything: a flat rise would hit the first hour and the Leviathan hardest and still leave packs unable to kill you.
 2. **HP Disk wait (D).** *Default:* 8 s becomes 20 s on every mode. Today chained disks out-heal a whole pack until region 4. This is the change you will feel most, and it counts from the first hour and on Hard and above too.
-3. **How often you should fall (D).** *Default:* about once per dungeon on Normal after the Spire. Today's target is at most one fall in two dungeons.
+3. **How often you should fall (D).** *Default:* about once per dungeon on Normal after the Spire. Today's target is at most one fall in two dungeons. **Dropped in step 712 (owner): falls are no target.**
 4. **Hazards during damage windows (S).** *Default:* they keep running while the boss is open, and drop to half pace when it is toppled. This turns round today's rule that a quiet room is the reward.
 5. **"3rd miniboss in region 4" (B3).** *Default:* the Astrarch, the Star Royal.
 6. **Patient Nine's elites (B1).** *Default:* 2 Elites at 75%, 1 Super Elite at 25%, as you asked. He is shielded while they live and the wall lasers keep firing.

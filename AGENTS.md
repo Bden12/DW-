@@ -6,6 +6,9 @@ Each rule below is one line; the how-to and the detail live in the skill or GDD 
 This file is read by every agent (Claude Code through `CLAUDE.md`, Codex, others); keep it tool-neutral.
 
 ## Standing design decisions
+- **The owner's latest words win** (step 712): a request ("harder", "25% more") replaces every older number, cap, target, test or plan default in its way, whoever wrote it. Change those in the same step and name them.
+  A missed goal is told to the owner and stays open; never reset the target to the result. Clear warnings and blows you can answer stay, unless the request is about them.
+  **No number of deaths or tries is a target**: falls are measured to find faults, never to call a fight hard enough or to undo a harder one.
 - **Dungeons** (skill `dungeon`; GDD 09, 14): text maps from `TileLayout` (model: `drowned_spire.gd`);
   themed floor hazards that warn before they hurt (GDD 14); dressed with `DungeonDressing`; 2–4 secret
   walls; built far from the field, entered through a `DungeonDoor` that asks first (`MenuScreen.ask`).

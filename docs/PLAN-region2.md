@@ -329,8 +329,8 @@ nothing new to learn at the forge; what changes is what walks the lanes.
 - **Rewards:** rot caches with region 2 loot, sapstones, the waystone attunes; replays as in GDD 19.
 - **Code:** `GateSiege` gets its waves, lanes, phase elites and heart kind from the region descriptor (step 122
   adds the slot; region 1's siege keeps its numbers); `RotHeart` gains an optional move list.
-- **Balance target (step 139):** a player who won the Gate Siege at its level wins the Blight Siege in one or two
-  tries on Normal.
+- **Balance target (step 139):** a player who won the Gate Siege at its level can win the Blight Siege on Normal
+  (no number of tries is a target, step 712).
 
 ## Blightroot Hollow (dungeon)
 Under the dead giant tree: root-wrapped galleries round **the Vat**, a great pit of rot. Draining the vat
