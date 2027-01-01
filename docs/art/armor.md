@@ -29,7 +29,7 @@ Build: `$BPY tools/blender/build_armor_cores.py [id ...]`, then `tools/sh/import
 | `cap` | upper arms, a mirrored pair | the RIGHT shoulder joint |
 | `belt` | torso | the hips joint |
 | `mark_l`, `mark_r`, `mark` | torso | Deep gear's one mark: on the left or right pauldron (modelled as `shoulder`), or on a board (as `back`) |
-| `back` | torso | the board's centre, its face toward +z, upright (the game tilts it 30 degrees, top away) |
+| `back` | torso | the board's centre, its face toward +z, upright (the game leans it 38 degrees, face up to the camera: step 698) |
 
 Reference body (1.6 m): pauldron centre x 0.28; waist half-width 0.20, front z -0.17; hips 0.29 under the pauldrons.
 
@@ -90,11 +90,11 @@ metal / edge / grip / cloth, then the trim ladder Alpha to Zeta (Omega is aether
 
 | Form | Core: scale, x, y | Board: scale, y, z |
 |---|---|---|
-| Cindrel | 0.85, 0.30, 0.29 | 0.70, 0.08, 0.24 |
-| Pyrefang | 1.1, 0.42, 0.70 | 1.1, 0.40, 0.27 |
-| Magmaul | 1.3, 0.92, 1.00 | 1.7, 0.55, 0.66 |
-| Flarelock | 1.15, 0.46, 0.47 | 1.0, 0.22, 0.31 |
-| Ashveil | 1.0, 0.30, 0.41 | 0.9, 0.18, 0.22 |
+| Cindrel | 0.85, 0.30, 0.29 | 1.3, 0.04, 0.42 |
+| Pyrefang | 1.1, 0.42, 0.70 | 1.35, 0.30, 0.40 |
+| Magmaul | 1.3, 0.92, 1.00 | 1.7, 0.55, 0.78 |
+| Flarelock | 1.15, 0.46, 0.47 | 1.3, 0.14, 0.46 |
+| Ashveil | 1.0, 0.30, 0.41 | 1.25, 0.10, 0.40 |
 
 Every core at every grade, and a few worn: ![armor cores](armor_cores.png)
 
@@ -128,6 +128,14 @@ half-width from the centre line.
 | Omega | three forks fanned like a burst, longest 0.28, out 0.58 | tattered wing-like mantle, five points to 0.32, thorn crest, out 0.58 | birdcage dome, crossing arches, spike crown 0.16, out 0.58 |
 
 ### Boards (half-width of the whole board)
+
+Picture sheet: `docs/art/armor_boards.png` (every board at every grade, and worn).
+
+**As built (step 698, after the art director's look at the renders):** the half-widths are a ladder of 0.23, 0.26, 0.29,
+0.33, 0.36, 0.40, 0.46 (Alpha to Omega), so the lowest grades show past the tail; heights stay. Where a number below is
+smaller, the builder widens the grade (`spread`). Longsight's rail is 0.52 to 0.90. Bulwark's top lame is the widest at
+Epsilon, its Zeta edges run straight between the corner blocks, its Omega has three round scallops a side; Siege Omega's
+hammer heads flare; Catalyst Zeta is a thick eight-sided pipe.
 
 | Grade | Scout Board | Sage Board | Bulwark Board |
 |---|---|---|---|
