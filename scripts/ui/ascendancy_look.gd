@@ -4,7 +4,7 @@ extends RefCounted
 ## from one of these: the backdrop, the pose, what the arms are made of, the node's shape, and the capstone's mark.
 ##   Pyrefang: three tails of fire from its heart.      Magmaul: lava splitting the mountain.
 ##   Flarelock: three shots and the flares they leave.  Ashveil: candle smoke with writing burning in it.
-## A new form needs a row in DATA, spots and glyphs for its ten nodes, and a mark in AscendancyMap._draw_mark.
+## A new form needs a row in DATA, spots and glyphs for its ten nodes, and a mark in TreeLook.draw_mark.
 
 const SHADERS := "res://scripts/visuals/shaders/"
 

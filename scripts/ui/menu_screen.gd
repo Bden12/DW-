@@ -190,10 +190,16 @@ func apply_text_size() -> void:
 		refresh.call_deferred()   # often called from a row of the page being rebuilt
 
 
+## The line under the card's title is what keeps the card from getting narrower: on a page whose view needs the room ("slim", step 701) it is short.
+func _size_rule() -> void:
+	var slim: bool = not _stack.is_empty() and _stack[-1].get("slim", false)
+	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if _full else (300.0 if slim else 420.0 - UiStyle.grown(267.0))
+
+
 func _size_columns() -> void:
 	_portrait.custom_minimum_size.y = (360.0 - UiStyle.grown(40.0)) if _paper > 0 else (300.0 - UiStyle.grown(133.0))
 	_stat_grid.add_theme_constant_override("h_separation", 8 if UiStyle.text_scale() <= 1.0 else 4)
-	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if _full else 420.0 - UiStyle.grown(267.0)
+	_size_rule()
 	var wraps := UiStyle.text_scale() > 1.0
 	_hero_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wraps else TextServer.AUTOWRAP_OFF
 	_hero_line.custom_minimum_size.x = 290.0 if wraps else 0.0
@@ -683,6 +689,7 @@ func refresh(restore := false) -> void:
 	if _book != null and (_compact or page.get("book") != _book):
 		_set_book({})   # before the next page sizes its own columns
 	_set_full(page)
+	_size_rule()
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
 	if page.get("bare", false):   # step 691: a view with its own help panel
@@ -700,6 +707,13 @@ func refresh(restore := false) -> void:
 	_preview = null
 	_list.columns = STAGE_TILES if _stage_on else (1 if UiStyle.text_scale() > 1.2 else maxi(_paper, 1))
 	_entries = page.build.call()
+	# Step 701: a view that can take new entries stays through a rebuild of its own page, so it can show what changed.
+	if _view != null and same_page and page.has("view") and _view.has_method("set_entries"):
+		_refresh_money()
+		_refresh_hero()
+		_view.set_entries(_entries, keep)
+		_show_detail(_view.focus)
+		return
 	if _view != null:
 		_view.queue_free()
 		_view.get_parent().remove_child(_view)
@@ -817,7 +831,7 @@ func _set_full(page: Dictionary) -> void:
 	_card.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END if on else Control.SIZE_EXPAND_FILL
 	_card.size_flags_vertical = Control.SIZE_SHRINK_BEGIN if on else Control.SIZE_EXPAND_FILL
 	_card.custom_minimum_size = FULL_CARD if on else Vector2.ZERO
-	_card_rule.custom_minimum_size.x = FULL_CARD.x - 40.0 if on else 420.0 - UiStyle.grown(267.0)
+	_size_rule()
 	_crumb.add_theme_color_override("font_color", page.full if on else UiStyle.AQUA)
 	_rule.modulate.a = 0.0 if on else 1.0
 	_money.visible = not on
@@ -942,7 +956,7 @@ func _make_row(e: Dictionary, i: int) -> Control:
 	if tile:
 		_thumb(h, tile, kind, col, e.get("pips", 0))
 	elif kind != "":
-		var icon := UiIcon.make(kind, col if e.has("color") or e.get("danger", false) else UiStyle.AQUA.lerp(UiStyle.FAINT, 0.6 if disabled else 0.0), 32, e.get("pips", 0))
+		var icon := UiIcon.make(kind, e.icon_color if e.has("icon_color") else col if e.has("color") or e.get("danger", false) else UiStyle.AQUA.lerp(UiStyle.FAINT, 0.6 if disabled else 0.0), 32, e.get("pips", 0))
 		icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(icon)
 	var into: BoxContainer = h
@@ -1076,7 +1090,7 @@ func _show_detail(i: int) -> void:
 	var e: Dictionary = _entries[i]
 	var col: Color = UiStyle.danger() if e.get("danger", false) else e.get("color", UiStyle.TEXT)
 	_card_icon.visible = e.get("icon", "") != ""
-	_card_icon.set_look(e.get("icon", "none"), col if e.has("color") or e.get("danger", false) else UiStyle.AQUA, e.get("pips", 0))
+	_card_icon.set_look(e.get("icon", "none"), e.icon_color if e.has("icon_color") else col if e.has("color") or e.get("danger", false) else UiStyle.AQUA, e.get("pips", 0))
 	_card_title.text = e.get("title", String(e.text).strip_edges())
 	_card_title.add_theme_color_override("font_color", col)
 	_card_sub.text = String(e.get("subtitle", "")).to_upper()
@@ -1085,6 +1099,8 @@ func _show_detail(i: int) -> void:
 	var bb := CompendiumBB.fit(desc) if e.get("rich", false) else desc.replace("[", "[lb]")
 	if not e.get("buy", {}).is_empty():
 		bb = buy_block_bb(e.buy) + "\n\n" + bb
+	if e.get("lead", "") != "":   # step 701: a tree node says what it does first, large, then its price
+		bb = ("[font_size=%d]%s[/font_size]\n\n" % [UiStyle.px(21), String(e.lead).replace("[", "[lb]")] + bb).strip_edges()
 	var above := bb   # what the page itself says (a price, a LOCKED reason), over a gear card's blocks
 	bb = _join_blocks(bb, sections_bb(e.get("sections", []), false))
 	var cmp: Dictionary = e.get("compare", {})
@@ -1537,7 +1553,7 @@ func _refresh_hints(focus: int = -2) -> void:
 	var finds: bool = not _stack.is_empty() and _stack[-1].has("find")
 	var types: bool = not _stack.is_empty() and _stack[-1].has("typing")
 	if _view != null:   # step 255: the tree map moves in four directions and has no pages
-		var acts: bool = not ("preview" in _view and _view.preview)   # step 350: a preview buys nothing
+		var acts: bool = not ("preview" in _view and _view.preview) and not ("reads_only" in _view and _view.reads_only)   # step 350: a preview buys nothing
 		var verb: String = _view.accept_text if "accept_text" in _view else "Buy / give up"   # step 413: the Deep Chart sets off
 		var moves: Array = _view.move_hints(PlayerInput.using_pad()) if _view.has_method("move_hints") else []   # the bestiary's viewer turns and zooms
 		if PlayerInput.using_pad():

@@ -525,7 +525,7 @@ func _draw_medal(at: Vector2, i: int, e: Dictionary) -> void:
 	if own or cap:
 		_outline(_poly(at, r - 7.0), Color(line, 0.6), 1.5)
 	if cap:
-		_draw_mark(at, r * 0.52, hot if own or st == BUY else look.dim)
+		TreeLook.draw_mark(_top, form, at, r * 0.52, hot if own or st == BUY else look.dim)
 	if i == focus:
 		_draw_focus(at, r * (1.25 if look.shape in ["plate", "eye"] else 1.0) + (38.0 if cap else 9.0), cap)
 	if st != OWNED:
@@ -598,37 +598,6 @@ func _draw_crown(at: Vector2, r: float, col: Color, own: bool) -> void:
 				var o := d.orthogonal()
 				var h := (30.0 if k % 3 == 0 else 17.0) * big + sin(_t * 6.0 + k * 2.1) * 2.0
 				_top.draw_colored_polygon(PackedVector2Array([at + d * r + o * 11.0, at + d * (r + h) + o * 5.0, at + d * r - o * 11.0]), Color(col, 0.9))
-
-
-## The capstone's mark.
-func _draw_mark(at: Vector2, k: float, col: Color) -> void:
-	match form:
-		&"magmaul":     # a mountain with its top open
-			_top.draw_colored_polygon(PackedVector2Array([at + Vector2(-k * 1.05, k * 0.8), at + Vector2(-k * 0.36, -k * 0.28), at + Vector2(-k * 0.12, -k * 0.08), at + Vector2(k * 0.1, -k * 0.3),
-				at + Vector2(k * 0.36, -k * 0.24), at + Vector2(k * 1.05, k * 0.8)]), col)
-			for b in [[Vector2(-0.34, -0.72), 0.15], [Vector2(0.05, -0.92), 0.2], [Vector2(0.44, -0.66), 0.13]]:
-				_top.draw_circle(at + b[0] * k, b[1] * k, col)
-		&"flarelock":   # a burst in the sights
-			for n in 8:
-				var d := Vector2.from_angle(TAU * n / 8.0)
-				_top.draw_line(at + d * k * 0.34, at + d * k * (1.0 if n % 2 == 0 else 0.7), col, 3.6, true)
-			_top.draw_circle(at, k * 0.2, col)
-		&"ashveil":     # an open eye, a flame for its pupil
-			var top := PackedVector2Array()
-			for n in 17:
-				var t := n / 16.0 * 2.0 - 1.0
-				top.append(at + Vector2(t * k * 1.1, -(1.0 - t * t) * k * 0.62))
-			for n in range(15, 0, -1):
-				var t := n / 16.0 * 2.0 - 1.0
-				top.append(at + Vector2(t * k * 1.1, (1.0 - t * t) * k * 0.62))
-			_outline(top, col, 3.0)
-			_top.draw_colored_polygon(PackedVector2Array([at + Vector2(0, -k * 0.52), at + Vector2(k * 0.24, k * 0.06), at + Vector2(k * 0.14, k * 0.36), at + Vector2(-k * 0.14, k * 0.36), at + Vector2(-k * 0.24, k * 0.06)]), col)
-		_:              # three claw cuts
-			for n in 3:
-				var x := (n - 1) * k * 0.55
-				var tall := k * (1.0 if n == 1 else 0.8)
-				var side := Vector2(k * 0.17, k * 0.05)
-				_top.draw_colored_polygon(PackedVector2Array([at + Vector2(x + k * 0.32, -tall), at + Vector2(x, 0) + side, at + Vector2(x - k * 0.32, tall), at + Vector2(x, 0) - side]), col)
 
 
 ## Where a point lands: a ring in the node's own shape and what flies off it.

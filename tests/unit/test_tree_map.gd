@@ -2,7 +2,7 @@ extends TestCase
 ## Step 255 (plan row T4, GDD 16): the passive tree's radial map page. Runs on every tree PassiveTrees
 ## builds, so a new layout (T3's web) is checked the day it lands.
 
-const VIEW := Vector2(640, 600)   ## about the map's room on the 1600x900 menu (wide page, no hero column)
+const VIEW := TreeMap.VIEW
 
 
 func _p() -> PlayerProgress:
@@ -21,14 +21,18 @@ func _player(p: PlayerProgress) -> PlayerController:
 
 
 func _trees() -> Array:
-	return [PassiveTrees.for_form(&"cindrel"), PassiveTrees.for_form(&"pyrefang"), PassiveTrees.for_form(&"magmaul")]
+	return TreeLook.DATA.keys().map(func(id): return PassiveTrees.for_form(id))
+
+
+func _entries_of(menu: MenuScreen, player: PlayerController, tree: PassiveTree) -> Array:
+	return ElementTreesPage.map_entries(menu, player, tree) if tree is ElementTree else GameMenus._tree_map_entries(menu, player, tree)
 
 
 func test_every_node_fits_the_map_and_none_overlap() -> void:
 	var menu := MenuScreen.new()
 	var player := _player(_p())
 	for tree in _trees():
-		var es := GameMenus._tree_map_entries(menu, player, tree)
+		var es := _entries_of(menu, player, tree)
 		var pts := TreeMap.layout(es, VIEW)
 		for i in es.size():
 			var r: float = TreeMap.node_radius(es[i]) if es[i].map_kind != TreeMap.BUTTON else 0.0
@@ -38,7 +42,7 @@ func test_every_node_fits_the_map_and_none_overlap() -> void:
 				if es[i].map_kind == TreeMap.BUTTON or es[j].map_kind == TreeMap.BUTTON:
 					continue
 				var gap: float = pts[i].distance_to(pts[j]) - TreeMap.node_radius(es[i]) - TreeMap.node_radius(es[j])
-				check(gap >= 2.0, "%s: %s and %s don't overlap (gap %.1f)" % [tree.display_name, es[i].map_name, es[j].map_name, gap])
+				check(gap >= 8.0, "%s: %s and %s don't overlap (gap %.1f)" % [tree.display_name, es[i].map_name, es[j].map_name, gap])
 	player.free()
 	menu.free()
 
@@ -47,7 +51,7 @@ func test_four_directions_reach_every_node_and_button() -> void:
 	var menu := MenuScreen.new()
 	var player := _player(_p())
 	for tree in _trees():
-		var es := GameMenus._tree_map_entries(menu, player, tree)
+		var es := _entries_of(menu, player, tree)
 		var pts := TreeMap.layout(es, VIEW)
 		var seen := {0: true}
 		var todo := [0]
@@ -144,6 +148,8 @@ func test_shut_either_or_partner_offers_a_swap() -> void:
 	var menu := MenuScreen.new()
 	var player := _player(p)
 	for tree in _trees():
+		if tree is ElementTree:
+			continue
 		for id in tree.nodes:
 			if tree.hub_partners(id).is_empty():
 				continue
@@ -184,3 +190,90 @@ func test_cost_shown_on_buyable_nodes() -> void:
 			check(e.map_cost != "" and not e.buy.ok, "short node keeps its cost")
 			check(MenuScreen.buy_block_bb(e.buy).contains("LOCKED"), "card says locked in words")
 	check(seen_poor, "an empty purse leaves nodes short of shards")
+
+
+## Step 701: every tree the game has is dressed: a plate of its own, a link cut of its own, and an icon that UiIcon knows on every medal.
+func test_every_tree_has_its_own_look() -> void:
+	var plates := {}
+	var cuts := {}
+	for id in PassiveTrees.lineage(&"pyrefang") + [&"magmaul", &"flarelock", &"ashveil"] + ElementTrees.ORDER.map(func(el): return ElementTree.form_of(el)):
+		check(TreeLook.DATA.has(id), "%s has a look" % id)
+		plates[TreeLook.of(id).plate] = true
+		cuts[TreeLook.of(id).link] = true
+		var tree := PassiveTrees.for_form(id)
+		for n in tree.nodes.values():
+			if n.kind != PassiveTree.START:
+				var g := TreeLook.glyph(n)
+				check(g in UiIcon.KINDS or g.begins_with("tree_el_"), "%s: %s's icon %s is drawn" % [id, n.name, g])
+	eq(plates.size(), TreeLook.DATA.size(), "no two plates alike")
+	eq(cuts.size(), TreeLook.DATA.size(), "nor two ways to cut a link")
+
+
+## The map outlives a buy, so the node is seen to fill; the figures in its column follow.
+func test_a_buy_fills_on_the_same_map() -> void:
+	var p := _p()
+	p.shards_banked = 20000
+	var menu := MenuScreen.new()
+	(Engine.get_main_loop() as SceneTree).root.add_child(menu)
+	var player := _player(p)
+	(Engine.get_main_loop() as SceneTree).root.add_child(player)
+	menu.open("Shardkeeper", func(): return [{"text": "x", "desc": ""}])
+	for tree in [PassiveTrees.for_form(&"cindrel"), ElementTrees.tree(Enums.Element.FIRE)]:
+		GameMenus.push_tree_map(menu, player, tree)
+		var map := menu._view as TreeMap
+		map.size = VIEW
+		check(map._fill.is_empty() and map._fact.count.begins_with("0 of"), "nothing owned, nothing filling")
+		var i := -1
+		for k in map.entries.size():
+			if i < 0 and map.entries[k].get("map_state", "") == TreeMap.BUY:
+				i = k
+		map.move_to(i)
+		map.chosen.emit(i)
+		check(menu._view == map, "%s: the same map goes on" % tree.display_name)
+		eq(map._fill.get("i", -1), i, "the node just bought fills")
+		check(map._fact.count.begins_with("1 of"), "the column counts it")
+		map._process(1.0)
+		check(map._fill.is_empty(), "and then it is simply owned")
+		menu.back()
+	check(menu._view == null, "Back: the page before")
+	menu.close()
+	menu.get_parent().remove_child(menu)
+	menu.free()
+	player.get_parent().remove_child(player)
+	player.free()
+
+
+func test_the_column_says_what_a_keystone_waits_for() -> void:
+	var p := _p()
+	var tree: PassiveTree = PassiveTrees.for_form(&"cindrel")
+	var f := GameMenus.tree_facts(p, tree)
+	eq(f.gate.size(), 2, "shards here and an Ordeal")
+	eq(f.have[0][1], "2,000")
+	eq(f.next.map(func(n): return n[0]), [PassiveTree.SMALL, PassiveTree.NOTABLE, PassiveTree.KEY])
+	p.keystones_kept = true
+	p.tree_nodes[&"cindrel"] = {&"ember_a": tree.ring_spend}
+	check(GameMenus.tree_facts(p, tree).gate.is_empty(), "met: it is gone")
+	check(GameMenus.tree_facts(p, tree, true).have.is_empty() and GameMenus.tree_facts(p, tree, true).note != "", "the pause menu's look says where to buy")
+	p.tree_nodes[&"el_fire"] = {&"a1": 600}
+	check(GameMenus.tree_facts(p, ElementTrees.tree(Enums.Element.WATER)).second, "a second element tree knows it is one")
+
+
+## With Largest text the column's parts still stand clear of each other, and the tree of the column.
+func test_bigger_text_keeps_the_column_clear() -> void:
+	GameSettings.ensure_loaded()
+	var was: int = GameSettings.values["text_size"]
+	GameSettings.values["text_size"] = GameSettings.TEXT_SCALES.size() - 1
+	var menu := MenuScreen.new()
+	var player := _player(_p())
+	for tree in _trees():
+		var map := TreeMap.new(_entries_of(menu, player, tree), 0, tree.form_id)
+		map.size = VIEW
+		map._layout()
+		for i in map.entries.size():
+			if map.entries[i].map_kind != TreeMap.BUTTON:
+				check(map._points[i].x - TreeMap.node_radius(map.entries[i]) > TreeMap.rail_width(), "%s: %s clear of the column" % [tree.display_name, map.entries[i].text])
+		check(map.legend_top() > 330.0, "%s: the legend leaves room for the figures (%.0f)" % [tree.display_name, map.legend_top()])
+		map.free()
+	GameSettings.values["text_size"] = was
+	player.free()
+	menu.free()

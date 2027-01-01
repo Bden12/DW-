@@ -71,6 +71,8 @@ func _draw() -> void:
 	var k := s * (0.34 if tile else 0.46)   # glyph half-size
 	var w := maxf(1.5, s * 0.06)
 	var col := color.lightened(0.15)
+	if kind.begins_with("tree_"):   # step 701: a passive or element tree's emblem
+		TreeLook.draw_mark(self, StringName(kind.trim_prefix("tree_")), c, k * 0.95, col)
 	match kind:
 		"slash", "weapon":
 			draw_line(c + Vector2(-k, k), c + Vector2(k * 0.85, -k * 0.85), col, w * 1.6)
