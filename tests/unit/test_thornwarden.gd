@@ -98,6 +98,8 @@ func test_every_special_is_telegraphed_before_it_hurts() -> void:
 
 func test_uproot_charges_by_travel_and_always_ends_stuck() -> void:
 	var pc := _player(Vector3(0, 0, 900))
+	pc.max_hp = 100000.0   # a Lv 1 player no longer lives through a Lv 20 charge (step 703), and with nobody left it breaks off
+	pc.hp = pc.max_hp
 	var e := _warden(Vector3(0, 0, 910), pc)
 	e._move_index = Thornwarden.MOVES.find("uproot")
 	e._start_special()

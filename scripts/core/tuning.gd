@@ -72,7 +72,7 @@ const BOSS_ADD_DMG := {
 }
 ## The Sluiceguard's 1.8 on Normal goes with the Elite that left his room (DrownedSpire.SLUICE_ELITE_COUNT, step 704).
 const BOSS_OWN_DMG := {
-	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [2.0, 2.0, 2.0, 2.0],
+	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [2.0, 2.0, 1.3, 1.0],
 	"Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5],
 }
 ## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
