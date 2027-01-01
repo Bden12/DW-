@@ -5,6 +5,9 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · harsh-critic · difficulty · the Leviathan kills from full health on Very Hard and Nightmare · accepted · step 702
+2027-01-01 · harsh-critic · difficulty · called Elites out-hit their bosses up to region 3 · accepted · step 703; Zero's x2.7 broke the owner's "Solarch 1.3x Zero": check such rules first
+2027-01-01 · harsh-critic · difficulty · Normal peaks at the Sluiceguard, then goes soft · accepted · step 704; no Elite alone made him too soft, so he hits harder
 2026-12-30 · art-director · bosses · Astrarch and Solarch are their guards' bodies with parts added: overhaul both · accepted · rows BL4, BL5 of PLAN-boss-looks, design sheet first
 2026-12-30 · art-director · bosses · Sluiceguard and Zenith Sovereign too small in their rooms · accepted · rows BL1, BL2, done first
 2026-12-30 · art-director · bosses · Custodian and Vesper wear their floor's colour · accepted · rows BL3, BL7

@@ -116,6 +116,12 @@ begins while two red marks are on you. What bursts beside a boss never throws yo
   turning past you the way that ring turns. Low: jump it (step 687: quick and narrow enough that a real jump beside her clears it; its damage is the owner's choice, "I want it to be hard"). None begins over a Conjunction or an echo; a broken gem takes its ring out of the turn; in phase 3 it stays on the
   dais, so whoever is at the mirror is left alone.
 
+## The boss is the danger in its own room (step 703)
+The critic ([review](../reviews/2027-01-01-difficulty.md)): up to region 3 a boss's called Elites hit two to five times harder than the boss, so the lesson was "kill the hopper". The Elites stay (owner's wish), softer, and the boss hits harder.
+- `Tuning.BOSS_ADD_DMG`: called Elites' share of their damage, and of Normal's blow cap (`Enemy.blow_cap_share`): ×0.5 for the Thornwarden, Patient Nine and the Custodian, ×0.65 for Specimen Zero.
+- `Tuning.BOSS_OWN_DMG`: the boss's own blows: Thornwarden ×2, Patient Nine and Custodian ×1.5, Sluiceguard ×1.8 on Normal (step 704). Zero's are in `SZ_DMG_MULT`.
+- A new boss that calls Elites: check in `balance_run.gd`'s `by` that it and its room deal more than they do. Numbers: GDD 09 "The critic's first three".
+
 ## Hard's extra attack (step 388)
 
 Owner's ask: "in hard mode the bosses should get another attack you have to deal with and they should attack at a faster interval and this
@@ -271,7 +277,7 @@ two players take turns being the bait while the other gets free hits from the si
 
 ### Numbers
 HP is unchanged (base 3400, +240/level). Attack gaps 1.7 / 1.5 / 1.25 s by phase (`ATTACK_GAP`); dives 2.0 /
-1.7 / 1.3 s. Hard: ×0.75 gaps (step 388) and ×2.5 damage, Very Hard ×3.5, Nightmare ×4.5 (`Tuning.LEVIATHAN_MODE_DMG`, step 621, GDD 09); warnings unchanged. No Stormwing adds any more (rule 7): the
+1.7 / 1.3 s. Hard: ×0.75 gaps (step 388) and ×2.5 damage, Very Hard ×2.5, Nightmare ×2.1 (`Tuning.LEVIATHAN_MODE_DMG`, step 702, GDD 09; ×3.5 and ×4.5 before); warnings unchanged. No Stormwing adds any more (rule 7): the
 Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. From Hard up it has ×2 HP and the Gloam Matriarch ×1.75 (`Tuning.EARLY_BOSS_HP`, step 385, GDD 09). Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
@@ -402,7 +408,7 @@ drops for `reward_mult` 0). Her death or a knock-out retry frees them.
    the spores and the roots, all three of the Hollow's hazards, and its valve puzzle are in the arena at once.
 
 ### Numbers
-Base 3900 HP (+250/level) ×1.6 (`MATRIARCH_HP_MULT`, step 391), STR 36; flop 2.7×STR, eruption 2.6×, bite 2.3×, pillar 2.0×, lash 1.5×,
+Base 3900 HP (+250/level) ×1.6 (`MATRIARCH_HP_MULT`, step 391), STR 36, her own blows ×1.3 on Normal (`MATRIARCH_DMG_MULT`, step 704); flop 2.7×STR, eruption 2.6×, bite 2.3×, pillar 2.0×, lash 1.5×,
 rain and mudwave 1.3×, blob and blaze 1.2×. No new blow is above the flop. The kill opens a
 return portal in the arena.
 
@@ -449,7 +455,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
   **low** first (0.5 m: jump it; it is measured from what you stand on, so a rail is no safe spot), then **tall**
   (2.4 m) with a 2.8 m radial gap (stand in the blue ring). Drawn as every laser is (`ArmBeam`, look A of step 648): arrows on the
   floor show the beam 0.7 s ahead.
-- **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (1.8 / 1.6 / 1.3 / 1.2 by mode since step 651; 1.2 on all of them before, owner, step 260): at least 20% harder
+- **Damage:** every blow is a share of its strength ×`Tuning.SZ_DMG_MULT` (2.35 / 2.1 / 1.7 / 1.2 by mode since step 703, as high as the Solarch's and Astrarch's 1.3x Zero allows; 1.8 / 1.6 / 1.3 / 1.2 from step 651; 1.2 on all of them before, owner, step 260): at least 20% harder
   than the Matriarch's, besides the harsher arena.
 - **Vent (the opening its own move makes):** the harness overheats for `SZ_VENT` 3 / 3 / 2.5 s: ×1.5 damage, break
   gauge ×2, the array in reach from every side.

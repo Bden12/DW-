@@ -50,7 +50,7 @@ func test_called_elites_hit_at_the_bosses_share_and_the_rest_in_full() -> void:
 func test_the_compendium_shows_the_same_blows() -> void:
 	for k in ["Sluiceguard", "Thornwarden", "Custodian", "Spire Leviathan", "Gloam Matriarch", "Solarch"]:
 		for m in Enums.Mode.size():
-			near(Compendium.enemy_stats(k, 30, Enums.Variant.NORMAL, m).dmg, _made(k, 30, Enums.Variant.NORMAL, m).dmg_mult, 0.001, "%s, mode %d" % [k, m])
+			near(Compendium.enemy_numbers(k, 30, m).dmg, _made(k, 30, Enums.Variant.NORMAL, m).dmg_mult, 0.001, "%s, mode %d" % [k, m])
 
 
 func test_the_matriarchs_share_is_hers_alone() -> void:
