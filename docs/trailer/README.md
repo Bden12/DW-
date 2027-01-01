@@ -69,8 +69,8 @@ python3 tools/endgame_cut.py clips proj out.mp4                        # --only 
 STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh m_wedge:6      # a contact sheet, two pictures a second
 TIMES=1 $GODOT --headless --path . --fixed-fps 60 --audio-driver Dummy --script res://tools/trailer_endgame.gd -- m_wedge 6   # no picture: hits, foes, errors (20 s)
 ```
-- On the owner's PC the whole set takes about 13 minutes at 1920x1080 (`JOBS=3`) and the cut about 8. Words get a dark fade behind them, darker over menus (`MENUS`). Keep `b_stair` under 3.4 s (the
-  Leviathan comes up through the camera) and `e_lode` under 6.3 s (the Warden's blue shell). Videos, clips and voice files are not committed.
+- On the owner's PC the whole set takes about 13 minutes at 1920x1080 (`JOBS=3`) and the cut about 8. Words get a dark fade behind them, darker over menus (`MENUS`). Keep
+  `e_lode` under 6.3 s (the Warden's blue shell). Videos, clips and voice files are not committed.
 - In a container record at 1280x720 (about 1.2 frames a second in all, 3 h for the set); never change `trailer_endgame.sh` while it runs.
 
 ## Remaking it
