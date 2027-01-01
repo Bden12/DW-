@@ -1494,10 +1494,15 @@ func open_at(p: Vector3) -> bool:
 	return walkable(c.x, c.y) and layout.at(c.x, c.y) != "~"
 
 
+## What `n` shards come to here (EventPay, at the level this field's enemies stand at).
+func worth(n: int) -> int:
+	return EventPay.shards(n, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode))
+
+
 func _bloom(at: Vector3, shards: int) -> AetherBloom:
 	var b := AetherBloom.new()
 	b.position = at
-	b.shards = shards
+	b.shards = worth(shards)
 	add_child(b)
 	b.harvested.connect(func(x, p, n): bloom_harvested.emit(x, p, n))
 	blooms.append(b)
@@ -1670,6 +1675,7 @@ func _hunt_down(e: Enemy) -> void:
 	blooms.erase(b)
 	hunt_shard = b
 	hunt = null
+	FieldEventKit._reward_chest(self, {"at": at}, settle(at + Vector3(1.8, 0, 0.8), at), "event_rich")
 	field_event.emit(&"hunt_done", "You ran down %s! Its heart-shard lies where it fell." % e.title, at)
 
 

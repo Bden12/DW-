@@ -166,7 +166,7 @@ func _populate() -> void:
 		mire.append(h)
 		_map_rect(h.position, h.size, "mire")
 	for cell in layout.find("$"):
-		var c := _chest(layout.center_v(cell), "chest")
+		var c := _chest(layout.center_v(cell), "field_chest")
 		c.rotation.y = PI
 	var shards := [16, 18, 20, 16, 18]
 	var gs := layout.find("g")
@@ -215,7 +215,7 @@ func _build_course() -> void:
 	course.position = _course_origin()
 	add_child(course)
 	var o := course.position
-	var c := _chest(o + SaltmereCourses.CHEST, "chest")
+	var c := _chest(o + SaltmereCourses.CHEST, "event")
 	c.rotation.y = PI
 	var g := SaltmereCourses.GROUND
 	keep_waysides_out(Rect2(g.position + Vector2(o.x, o.z), g.size))

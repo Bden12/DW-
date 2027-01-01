@@ -324,5 +324,10 @@ func scaled(n: int) -> int:
 	return roundi(n * float(m[clampi(mode, 0, m.size() - 1)]))
 
 
+## Shards for an event here: by the level of this place's enemies (step 720), and never under the mode's old share.
+func shards(n: int) -> int:
+	return maxi(scaled(n), EventPay.shards(n, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode)))
+
+
 func say(text: String) -> void:
 	message.emit(text)

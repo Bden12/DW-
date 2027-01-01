@@ -988,7 +988,7 @@ func build_field() -> void:
 		_drop_moss(b.global_position + Vector3(0, 0.5, 0.8), Tuning.DEEP_MOSS.bloom))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.event_completed.connect(_on_event_completed)
-	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, field.worth(sh) if sh > 0 else 0, gold))
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.explored = hud.minimap._revealed   # step 568: a chain's light only leads to ground the map hasn't uncovered
 	field.choice_requested.connect(_on_field_choice)
@@ -1733,8 +1733,8 @@ func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
 func _on_milestone(i: int) -> void:
 	if zone != "field" or in_dell() or not is_instance_valid(field):
 		return
-	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), ExploreMilestones.SHARDS[i], ExploreMilestones.GOLD[i])
-	hud.message(ExploreMilestones.toast(i), 6.0)
+	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), field.worth(ExploreMilestones.SHARDS[i]), ExploreMilestones.GOLD[i])
+	hud.message(ExploreMilestones.toast(i, field.worth(ExploreMilestones.SHARDS[i])), 6.0)
 	Sfx.ui("ui_confirm", -3.0)
 	if i == ExploreMilestones.THRESHOLDS.size() - 1:
 		field.place_home_chest()

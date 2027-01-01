@@ -19,7 +19,6 @@ const HOARD_GOLD := 20
 const HOARD_DECOY := 2
 const METEOR_BIT := 4       # shards where each small star lands
 const TRAVELER_FOES := 3
-const PURSE_GOLD := 70
 const WISP_SHARDS := 6      # a ring
 const WISH_GOLD := 60
 const WISH_LUCK := 0.65
@@ -36,7 +35,7 @@ const WELL_COLORS := [Color(0.45, 0.95, 0.75), Color(0.45, 0.7, 1.0), Color(1.0,
 ## What a rescued traveller offers: one of them is yours.
 const THANKS := [
 	{"id": "disks", "text": "Take the medicine", "desc": "2 HP Disks and an MP Disk"},
-	{"id": "purse", "text": "Take the purse", "desc": "70 gold, a traveller's savings"},
+	{"id": "keepsake", "text": "Take the keepsake", "desc": "A piece of gear, Rare or better"},
 	{"id": "luck", "text": "Ask for a blessing", "desc": "25% less damage taken for 3 minutes"},
 ]
 ## The small fry of each region, for what an event lets loose.
@@ -107,9 +106,10 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 	match ev.kind:
 		&"surge":
 			var b: AetherBloom = ev.bloom
-			b.shards = BloomSurge.SHARDS
+			b.shards = f.worth(BloomSurge.SHARDS)
 			b.enabled = true
 			b.scale = Vector3.ONE
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(2.2, 0, 1.2), ev.at), "event_rich")
 		&"scout":
 			if p:
 				p.progress.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), CAGE_GIFT_HP_DISKS)
@@ -120,16 +120,19 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 			var mark := EventStage.beacon(f, to)
 			ev.chest.used.connect(func(_p): mark.queue_free(), CONNECT_ONE_SHOT)
 		&"cairns":
-			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.2), ev.at), "hidden_chest")
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.2), ev.at), "event_rich")
 		&"supply", &"specimen", &"malfunction", &"cache":
 			GroundsEvents.pay(f, ev, p)   # step 227 (R3-09)
 		&"satchel":
-			_reward_chest(f, ev, ev.caught_at, "chest", 3.4)
-			EventStage.payoff(f, ev.caught_at, EventStage.GOLD, 1)
+			var at: Vector3 = ev.get("caught_at", ev.at)
+			_reward_chest(f, ev, at, "event_rich", 3.4)
+			EventStage.payoff(f, at, EventStage.GOLD, 1)
 		&"wisp":
 			var last: Vector3 = ev.node.rings[-1]
-			_reward_chest(f, ev, last, "hidden_chest")
+			_reward_chest(f, ev, last, "event_rich")
 			EventStage.payoff(f, last, EventStage.AETHER, 2)
+		&"meteor":
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(2.0, 0, 1.2), ev.at), "event")   # thrown clear of the crater
 		&"elite", &"colour", &"burrow", &"rockslide":
 			FieldFights.pay(f, ev)
 
@@ -228,7 +231,7 @@ static func _scout(f: FieldArea, ev: Dictionary) -> void:
 		f.pack_enemies.erase(e)
 		e.make_sentry(2.5, 1.15)
 		f.event_enemies.append(e)
-	var chest := f._chest(spot_near(f, ev.at, CAGE_CHEST_FROM, CAGE_CHEST_TO), "chest")
+	var chest := f._chest(spot_near(f, ev.at, CAGE_CHEST_FROM, CAGE_CHEST_TO), "event")
 	ev["node"] = cage
 	ev["cage"] = cage
 	ev["chest"] = chest
@@ -372,7 +375,7 @@ static func _meteor(f: FieldArea, ev: Dictionary) -> void:
 	f.add_child(s)
 	ev["shower"] = s
 	var b := AetherBloom.new()
-	b.shards = 30 + f.rng.randi_range(0, 10)
+	b.shards = f.worth(30 + f.rng.randi_range(0, 10))
 	b.position = ev.at
 	b.enabled = false
 	b.visible = false
@@ -411,9 +414,9 @@ static func thank(f: FieldArea, ev: Dictionary, p: PlayerController, id: String)
 		return
 	ev.gifted = true
 	match id:
-		"purse":
-			f.event_reward.emit(0, PURSE_GOLD, ev.at + Vector3(0, 0.6, 1.0))
-			f.field_event.emit(&"gift", "The traveller presses a purse of gold on you.", ev.at)
+		"keepsake":   # step 720: was a purse of 70 gold
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.0), ev.at), "event")
+			f.field_event.emit(&"gift", "The traveller unearths the one good thing they buried. It is yours.", ev.at)
 		"luck":
 			f.start_boon(Enums.Status.FORTIFIED)
 			f.field_event.emit(&"gift", "The traveller's blessing goes with you: 25% less damage taken for 3 minutes.", ev.at)
@@ -456,11 +459,11 @@ static func wish(f: FieldArea, ev: Dictionary, p: PlayerController) -> bool:
 	var lucky := f.rng.randf() < WISH_LUCK
 	EventStage.payoff(f, ev.at, WELL_COLORS[1], 2 if lucky else 0)
 	if lucky:
-		_reward_chest(f, ev, at, "hidden_chest")
+		_reward_chest(f, ev, at, "event_rich")
 		f.field_event.emit(&"wish", "The well answers. A chest rises out of the light.", ev.at)
 		return true
 	var k := foe(f, light_kind(f), at, ev.at, Enums.Variant.ELITE)
 	ev["keeper"] = k
-	k.died.connect(func(_who): _reward_chest(f, ev, at, "hidden_chest"))
+	k.died.connect(func(_who): _reward_chest(f, ev, at, "event_rich"))
 	f.field_event.emit(&"wish", "The well answers, but its keeper comes first!", ev.at)
 	return true

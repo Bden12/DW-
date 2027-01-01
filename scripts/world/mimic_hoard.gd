@@ -134,7 +134,7 @@ static func _mimic_died(h: DungeonEvents, room: Dictionary, rec: Dictionary) -> 
 	rec.asleep_kill = asleep
 	_clear_ring(rec)
 	var mult: float = Tuning.HOARD_ASLEEP_MULT if asleep else 1.0
-	h.event_reward.emit(h.scaled(roundi(Tuning.HOARD_MIMIC_SHARDS * mult)),
+	h.event_reward.emit(h.shards(roundi(Tuning.HOARD_MIMIC_SHARDS * mult)),
 		h.scaled(roundi(Tuning.HOARD_MIMIC_GOLD * mult)), rec.at + Vector3(0, 0.5, 0))
 	if asleep:
 		h.say("Caught it napping: a double haul!")
@@ -142,7 +142,7 @@ static func _mimic_died(h: DungeonEvents, room: Dictionary, rec: Dictionary) -> 
 
 
 static func _chest_opened(h: DungeonEvents, room: Dictionary, c: Chest) -> void:
-	h.event_reward.emit(h.scaled(Tuning.HOARD_CHEST_SHARDS), h.scaled(Tuning.HOARD_CHEST_GOLD),
+	h.event_reward.emit(h.shards(Tuning.HOARD_CHEST_SHARDS), h.scaled(Tuning.HOARD_CHEST_GOLD),
 		c.global_position + Vector3(0, 0.5, 0) if c.is_inside_tree() else c.position)
 	_check_done(h, room)
 

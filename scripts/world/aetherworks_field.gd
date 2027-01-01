@@ -264,7 +264,7 @@ func _populate() -> void:
 	for cell in KILL_ZONE_VENTS:
 		_hazard(FloorHazard.Kind.COOLANT, cell)
 	for cell in layout.find("$"):
-		_chest(layout.center_v(cell), "chest").rotation.y = PI
+		_chest(layout.center_v(cell), "field_chest").rotation.y = PI
 	var shards := [16, 18, 20, 16, 18]
 	var gs := layout.find("g")
 	for i in gs.size():

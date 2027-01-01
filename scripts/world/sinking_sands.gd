@@ -123,7 +123,7 @@ static func _claimed(h: DungeonEvents, room: Dictionary, chest: Chest) -> void:
 	if v.paid:
 		return
 	v.paid = true
-	h.event_reward.emit(h.scaled(Tuning.SAND_PLINTH_SHARDS), h.scaled(Tuning.SAND_PLINTH_GOLD),
+	h.event_reward.emit(h.shards(Tuning.SAND_PLINTH_SHARDS), h.scaled(Tuning.SAND_PLINTH_GOLD),
 		chest.global_position + Vector3(0, 0.5, 0) if chest.is_inside_tree() else chest.position)
 
 

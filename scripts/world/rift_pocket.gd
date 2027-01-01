@@ -143,7 +143,7 @@ static func _opened(h: DungeonEvents, room: Dictionary, chest: Chest, _p: Player
 		return
 	v.claimed = true
 	v.exit_t = 0.0
-	h.event_reward.emit(h.scaled(Tuning.RIFT_SHARDS), h.scaled(Tuning.RIFT_GOLD),
+	h.event_reward.emit(h.shards(Tuning.RIFT_SHARDS), h.scaled(Tuning.RIFT_GOLD),
 		chest.global_position + Vector3(0, 0.5, 0) if chest.is_inside_tree() else chest.position)
 	h.say("The rift is pulling at you. Hold on...")
 

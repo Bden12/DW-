@@ -184,7 +184,7 @@ static func _rarity_entry(_c: Dictionary) -> Dictionary:
 		var better: Array = []
 		for r in d.mults:
 			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
-		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest", "event": "An event's prize", "event_rich": "A harder event's prize", "field_chest": "Chest in a field"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
 			", ".join(better) if not better.is_empty() else "-"])
 	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
@@ -1352,9 +1352,9 @@ static func _event_rows(kinds: Array, title_of: Callable, text: Dictionary) -> A
 
 static func _field_body(c: Dictionary) -> String:
 	var b := B.p("Between the camp's portal and the dungeon's gate. None of it is needed to go on, and all of it pays.") + B.table(["Thing", "What it gives"], [
-		["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
-		["Aether bloom", "A handful of shards, once a trip."],
-		["Field events", "A ! on the map once you are near. Each trip rolls a different few: see below."],
+		["Waystone", "Win the siege it starts: the Realm Portal can then set you down at that gate. (The Skyreach has no siege: touch it.)"],
+		["Aether bloom", "Shards, once a trip: more the stronger the enemies round it."],
+		["Field events", "A ! on the map once you are near. Each trip rolls a different few, and most end in a piece of gear that is Rare or better: see below."],
 		["Waysides", "Small things to do in open ground, %d to %d a trip, each under a thin blue beam. No enemies, and nothing lost if you walk past. They are not on the map." % [Tuning.WAYSIDE_MIN, Tuning.WAYSIDE_MAX]],
 		["Ordeal", "One in each region: a challenge you may try as often as you like (see Ordeals)."],
 		["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],

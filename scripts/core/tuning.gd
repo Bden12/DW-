@@ -1455,13 +1455,22 @@ const DROP_TABLE := {
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	"chest":       {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
 	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 0, "mults": {1: 3.0, 2: 3.0}},   # ~4 a Hard run: was half the Epics
+	# Step 720 (owner: "rare items are a better reward than shards"): what a finished event throws up. One piece, never Common.
+	"event":       {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 0.6, 3: 0.5}},   # ~1 in 6 Epic or better
+	"event_rich":  {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 1.5}},            # ~1 in 3
+	# ... and a chest that only has to be walked up to: one piece where it was 1.5, fewer Epics than an event's.
+	"field_chest": {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 	# The small chest at the end of a hop trail (step 568).
-	"wayside":     {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {}},
-	# On the crown of the tall climbing tower (step 671): a full chest.
-	"wayside_tall": {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
+	"wayside":     {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	# On the crown of the tall climbing tower (step 671): as good as a hard event's (step 720).
+	"wayside_tall": {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 1.5}},
 }
+
+## Step 720: event, wayside and bloom shards grow with the enemies' level over this one, as a kill's pay does (EventPay). A bloom surge
+## (70) is about 3 plain kills from here up, in every region and mode; it was 0.8 of one in Gloamfen and 0.3 in the Skyreach.
+const EVENT_PAY_LEVEL := 6.0
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
 ## Chance of [Rare, Elite, Super Elite] by Mode.

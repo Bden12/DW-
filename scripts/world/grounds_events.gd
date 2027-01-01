@@ -115,7 +115,7 @@ static func _cache(f: FieldArea, ev: Dictionary) -> void:
 static func pay(f: FieldArea, ev: Dictionary, _p: PlayerController) -> void:
 	match ev.kind:
 		&"supply":
-			f._chest(ev.at + Vector3(0, 0.1, 1.6), "chest")
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 1.6), ev.at), "event")
 			if ev.has("node"):
 				ev.node.visible = false
 				ev.node.enabled = false
@@ -123,5 +123,9 @@ static func pay(f: FieldArea, ev: Dictionary, _p: PlayerController) -> void:
 			var puz = f.get("puzzles")
 			if puz != null:
 				puz.lab_log.emit({"kind": "study", "target": SPECIMEN_STUDY, "text": "Researcher's note: the tank held a spliced brood."})
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 1.6), ev.at), "event_rich")
 		&"malfunction":
 			f.event_reward.emit(MALFUNCTION_SHARDS, MALFUNCTION_GOLD, ev.at + Vector3(0, 0.5, 0))
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 1.6), ev.at), "event")
+		&"cache":   # the schematic is a once-ever find; the piece is there every time
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 1.8), ev.at), "event")

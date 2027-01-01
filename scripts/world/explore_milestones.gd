@@ -32,8 +32,8 @@ static func percent(i: int) -> int:
 	return roundi(THRESHOLDS[i] * 100.0)
 
 
-static func toast(i: int) -> String:
-	var s := "Explored %d%% of the field: +%d shards, +%d gold." % [percent(i), SHARDS[i], GOLD[i]]
+static func toast(i: int, shards: int = -1) -> String:
+	var s := "Explored %d%% of the field: +%d shards, +%d gold." % [percent(i), shards if shards >= 0 else SHARDS[i], GOLD[i]]
 	if i == THRESHOLDS.size() - 1:
 		s += " A chest waits at the portal home."
 	return s

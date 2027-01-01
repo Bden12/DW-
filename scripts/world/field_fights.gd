@@ -29,7 +29,7 @@ static func pay(f: FieldArea, ev: Dictionary) -> void:
 				ev.banner.live = false
 				_fell_banner(ev)
 			f.event_reward.emit(SPOILS_SHARDS, 0, ev.at + Vector3(0, 0.5, 0))
-			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(2.0, 0, 0.6), ev.at), "chest")
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(2.0, 0, 0.6), ev.at), "event_rich")
 			EventStage.payoff(f, ev.at, EventStage.GOLD, 1)
 		&"colour":
 			f.event_reward.emit(COLOUR_SHARDS, COLOUR_GOLD, ev.at + Vector3(0, 0.8, 1.4))
@@ -39,12 +39,14 @@ static func pay(f: FieldArea, ev: Dictionary) -> void:
 			if ev.has("crystal"):
 				ev.crystal.queue_free()
 				ev.crystal_solid.queue_free()
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.2), ev.at), "event")
 		&"burrow":
 			f.event_reward.emit(BURROW_SHARDS, BURROW_GOLD, ev.at + Vector3(0, 0.5, 0))
 			EventStage.thud(f, ev.at, 2.6)
 			EventStage.payoff(f, ev.at, EventStage.GOLD, 0)
 			if f.is_inside_tree():
 				Sfx.play("vault_rock_fall", ev.at, -3.0)
+			FieldEventKit._reward_chest(f, ev, f.settle(ev.at + Vector3(1.6, 0, 1.0), ev.at), "event")
 		&"rockslide":
 			_ore(f, ev)
 
@@ -230,6 +232,7 @@ static func _ore(f: FieldArea, ev: Dictionary) -> void:
 	o.broken.connect(func():
 		f.event_reward.emit(ORE_SHARDS, 0, o.position + Vector3(0, 0.6, 0))
 		EventStage.payoff(f, o.position, EventStage.AETHER, 0)
+		FieldEventKit._reward_chest(f, ev, o.position, "event")
 		o.queue_free())
 	EventStage.thud(f, o.position, 2.2)
 	f.field_event.emit(&"ore", "The slide has uncovered a crystal seam. Break it open!", o.position)

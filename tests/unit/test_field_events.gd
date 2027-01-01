@@ -154,11 +154,11 @@ func test_cairn_lights() -> void:
 	for p in c.cairns:
 		p.interact(null)
 	eq(_done_kinds, [&"cairns"], "done once")
-	var chests := f.chests.filter(func(x): return x.loot_table == "hidden_chest")
+	var chests := f.chests.filter(func(x): return x.loot_table == "event_rich")
 	eq(chests.size(), 1, "a hidden_chest-table chest")
 	c.cairns[0].interact(null)
 	c.tick(1.0)
-	eq(f.chests.filter(func(x): return x.loot_table == "hidden_chest").size(), 1, "no second chest")
+	eq(f.chests.filter(func(x): return x.loot_table == "event_rich").size(), 1, "no second chest")
 	eq(_done_kinds.size(), 1, "paid once")
 	_drop(f)
 
@@ -260,7 +260,7 @@ func test_wisp_run() -> void:
 		w.tick(0.5, [at] as Array[Vector3])
 	eq(_done_kinds, [&"wisp"], "every ring: done")
 	eq(_rewards.size(), w.rings.size() - 1, "each ring after the first pays")
-	eq(ev.reward_chest.loot_table, "hidden_chest", "all of them: a hidden chest")
+	eq(ev.reward_chest.loot_table, "event_rich", "all of them: a hidden chest")
 	_drop(f)
 	f = _field([&"wisp"])
 	ev = f.events[0]
@@ -374,7 +374,7 @@ func test_traveler_thanks() -> void:
 	f._gift(ev, pc)
 	eq(got[0].size(), FieldEventKit.THANKS.size(), "a choice of thanks")
 	got[0][1].action.call()
-	eq(_rewards, [[0, FieldEventKit.PURSE_GOLD]], "the purse")
+	check(ev.reward_chest is Chest and _rewards.is_empty(), "the keepsake: a piece, not coins")
 	got[0][0].action.call()
 	eq(pc.progress.inventory.disk_counts.get(&"hp_disk_a", 0), 0, "one of them, not all")
 	_drop(f, pc)

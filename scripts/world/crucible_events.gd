@@ -86,15 +86,15 @@ static func is_done(_h: DungeonEvents, ev: Dictionary) -> bool:
 static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 	match ev.kind:
 		&"breach":
-			h.event_reward.emit(h.scaled(BREACH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
+			h.event_reward.emit(h.shards(BREACH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			if ev.hatched == 0:
-				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0))
+				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0), "event")
 				EventStage.toss(ev.chest)
 				EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 				h.say("Not one hatched. A chest lay under the tanks.")
 		&"surge":
-			h.event_reward.emit(h.scaled(SURGE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
-			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0))
+			h.event_reward.emit(h.shards(SURGE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
+			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0), "event")
 			EventStage.payoff(h, ev.top, EventStage.GOLD, 1)
 			h.say("The grating dies. A chest sits on the crates.")
 		&"researcher":
@@ -107,18 +107,19 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 			ev.person.position = Vector3.ZERO
 			ev.shell.position.z = -1.2   # heaved off them
 			DungeonEventKit._freed(h, ev)
+			DungeonEventKit._prize(h, ev, ev.at + Vector3(0, 0, 1.8))
 			h.say("The researcher gets up and presses a lab log into your hand.")
 		&"racks":
-			h.event_reward.emit(h.scaled(RACKS_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
-			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 3.0))
+			h.event_reward.emit(h.shards(RACKS_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
+			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 3.0), "event")
 			EventStage.toss(ev.chest)
 			EventStage.payoff(h, ev.at, EventStage.GOLD, 2 if ev.woken else 1)
 			h.say("The rack's cache lies open.")
 		&"drone":
 			pass   # buying is the reward (trade_buy)
 		&"overclock":
-			h.event_reward.emit(h.scaled(OVERCLOCK_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
-			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 2.5))
+			h.event_reward.emit(h.shards(OVERCLOCK_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
+			ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 2.5), "event")
 			EventStage.toss(ev.chest)
 			EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 			h.say("The module goes dark. It was guarding a cache.")
