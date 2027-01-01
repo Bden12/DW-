@@ -2,7 +2,7 @@
 
 **The owner's ear, 29 Dec 2026:** the replaced sounds (steps 489-496) and every region's own music and ambience (steps 557, 560) are judged good. The Deep's, the Faults' and the Long Wager's own scores (steps 592, 595) are kept too; their ambience is still the Spire's. Done.
 
-**Progress, 31 Dec 2026 (steps 645-687): playtest 6 is built** ([PLAN-playtest-6.md](PLAN-playtest-6.md), [patch notes](../PATCH-NOTES-playtest-6.md)). No Windows build until the owner asks.
+**Progress, 31 Dec 2026 (steps 645-687): playtest 6 is built** ([PLAN-playtest-6.md](PLAN-playtest-6.md), [patch notes](../PATCH-NOTES-playtest-6.md)). Windows build 0.696 (step 696) has it, with the new menus (688-694).
 - **Difficulty:** Normal's enemies hit harder and an HP Disk every 20 s (651), a parry sign for slow heavy hitters (660), a balance check of the whole round (687).
 - **Boss rooms:** the boss arena standard ([GDD 18](gdd/18-bosses.md)) in all fourteen weak rooms (663-668, 679, 680). **Not played by a person yet:** whether moving while you hit is fun is open.
 - **Fields and dungeons:** readable lasers (648), kill-switch runs and the Cold Core (647), mirror puzzles (646), climbing towers (671), the flare run (672), the citadel's opening (673), the Crucible's trials (678).
@@ -21,7 +21,7 @@ Solarch (654). Touch-ups: Sluiceguard (636), Zenith Sovereign (638), Custodian (
   and for loadouts and loot, the missing camp devices and second floors, and wrong numbers fixed.
 
 **Progress, 24 Dec 2026 (steps 482-504): a Windows build and playtest 5.** [Patch notes](../PATCH-NOTES-playtest-5.md).
-- **Release:** a Windows build (490, rebuilt as 0.504, 0.544, 0.552, 0.555, 0.584, 0.595, 0.602 and 0.609), graphics options (485), safe saves (486).
+- **Release:** a Windows build (490, rebuilt as 0.504, 0.544, 0.552, 0.555, 0.584, 0.595, 0.602, 0.609, 0.631 and 0.696), graphics options (485), safe saves (486).
 - **Look and sound:** our own starter fox (483), evolution films (502), the old sounds rebuilt from CC0 recordings (489, 491-496).
 - **Playtest 5** ([PLAN-playtest-5.md](PLAN-playtest-5.md)): a loading screen (497), Pell's walk and the taught bite (498), two signs (499),
   siege walkers and the order to attack the heart (500), tech by swing speed (501).
