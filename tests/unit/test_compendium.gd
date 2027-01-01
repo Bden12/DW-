@@ -330,7 +330,7 @@ func test_item_systems_have_pages() -> void:
 		check(String(spells.desc).contains(fam), "spell pool " + fam)
 	var forge := _entry("craft", "Forge: reroll and masterwork")
 	check(String(forge.desc).contains(str(Tuning.REROLL_GOLD[0])), "forge prices from Tuning")
-	check(String(_entry("craft", "Blightwell: corruption").desc).contains(str(Tuning.CORRUPT_GOLD[0])), "corruption prices from Tuning")
+	check(String(_entry("craft", "Blightwell: stirring").desc).contains(str(Tuning.CORRUPT_GOLD[0])), "corruption prices from Tuning")
 	check(String(_entry("craft", "Chests and the Curio Trader").desc).contains(str(Tuning.CURIO_STOCK)), "curio stock")
 	check(String(_entry("gear", "Affixes").desc).contains("Stat share"), "affix kinds")
 	var chips := String(_entry("gear", "Sockets, fusion and upgrades").desc)

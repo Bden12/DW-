@@ -1296,7 +1296,7 @@ func _on_siege_won() -> void:
 			Sapstones.add(progress, g, int(stones[g]))
 			told.append("%d %s" % [int(stones[g]), Sapstones.name_of(g)])
 	if not told.is_empty():
-		hud.message("Sapstones: %s. Combine and graft them at the Forge." % ", ".join(told), 9.0)
+		hud.message("Sapstones: %s. They reroll gear at the Forge and stir it at the Blightwell." % ", ".join(told), 9.0)
 	hud.banner("SIEGE WON")
 	_stinger(&"cleared")
 	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.banner(""))
@@ -2374,7 +2374,7 @@ func _collect_item(p: PlayerController, item: Dictionary) -> bool:
 			UnderTrip.take_shard(self, p, item)
 		"material":
 			inv.add_material(item.item)
-			hud.message("Got %s." % item.name, 6.0)
+			hud.message(Materials.pickup_text(p.progress, item.item, item.name), 6.0)
 	return true
 
 

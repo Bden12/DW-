@@ -1558,7 +1558,7 @@ static func open_shardkeeper(menu: MenuScreen, player: PlayerController, scene: 
 		{"text": "Element trees", "icon": "stats", "tag": "%d cores" % ElementTreesPage.total_cores(p), "tag_color": UiStyle.AQUA,
 			"desc": "Five trees of big, loud effects, bought with shards and Aether Cores. One is your primary and goes all the way; a second stops at its first tier.",
 			"action": func(): menu.push("Element trees", func(): return ElementTreesPage.list_page(menu, player))},
-		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Fuse %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
+		{"text": "Upgrade chips", "icon": "upgrade", "desc": "Combine %d copies of a chip and some shards into one chip a grade higher." % Tuning.CHIP_UPGRADE_DUPES,
 			"action": func(): menu.push("Upgrade chips", func(): return _chip_upgrade_page(menu, player))},
 		{"text": "Raise Delta chips", "icon": "upgrade", "tag": "%d attempts" % ChipLevels.total(p) if p.overload_open else "locked",
 			"disabled": not p.overload_open,
@@ -2338,12 +2338,14 @@ static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
 		var item: GearItem = g
 		var why := Corruption.blocker(p, item)
 		var fe := gear_entry(player, item, {"tag": why if why != "" else "%d gold" % Corruption.gold_cost(item)})
+		if why.begins_with("needs "):   # LOCKED is the player's own lock; the row says what is missing (step 705)
+			fe["tag"] = "no gold" if why.ends_with("gold") else "no Sapstone"
 		fe.erase("compare")
 		fe["disabled"] = why != ""
 		fe["action"] = func(): menu.push("Stir %s?" % item.base_name(), func(): return _corrupt_confirm(menu, player, item))
 		out.append(fe)
 	if out.is_empty():
-		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to corrupt."})
+		out.append({"text": "(no gear)", "icon": "lock", "disabled": true, "desc": "Nothing to stir."})
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
@@ -2354,8 +2356,9 @@ static func _corrupt_confirm(menu: MenuScreen, player: PlayerController, g: Gear
 	var odds := "Odds: reroll %d%%, glass twist %d%%, nothing %d%%. It never destroys the item." % [
 		roundi(Tuning.CORRUPT_ODDS.reroll * 100), roundi(Tuning.CORRUPT_ODDS.twist * 100), roundi(Tuning.CORRUPT_ODDS.none * 100)]
 	return [
-		{"text": "Corrupt for %d gold + a %s" % [Corruption.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g))], "icon": "corrupt",
-			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "", "desc": odds,
+		{"text": "Stir for %d gold + a %s" % [Corruption.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g))], "icon": "corrupt",
+			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+			"desc": "%s\n\n%s\n%s" % [odds, Materials.price_line("Gold", p.gold, Corruption.gold_cost(g)), Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1)],
 			"action": func():
 				if not Corruption.pay(p, g):
 					menu.flash("Not yet: %s." % why)
@@ -2375,7 +2378,8 @@ static func _corrupt_confirm(menu: MenuScreen, player: PlayerController, g: Gear
 static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 	menu.hero = player
 	menu.footer = func():
-		return [["material", "%d Spire Cores" % player.progress.inventory.materials.get(Tuning.PRIME_MATERIAL, 0)],
+		return [["gold", str(player.progress.gold)],   # step 705: most of the Forge's work costs gold
+			["material", "%d Spire Core%s" % [Materials.count(player.progress, Tuning.PRIME_MATERIAL), "" if Materials.count(player.progress, Tuning.PRIME_MATERIAL) == 1 else "s"]],
 			["bag", "%d / %d" % [player.progress.inventory.gear.size(), player.progress.inventory.capacity]]]
 	menu.open("Forge", func(): return _forge_root(menu, player),
 		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
@@ -2385,8 +2389,24 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var sp := player.progress
+	# Step 705: what the Forge is best known for comes first, and a first visit says how to get one.
+	for g in player.progress.inventory.weapons():
+		if not g.prime:
+			continue
+		var fe := gear_entry(player, g, {"tag": "%d / %d pts" % [roundi(g.prime_points), PrimeUpgrade.fodder_needed(g.prime_level + 1)]
+			if g.prime_level < Tuning.PRIME_MAX_LEVEL else "max"})
+		fe.erase("compare")
+		fe["action"] = func():
+				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
+				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked), "", false, Callable(),
+					{"paper": 2, "slots": false, "hold": g})
+		out.append(fe)
+	if out.is_empty():
+		out.append({"text": "Raise a Prime weapon", "icon": "lock", "tag": "none in the bag", "disabled": true,
+			"desc": "A Prime weapon can be raised to +%d, and learns an effect at +%s. The Spire Leviathan gives a Prime Longblade on your first clear; after that they are rare drops (%s%% of weapons on Normal, more on harder modes)." % [
+				Tuning.PRIME_MAX_LEVEL, ", +".join(Tuning.PRIME_EFFECT_LEVELS.map(func(v): return str(v))), str(snappedf(Tuning.PRIME_CHANCE[0] * 100.0, 0.1))]})
 	out.append({"text": "Sapstones", "icon": "upgrade", "tag": "%d held" % Sapstones.total(sp),
-		"desc": "Won from the Gate Siege: combine three into the next grade, or graft one onto a chip.",
+		"desc": "Won from Gate Sieges, or bought from the Forge stock. They pay for rerolls, stirring at the Blightwell, and Masterwork Mk %s. Here: combine three into the next grade, or graft one onto a chip." % " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v))),
 		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
 	# Step 165 (B10): reroll one perk or affix; targeted chests from goals.
 	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
@@ -2429,23 +2449,8 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 		"action": func(): menu.push("Forge stock", func(): return _buy_page(menu, player, stock), stock.greeting)})
 	var nchest := BuildTargets.chests(sp)
 	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
-		"desc": "Goal rewards. Open one, pick a theme (a status, a weapon family or an armor family) and it rolls Rare or better gear inside it.",
+		"desc": "Goal rewards. Open one, pick a theme (a status, a weapon family or an armor family) and it rolls Rare or better gear inside it, of the best grade you can use.",
 		"action": func(): menu.push("Targeted chest: choose a kind", func(): return _forge_chest_kinds(menu, player))})
-	for g in player.progress.inventory.weapons():
-		if not g.prime:
-			continue
-		var fe := gear_entry(player, g, {"tag": "%d / %d pts" % [roundi(g.prime_points), PrimeUpgrade.fodder_needed(g.prime_level + 1)]
-			if g.prime_level < Tuning.PRIME_MAX_LEVEL else "max"})
-		fe.erase("compare")
-		fe["action"] = func():
-				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
-				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked), "", false, Callable(),
-					{"paper": 2, "slots": false, "hold": g})
-		out.append(fe)
-	if out.is_empty():
-		out.append({"text": "(no Prime weapons in the bag)", "icon": "lock",
-			"desc": "Prime weapons are rare drops (0.5% of weapons on Normal). The Spire Leviathan gives a Prime Longblade on your first clear.",
-			"disabled": true})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
 	return out
 
@@ -2476,7 +2481,8 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 	var why := Masterwork.blocker(p, g)
 	return [
 		{"text": Masterwork.next_text(g), "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "To Mk %d from here: %d gold in all. You have %d gold." % [Tuning.MASTERWORK_MAX, Masterwork.cost_to_max(g), p.gold],
+			"desc": "To Mk %d from here: %d gold in all. You have %d gold.%s" % [Tuning.MASTERWORK_MAX, Masterwork.cost_to_max(g), p.gold,
+				"\n" + Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1) if Masterwork.needs_stone(g) and g.masterwork < Tuning.MASTERWORK_MAX else ""],
 			"action": func():
 				if not Masterwork.upgrade(p, g):
 					menu.flash("Not yet: %s." % Masterwork.blocker(p, g))
@@ -2568,7 +2574,7 @@ static func _forge_layer_confirm(menu: MenuScreen, player: PlayerController, g: 
 	var row := {"text": "Pure-cut: every roll to its top", "desc": _pure_text(p, g)} if pure else {
 		"text": "Aetherforge: +%d%% %s" % [roundi(Tuning.AETHERFORGE_BONUS * 100), "ATK" if g.is_weapon() else "armor stats"],
 		"desc": "Takes %d Faultglass; you have %d. It works on the piece's own stats, not its affixes or chips. Once per piece, for good." % [
-			Tuning.AETHERFORGE_COST, Aetherforge.glass(p)]}
+			Tuning.AETHERFORGE_COST, Aetherforge.glass(p)] + "\n" + Materials.cost_line(p, Aetherforge.GLASS, Tuning.AETHERFORGE_COST)}
 	row.merge({"icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
 		"action": func():
 			if not (PureCut.cut(p, g) if pure else Aetherforge.forge(p, g)):
@@ -2599,7 +2605,7 @@ static func _forge_schematics(menu: MenuScreen, player: PlayerController) -> Arr
 		out.append({"text": Schematics.display_name(id), "icon": "upgrade", "tag": why if why != "" else "craft",
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.gain(), "disabled": why != "",
 			"desc": "%s %s: %s %s. %s" % [d.hint, d.family, ArmorPerks.display_name(d.perk), ArmorPerks.describe(d.perk),
-				"You have %d Lab Scrap." % int(p.inventory.materials.get(Tuning.LAB_SCRAP, 0))],
+				"\n%s\n%s" % [Materials.cost_line(p, Tuning.LAB_SCRAP, Schematics.scrap_cost(id)), Materials.price_line("Shards", Shardkeeper.total(p), Schematics.shard_cost(id))]],
 			"action": func(): menu.ask("Craft %s?" % Schematics.display_name(id),
 				"Costs %d Lab Scrap and %d shards." % [Schematics.scrap_cost(id), Schematics.shard_cost(id)],
 				"Yes, craft it", "No", func():
@@ -2687,7 +2693,8 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 		var label := "Pay a %s + %d gold" % [Sapstones.name_of(Reroll.stone_grade(g)), Reroll.gold_cost(g)] if m == Reroll.STONE \
 			else "Pay %d %s + %d gold" % [Reroll.parts_cost(g), Dismantle.component_name(g), Reroll.gold_cost(g)]
 		out.append({"text": label, "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "Rolls %s anew. You see the result before you choose." % Reroll.target_name(g, t),
+			"desc": "Rolls %s anew. You see the result before you choose.\n\n%s\n%s" % [Reroll.target_name(g, t), Materials.price_line("Gold", p.gold, Reroll.gold_cost(g)),
+				Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1) if m == Reroll.STONE else Materials.cost_line(p, Dismantle.component_id(g), Reroll.parts_cost(g))],
 			"action": func():
 				state.old = Reroll.current(g, t)
 				if Reroll.pay(p, g, t, m):
@@ -2723,7 +2730,7 @@ static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, them
 	for t in themes:
 		var theme: Dictionary = t
 		out.append({"text": theme.name, "icon": "bag", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "Opens one cache: a Mythic %s in this theme, with a perk." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE] if cache else "Opens one chest: Rare or better gear in this theme, with a perk.",
+			"desc": "Opens one cache: a Mythic %s in this theme, with a perk." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE] if cache else "Opens one chest: Rare or better gear in this theme, with a perk. %s" % BuildTargets.chest_grade_text(p, theme),
 			"action": func():
 				var rng := RandomNumberGenerator.new()
 				Sim.reseed(rng)
@@ -2811,6 +2818,9 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 	for f in picked:
 		total += PrimeUpgrade.item_value(f)
 	var why := PrimeUpgrade.blocker(g, picked, p)
+	var short := PrimeUpgrade.shortages(g, picked, p)
+	if short.size() > 1:   # step 705: every shortage at once, not one after another
+		why = "short of " + " + ".join(short)
 	var head := "Upgrade to +%d" % next
 	var info: Array[String] = []
 	if next <= Tuning.PRIME_MAX_LEVEL:
@@ -2818,8 +2828,8 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 			PrimeUpgrade.fodder_needed(next), roundi(g.prime_points), picked.size()])
 		info.append("ATK %d → %d." % [roundi(g.shown_atk()), roundi(g.shown_atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
 		if PrimeUpgrade.needs_material(next):
-			info.append("Needs 1 Spire Core (you have %d)." % p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0))
-		info.append("Needs %d %s (you have %d)." % [Dismantle.upgrade_cost(next), SliceContent.component_name(g.weapon.family), Dismantle.count(p, g.weapon.family)])
+			info.append(Materials.cost_line(p, Tuning.PRIME_MATERIAL, 1))
+		info.append(Materials.cost_line(p, Dismantle.component_id(g), Dismantle.upgrade_cost(next)))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
 			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])

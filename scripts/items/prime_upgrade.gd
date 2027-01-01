@@ -100,6 +100,25 @@ static func blocker(target: GearItem, fodder: Array, p: PlayerProgress) -> Strin
 	return ""
 
 
+## Everything the next level is short of, for the button: ["205 fodder points", "1 Blade Fragments"] (step 705).
+static func shortages(target: GearItem, fodder: Array, p: PlayerProgress) -> Array[String]:
+	var out: Array[String] = []
+	var next := target.prime_level + 1
+	if next > Tuning.PRIME_MAX_LEVEL:
+		return out
+	var total := target.prime_points
+	for g in fodder:
+		total += item_value(g)
+	if total < fodder_needed(next):
+		out.append("%d fodder points" % ceili(fodder_needed(next) - total))
+	if needs_material(next) and not has_material(p):
+		out.append("1 Spire Core")
+	var parts := Dismantle.upgrade_cost(next) - Dismantle.count(p, target.weapon.family)
+	if parts > 0:
+		out.append("%d %s" % [parts, SliceContent.component_name(target.weapon.family)])
+	return out
+
+
 ## Feeds `fodder` to `target` and raises it one level. Overflow points carry over.
 ## Returns false (and changes nothing) if blocker() isn't empty.
 static func upgrade(target: GearItem, fodder: Array, p: PlayerProgress) -> bool:

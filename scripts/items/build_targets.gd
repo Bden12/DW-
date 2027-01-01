@@ -78,17 +78,50 @@ static func is_armor(theme: Dictionary) -> bool:
 	return theme.kind == "afam"
 
 
-## The grade a new theme roll uses: Alpha, Beta once Hard is open, Gamma once Very Hard is.
+## The Curio Trader's grade (and the least a chest pays): Alpha, Beta once Hard is open, Gamma once Very Hard is.
 static func grade_for(p: PlayerProgress) -> Enums.Grade:
 	if p.mode_unlocked(Enums.Mode.VERY_HARD):
 		return Enums.Grade.GAMMA
 	return Enums.Grade.BETA if p.mode_unlocked(Enums.Mode.HARD) else Enums.Grade.ALPHA
 
 
+## Step 705: the best grade an open mode drops.
+static func chest_top(p: PlayerProgress) -> Enums.Grade:
+	var top: int = Tuning.MODE_TOP_GRADE[Enums.Mode.NORMAL]
+	for m in Enums.Mode.values():
+		if p.mode_unlocked(m):
+			top = maxi(top, Tuning.MODE_TOP_GRADE[m])
+	return top as Enums.Grade
+
+
+## Step 705: a targeted chest pays the best grade the player can use in `fam` (tech for a weapon, level for armor), up to
+## `chest_top`, and never under `grade_for` (what it paid before: GDD 06 had promised "your highest open grade").
+static func chest_grade(p: PlayerProgress, fam: String, armor: bool) -> Enums.Grade:
+	var best: int = grade_for(p)
+	for g in range(best + 1, chest_top(p) + 1):
+		var need: float = Tuning.ARMOR_LEVEL_REQ[g] if armor else Tuning.GRADE_TECH_REQ[g]
+		var have: float = p.level if armor else p.tech.get_tech(SliceContent.weapon(fam).type)
+		if have >= need:
+			best = g
+	return best as Enums.Grade
+
+
+## "It will be Gamma." for a theme of one family, "Beta to Gamma, by your tech." for a mixed one.
+static func chest_grade_text(p: PlayerProgress, theme: Dictionary) -> String:
+	var gs: Array = theme.families.map(func(f): return int(chest_grade(p, f, is_armor(theme))))
+	if gs.is_empty():
+		return ""
+	if gs.min() == gs.max():
+		return "It will be %s." % Enums.GRADE_NAMES[gs.max()]
+	return "%s to %s, the best your tech can hold." % [Enums.GRADE_NAMES[gs.min()], Enums.GRADE_NAMES[gs.max()]]
+
+
 ## Rolls one piece of gear inside `theme`: Rare or better (Epic with `epic_chance`), a perk, drop-style affixes.
-## A status theme forces a perk with that status.
-static func make_gear(rng: RandomNumberGenerator, theme: Dictionary, grade: Enums.Grade, epic_chance: float = 0.0) -> GearItem:
+## A status theme forces a perk with that status. `holder` (a chest): the best grade they can use instead of `grade`.
+static func make_gear(rng: RandomNumberGenerator, theme: Dictionary, grade: Enums.Grade, epic_chance: float = 0.0, holder: PlayerProgress = null) -> GearItem:
 	var fam: String = theme.families[rng.randi() % theme.families.size()]
+	if holder != null:
+		grade = chest_grade(holder, fam, is_armor(theme))
 	var g := GearItem.of_armor(SliceContent.armor(fam, grade)) if is_armor(theme) else GearItem.of_weapon(SliceContent.weapon(fam, grade))
 	var rarity: Enums.Rarity = Enums.Rarity.EPIC if rng.randf() < epic_chance else Tuning.TARGET_CHEST_MIN_RARITY
 	return _finish(rng, theme, g, rarity)
@@ -124,7 +157,7 @@ static func chest_blocker(p: PlayerProgress) -> String:
 static func open_chest(p: PlayerProgress, theme: Dictionary, rng: RandomNumberGenerator) -> GearItem:
 	if chest_blocker(p) != "" or theme.is_empty() or theme.families.is_empty():
 		return null
-	var g := make_gear(rng, theme, grade_for(p), 0.15)
+	var g := make_gear(rng, theme, grade_for(p), 0.15, p)
 	p.items_held[CHEST_ITEM] = chests(p) - 1
 	p.inventory.add_loot(g)
 	return g

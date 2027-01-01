@@ -70,7 +70,7 @@ static func forge_stock() -> Shop:
 	for g in Sapstones.GRADE_NAMES.size():
 		s.entries.append({"name": Sapstones.name_of(g), "price": Tuning.FORGE_SAPSTONE_PRICE[g], "type": "material",
 			"mat": "stone", "grade": g, "group": "Sapstones",
-			"desc": "Pays for a reroll, an early corruption or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
+			"desc": "Pays for a reroll, a stir at the Blightwell or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
 			"make": func(): return Sapstones.item_id(g)})
 	for fam in SliceContent.FAMILIES:
 		var comp_id := SliceContent.component_id(fam)
