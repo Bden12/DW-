@@ -6,7 +6,7 @@ extends RefCounted
 ##   reroll: one random perk or affix changes (built on `Reroll.roll_new` / `Reroll.apply`),
 ##   twist:  the perk becomes a GLASS perk (`GlassPerks`): a big upside with a real downside,
 ##   none:   the price is spent, nothing changes and the item may try again.
-## A reroll or twist marks the piece `warped`, so it can't be corrupted twice.
+## A reroll or twist marks the piece `warped`, so it can't be stirred twice (a Blightseed still can take it). Players see the word "stir" only (step 705).
 
 static func gold_cost(g: GearItem) -> int:
 	return int(Tuning.CORRUPT_GOLD[clampi(g.grade(), 0, Tuning.CORRUPT_GOLD.size() - 1)])
@@ -19,7 +19,7 @@ static func blocker(p: PlayerProgress, g: GearItem) -> String:
 	if g.is_ascended():
 		return Ascension.CLOSED
 	if g.warped:
-		return "already corrupted"
+		return "already stirred"
 	if p.gold < gold_cost(g):
 		return "needs %d gold" % gold_cost(g)
 	if Sapstones.count(p, Reroll.stone_grade(g)) < 1:

@@ -180,9 +180,11 @@ func test_element_infusion_applies_its_status() -> void:
 		pc.weapon_item.chips = [chip]
 		pc._sync_build_rules()
 		var e := _enemy()
+		var landed := false   # asked after each hit: the stack that Jolts spends every Shock, so the last hit can leave none (step 705)
 		for i in 80:
 			pc.build.fire(BuildEvents.HIT, {"enemy": e, "result": {"damage": 10, "blocked": false}})
-		check(e.statuses.has(want[el]), "element %d applies %d" % [el, want[el]])
+			landed = landed or e.statuses.has(want[el])
+		check(landed, "element %d applies %d" % [el, want[el]])
 		_free([pc, e])
 
 

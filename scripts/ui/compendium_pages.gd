@@ -719,7 +719,7 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 
 ## The Blightwell's corruption (steps 169, 398).
 static func _corruption_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("The Blightwell stands on the Services street in camp, across from the Forge. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist marks the piece warped, and a warped piece can't be corrupted again; if nothing happens, it may try again.")
+	var b := B.p("The Blightwell stands on the Services street in camp, across from the Forge. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist uses up the piece's one stir; if nothing happens, it may try again. A stirred piece can still take a Blightseed.")
 	b += B.table(["Outcome", "Chance", "What happens"], [
 		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
 		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
@@ -728,7 +728,7 @@ static func _corruption_entry(_c: Dictionary) -> Dictionary:
 		["Gold"] + Tuning.CORRUPT_GOLD.map(func(v): return str(v))])
 	b += B.note("The glass perks a twist can give are in Glass gear. Sapstones come from the gate siege or the Forge's stock.")
 	b += B.note("The second gamble, with a Blightseed, can ascend an item or shatter it: see Blightwell: ascending.")
-	return _e("Blightwell: corruption", "corrupt", b, "CRAFTING")
+	return _e("Blightwell: stirring", "corrupt", b, "CRAFTING")
 
 
 ## Full corruption, the implicits and where Blightseeds come from (step 406).
@@ -757,9 +757,10 @@ static func _chest_entry(c: Dictionary) -> Dictionary:
 		["Targeted chests", "Some Ledger goals reward one. Open it at the Forge and choose the theme; the gear lands in your bag."],
 		["Curio Trader", "A stall in camp's Market. Every time you come back to camp it shows a new theme: %d pieces at %s the usual price, each with a %s chance to be Epic." % [Tuning.CURIO_STOCK, B.mult(Tuning.CURIO_PREMIUM), B.pct(Tuning.CURIO_EPIC_CHANCE)]],
 		["Themed Fault cache", "Every %dth Aether Fault of tier %d or higher closed inside the clock pays one. Open it at the Forge: a Mythic in your theme, always %s. See Aether Faults." % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER, Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]]],
-		["Grade (chests, trader)", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
+		["Chest grade", "The best you can use (tech for weapons, level for armor), up to the top grade of your hardest open mode, now %s." % Enums.GRADE_NAMES[BuildTargets.chest_top(p)]],
+		["Trader grade", "Alpha at first, Beta once Hard is open, Gamma once Very Hard is."],
 		["Themes", "Statuses: %s. A weapon type or an armor family; a chest may also pick one weapon family." % ", ".join(BuildTargets.statuses().map(func(t): return Enums.STATUS_NAMES[t.status]))]], true)
-	b += B.example(["You have %d targeted chest%s to open; the next one rolls %s gear." % [BuildTargets.chests(p), "" if BuildTargets.chests(p) == 1 else "s", Enums.GRADE_NAMES[BuildTargets.grade_for(p)]]])
+	b += B.example(["You have %d targeted chest%s to open." % [BuildTargets.chests(p), "" if BuildTargets.chests(p) == 1 else "s"]])
 	return _e("Chests and the Curio Trader", "gold", b, "TARGETING")
 
 

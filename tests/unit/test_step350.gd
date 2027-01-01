@@ -18,7 +18,7 @@ func test_tree_preview_is_read_only_and_complete() -> void:
 		eq(rows[0].map_id, tree.start_id, "%s: the start comes first" % id)
 		for r in rows:
 			check(r.disabled and not r.has("action") and not r.has("buy"), "%s: %s can't be bought from the preview" % [id, r.map_id])
-			check(String(r.desc) != "", "%s: %s has text to read" % [id, r.map_id])
+			check(String(r.get("lead", "")) + String(r.desc) != "", "%s: %s has text to read" % [id, r.map_id])
 			check(r.map_state in [TreeMap.START, TreeMap.PREVIEW], "%s: %s shows no buy state" % [id, r.map_id])
 
 

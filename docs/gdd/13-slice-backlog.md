@@ -153,6 +153,7 @@
 | The playtest 6 balance check | Step 687 (playtest 6 row V): the round's boss rooms measured before and after on the same dice; the balance bot sees four more hazards; a real jump beside the Zenith Sovereign clears her beam; [patch notes](../../PATCH-NOTES-playtest-6.md), numbers in [09](09-world-dungeons.md) "Balance check after playtest 6" |
 | The Thornwarden's corner | Step 695: two briars never cross at his side while he is open, so there is always a place to hit him from ([09](09-world-dungeons.md) "The Thornwarden") |
 | A harsh critic | Step 700 (owner: "a very harsh critic ... to analyze my game"): `harsh-critic` takes one subject across the whole game, scores it, and gives a cure with every complaint; may question settled decisions; report only, and only when the owner asks. His first subject is difficulty ([report](../reviews/2027-01-01-difficulty.md)) |
+| Materials, said clearly | Step 705 (owner: "make it straight forward"; [review](../reviews/2027-01-01-materials.md), stage A): what a material is for at pickup, prices as have / need / from, gold and a Prime row that always shows at the Forge, Stir and Corrupt told apart, targeted chests pay a grade you can use ([06](06-equipment-items.md)) |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

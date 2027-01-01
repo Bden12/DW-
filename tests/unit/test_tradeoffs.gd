@@ -121,7 +121,7 @@ func test_corruption_outcomes_and_once_per_item() -> void:
 	var r := Corruption.resolve(rng, g, "twist")
 	check(GlassPerks.valid(true, g.perk), "twist makes a glass perk")
 	check(g.warped and r.text.contains("Twisted"), "marked")
-	check(Corruption.blocker(p, g) == "already corrupted", "once per item")
+	check(Corruption.blocker(p, g) == "already stirred", "once per item")
 	var h := _drop(rng)
 	var before := h.affixes.duplicate(true)
 	Corruption.resolve(rng, h, "reroll")

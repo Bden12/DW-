@@ -323,5 +323,5 @@ static func effect_text(n: Dictionary) -> String:
 		return n.text
 	var parts: Array = []
 	for st in n.pct:
-		parts.append("+%s%% %s" % [snappedf(float(n.pct[st]) * 100.0, 0.1), GearItem.STAT_SHORT[st]])
+		parts.append("+%s%% %s" % [str(snappedf(float(n.pct[st]) * 100.0, 0.1)).trim_suffix(".0"), GearItem.STAT_SHORT[st]])
 	return ", ".join(parts)
