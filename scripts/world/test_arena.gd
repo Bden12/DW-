@@ -483,6 +483,10 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	if at == &"gate":
 		_place(p, field.waystone.global_position + Vector3(0, 0.1, 2.6))
 		hud.message("The portal's light folds around you... %s, by %s." % [info.name, info.gate_name], 5.0)
+		if field.gate_chest != null:   # step 722: the lamps are for the walk
+			field.gate_chest.skipped = true
+			field.gate_chest.refresh()
+			hud.message("The gate chest's lamps stay dark: they light for those who walk here from the portal.", 7.0)
 	else:
 		_place(p, field.arrival_point())
 		hud.message("%s. %s" % [info.name, info.desc], 6.0)
@@ -992,6 +996,8 @@ func build_field() -> void:
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.explored = hud.minimap._revealed   # step 568: a chain's light only leads to ground the map hasn't uncovered
 	field.choice_requested.connect(_on_field_choice)
+	if field.gate_chest != null:
+		field.gate_chest.used.connect(func(p): _on_chest_opened(field.gate_chest, p))
 	field.trade_requested.connect(_on_field_trade)
 	_wire_ordeal()
 	if not field is SkyreachField:
@@ -1087,7 +1093,12 @@ func build_field() -> void:
 	field.waystone_travel.connect(func(_s, p):
 		_home_with_cover(p, "The waystone carries you back to camp.", 4.0))
 	field.portal_home.connect(func(p):
-		_home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
+		var go := func(): _home_with_cover(p, "Back at the Frontier Camp. Your crossing: %s." % trip_line(), 6.0)
+		if lamps_lost_line() != "" and not menu.is_open():   # step 722: say what leaving costs before it does
+			menu.footer = Callable()
+			menu.ask("Leave for the Frontier Camp?", lamps_lost_line().strip_edges(), "Yes, go home", "No, stay", go)
+		else:
+			go.call())
 
 
 ## (Re)builds the region you're in: the Drowned Spire for a fresh run, and the field with it.
@@ -1324,7 +1335,7 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		return
 	var s := field.siege
 	var build := func() -> Array:
-		var items: Array = [{"text": "Travel back to camp", "desc": "The waystone carries you home.",
+		var items: Array = [{"text": "Travel back to camp", "desc": "The waystone carries you home." + lamps_lost_line(),
 			"action": func():
 				menu.close()
 				field.waystone_travel.emit(field.waystone, p)}]
@@ -1601,8 +1612,16 @@ func trip_text() -> String:
 	return "%s\n%s" % [current_def().name, trip_line()]
 
 
+## " Your 3 gate lamps go out." while a trip has lamps to lose, else "".
+func lamps_lost_line() -> String:
+	var n: int = field.gate_chest.at_stake() if is_instance_valid(field) and field.gate_chest != null else 0
+	return "" if n == 0 else " Your %d gate lamp%s go%s out." % [n, "" if n == 1 else "s", "es" if n == 1 else ""]
+
+
 func trip_line() -> String:
 	var won := field.events_won()
+	if field.gate_chest != null and not field.gate_chest.skipped:
+		return "%s  ·  explored %d%%" % [field.gate_chest.panel_line(), floori(hud.minimap.trip_share() * 100.0 + 0.05)]
 	return "events %d of %d  ·  explored %d%%" % [won[0], won[1], floori(hud.minimap.trip_share() * 100.0 + 0.05)]
 
 
@@ -1704,7 +1723,11 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 ## Step 68: a field event is done: a check mark on the map (it reads `done`), a toast and a chime.
 func _on_event_completed(ev: Dictionary) -> void:
-	_say_event_over(ev, FieldEventKit.title_of(ev.kind), FieldEventKit.claim_line(ev))
+	var lamp := ""
+	if field.gate_chest != null:
+		field.gate_chest.refresh()
+		lamp = field.gate_chest.lamp_line(ev)
+	_say_event_over(ev, FieldEventKit.title_of(ev.kind), FieldEventKit.claim_line(ev) + lamp)
 
 
 ## Step 719: one that got away has already said so; it gets neither the toast nor the chime.
@@ -1712,7 +1735,8 @@ func _say_event_over(ev: Dictionary, title: String, claim := "") -> void:
 	if ev.get("failed", false):
 		Sfx.ui("ui_back", -4.0)
 		return
-	hud.message("Event complete: %s.%s" % [title, claim], 5.0)
+	var line := "Event complete: %s.%s" % [title, claim]
+	hud.message(line, Hud.read_time(line, 5.0))
 	Sfx.ui("ui_confirm", -2.0)
 
 
@@ -1757,14 +1781,19 @@ func _on_milestone(i: int) -> void:
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	progress.add_kill(&"chest")
-	hud.message("The chest creaks open.", 3.0)
+	if chest is GateChest:
+		var n := (chest as GateChest).lit()
+		hud.message("The gate chest opens, %d lamp%s strong." % [n, "" if n == 1 else "s"], 5.0)
+	else:
+		hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
 	var lvl := field_level() if in_field else (deep_level() if in_deep() else dungeon_level(_run_mode()))
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
+	var kind := chest_kind(chest)
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode(), 0 if in_field else dungeon.overload):
-		var made := _make_loot(d, _run_mode())
+		var made := _make_loot(d, _run_mode(), Enums.Element.NEUTRAL, false, kind[0], kind[1])
 		var r := RewardFx.loot_rarity(made)
 		if r > best or (r == best and best == 0):
 			best = r
@@ -2360,8 +2389,19 @@ func _collect_shards(p: PlayerController, n: int) -> bool:
 
 
 ## A drop roll made into an item, with the armor this save and region can give (ArmorPool, step 510).
-func _make_loot(d: Dictionary, m: Enums.Mode, lean: Enums.Element = Enums.Element.NEUTRAL, lab := false) -> Dictionary:
-	return LootFactory.make(rng, d, m, lean, lab, ArmorPool.weights(progress, current_def()))
+func _make_loot(d: Dictionary, m: Enums.Mode, lean: Enums.Element = Enums.Element.NEUTRAL, lab := false, want := "", family := "") -> Dictionary:
+	return LootFactory.make(rng, d, m, lean, lab, ArmorPool.weights(progress, current_def()), want, family)
+
+
+## What a chest's pieces must be: "gear" for an event's prize and the gate's (they promise a piece of gear), else anything.
+static func chest_kind(chest: Chest) -> Array[String]:
+	var table := String(chest.loot_table)
+	if chest is GateChest:
+		match (chest as GateChest).pick:
+			"armor": return ["armor", ""]
+			"weapon": return ["weapon", ""]
+			"family": return ["weapon", (chest as GateChest).pick_family]
+	return ["gear" if table in ["event", "event_rich", "wayside_tall"] or table.begins_with("gate") else "", ""]
 
 
 ## Drops an item (from LootFactory.make, or a key / material) on the floor.
@@ -3019,7 +3059,7 @@ func _on_player_died(_who: Combatant) -> void:
 		if to_shrine:
 			dungeon.run.checkpoint = cp
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
-		"Back to the shrine..." if to_shrine else "Back to camp."])
+		"Back to the shrine..." if to_shrine else ("Back to camp." + lamps_lost_line())])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))
 
 

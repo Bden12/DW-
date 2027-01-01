@@ -1460,6 +1460,10 @@ const DROP_TABLE := {
 	"event_rich":  {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 1.5}},            # ~1 in 3
 	# ... and a chest that only has to be walked up to: one piece where it was 1.5, fewer Epics than an event's.
 	"field_chest": {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	# Step 722: the chest at the gate, by its lamps: 1-2, 3-4 (an Epic more often than not), all 5 (Epic or better, and you pick the kind).
+	"gate_1":      {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 0.6, 3: 0.5}},
+	"gate_3":      {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 4.0}},
+	"gate_5":      {"chance": 1.00, "rolls": 1, "floor": 2, "mults": {3: 0.5}},
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 	# The small chest at the end of a hop trail (step 568).

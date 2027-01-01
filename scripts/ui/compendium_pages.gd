@@ -184,7 +184,8 @@ static func _rarity_entry(_c: Dictionary) -> Dictionary:
 		var better: Array = []
 		for r in d.mults:
 			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
-		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest", "event": "An event's prize", "event_rich": "A harder event's prize", "field_chest": "Chest in a field"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest", "event": "An event's prize", "event_rich": "A harder event's prize", "field_chest": "Chest in a field",
+		"gate_1": "Gate chest, 1-2 lamps", "gate_3": "Gate chest, 3-4 lamps", "gate_5": "Gate chest, all 5 lamps"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
 			", ".join(better) if not better.is_empty() else "-"])
 	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
@@ -1359,6 +1360,7 @@ static func _field_body(c: Dictionary) -> String:
 		["Ordeal", "One in each region: a challenge you may try as often as you like (see Ordeals)."],
 		["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
 		["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
+		["Gate chest", "In Saltmere for now. Each event you win on the way lights one of five lamps by the gate. With 3 the chest there is more often Epic than not; with 5 it is Epic or better and you pick the kind. A knock-out, going home or arriving by waystone means no lamps."],
 		["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones (see The gate siege)."]], true)
 	var kinds: Array = FieldEventKit.TITLES.keys().filter(func(k): return not k in GroundsEvents.KINDS)
 	if _region_open(c, "aetherworks"):

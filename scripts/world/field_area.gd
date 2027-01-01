@@ -88,6 +88,7 @@ var siege: GateSiege
 ## The Realm Portal at C (you arrive beside it from camp; use it to go back).
 var home_portal: RealmPortal
 var home_chest: Chest
+var gate_chest: GateChest   # step 722: lit by the events you win on the way (null where a region has none)
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
 ## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
@@ -1894,12 +1895,21 @@ func lose_event(ev: Dictionary) -> void:
 	event_completed.emit(ev)
 
 
+## Step 722: the gate's chest and its five lamps, near the dungeon's door (Saltmere only for now).
+func _build_gate_chest(at: Vector3) -> void:
+	gate_chest = GateChest.new()
+	gate_chest.field = self
+	gate_chest.position = at
+	add_child(gate_chest)
+	_keep.append(at)
+
+
 ## The milestone chest at the portal home (the field's 100% map reward). Once per trip.
 func place_home_chest() -> Chest:
 	if home_chest:
 		return home_chest
 	var at: Vector3 = home_portal.position if home_portal else arrival_point()
-	home_chest = _chest(at + Vector3(3.0, 0.1, -1.0), "chest")
+	home_chest = _chest(at + Vector3(3.0, 0.1, -1.0), "event_rich")
 	return home_chest
 
 

@@ -189,6 +189,7 @@ func _populate() -> void:
 	_build_course()
 	_build_ordeal()
 	_build_siege()
+	_build_gate_chest(layout.center_v(Vector2i(24, 2)) + Vector3(0, 0.1, -1.5))
 
 
 ## Water you may fall in: the course's stretch of river (its own walls stand along the banks).

@@ -11,11 +11,11 @@ const RARITY_COLORS := [Color(0.92, 0.92, 0.92), Color(0.35, 0.6, 1.0), Color(0.
 ## resistance chips lean to it, so the game hands you the answer to what's been hurting you.
 ## `armor`: family -> weight (ArmorPool.weights); empty is an even pick of the first six.
 static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
-		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false, armor: Dictionary = {}) -> Dictionary:
-	match _pick_kind(rng):
+		lean: Enums.Element = Enums.Element.NEUTRAL, lab: bool = false, armor: Dictionary = {}, want := "", family := "") -> Dictionary:
+	match _pick_kind(rng) if want == "" else _gear_kind(rng, want):
 		"weapon":
 			var fams := SliceContent.FAMILIES
-			var fam: String = fams[rng.randi() % fams.size()]
+			var fam: String = family if family in fams else String(fams[rng.randi() % fams.size()])
 			return _gear(rng, GearItem.of_weapon(SliceContent.weapon(fam, drop.grade)), drop, lean, mode)
 		"armor":
 			var fam := ArmorPool.pick(rng, armor)
@@ -28,6 +28,14 @@ static func make(rng: RandomNumberGenerator, drop: Dictionary, mode: Enums.Mode,
 			var id: StringName = &"hp_disk_a" if r < 0.6 else (&"mp_disk_a" if r < 0.9 else &"cure_disk")
 			var d := SliceContent.disk(id)
 			return {"type": "disk", "item": d, "name": d.display_name, "color": Color(0.5, 1.0, 0.5)}
+
+
+## Step 720: `want` is "gear" (a weapon or armor, never a disk or a chip: what an event promises), "weapon" or "armor".
+static func _gear_kind(rng: RandomNumberGenerator, want: String) -> String:
+	if want != "gear":
+		return want
+	var w: float = Tuning.DROP_KIND_WEIGHTS.weapon
+	return "weapon" if rng.randf() * (w + Tuning.DROP_KIND_WEIGHTS.armor) < w else "armor"
 
 
 static func _pick_kind(rng: RandomNumberGenerator) -> String:
