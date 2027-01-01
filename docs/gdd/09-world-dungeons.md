@@ -1628,6 +1628,7 @@ Owner, after step 712 took the death limits away: "yes, include the harder Thorn
 |---|---|---|
 | Crucible's nine rooms, skilled, Normal (5 and 6 runs) | 273 (183 to 527) | 437 (343 to 541) |
 | The same, Hard (3 and 3) | 614 (414 to 835) | 1074 (927 to 1220) |
+| The same, Very Hard (3 and 3) | 632 (553 to 731) | 1134 (849 to 1475) |
 | Thornwarden, skilled, Very Hard (6 and 6) | 626, his biggest blow 17 | 767, 31 |
 | Thornwarden, skilled, Nightmare (6 and 6) | 1212, 21 | 1618, 42 |
 | Sluiceguard, average hands, Normal (8 and 8) | 153, 34 | 270, 65 |
@@ -1635,6 +1636,7 @@ Owner, after step 712 took the death limits away: "yes, include the harder Thorn
 - **Rooms:** the waves used about half of what a wave may cost; now most of it, a second group drops into six of the nine mid-fight, an Elite Voltoad leads generator 1's second wave and an Elite Bulwark the reactor's. Each enemy pays ×0.7 (`Crucible.ROOM_REWARD`); you finish at level 46-47, as before. Warnings and lasers are unchanged.
 - **The rooms' 25% from playtest 6 (445 to 480 wished) is met** against what they cost before this step; 437 itself is just under the old range.
 - **Still easy on Normal:** the first hall (12) and the tank hall (18).
+- **Very Hard's runs are long for the bot:** two of the three after reached its 1500 s limit in the last two boss fights, every room cleared; Patient Nine takes it about 190 s before and after.
 - **Thornwarden ×2 above Hard** (`BOSS_OWN_DMG`): dropped in step 704 for its falls, which are no target since step 712.
 - **Sluiceguard:** his Elite is back on Normal and he keeps ×1.8, so he is the biggest danger in the room (89 of the 270, the next 50).
 - **Tried and dropped:** Mirebulbs and Sporewings in the rooms (640, a third of it poison and burn you can't answer); the Sluiceguard ×2.4 alone (186); stronger, quicker geysers and ×2.1 (156); ×2.2 with the Elite (283, one blow of 79).
