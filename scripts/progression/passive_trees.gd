@@ -55,7 +55,8 @@ static func trees_for(p: PlayerProgress) -> Array:
 
 
 const _RING := [0.38, 0.54, 0.70, 0.84]   ## path radii: small small small NOTABLE (then the keystone at 0.98)
-const _HUB_R := 0.22
+const _HUB_R := 0.24
+const _HUB_SPREAD := 24.0                 ## step 701: degrees from the hub's middle to each half of its pair, so two medals fit side by side
 const _HUB_DEG := [-90.0, 30.0, 150.0]    ## hub i sits here; keystone i is 60 degrees on, between hub i and hub i+1
 
 
@@ -128,11 +129,12 @@ static func _web(form: StringName, label: String, hubs: Array, keys: Array, path
 		var side: Array = ["a", "b"]
 		for n in 2:
 			var spec: Dictionary = hubs[i][side[n]]
-			var ang: float = _HUB_DEG[i] + (-14.0 if n == 0 else 14.0)
+			var ang: float = _HUB_DEG[i] + (-_HUB_SPREAD if n == 0 else _HUB_SPREAD)
 			var links: Array = [&"start", first_of["%d>%d" % [i, (i + 1) % 3]], first_of["%d>%d" % [i, (i + 2) % 3]]]
 			var node := P.node(StringName("%s_%s" % [hubs[i].id, side[n]]), spec.name, P.NOTABLE,
 				Vector2.from_angle(deg_to_rad(ang)) * _HUB_R, links, spec.text, spec.pct, spec.rule)
 			node["hub"] = StringName(hubs[i].id)
+			node["branch"] = hubs[i].name   # step 701: carved on the map
 			list.append(node)
 	for i in 3:
 		var ks: Dictionary = keys[i]

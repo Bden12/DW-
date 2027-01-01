@@ -527,7 +527,8 @@ static func _view_only(rows: Array) -> Array:
 		r.erase("action")
 		r.erase("buy")
 		r["disabled"] = true
-		r["desc"] = String(r.get("desc", "")).split("\n\nSelect to")[0] + "\n\n" + TREES_AT_CAMP
+		var said := String(r.get("desc", ""))
+		r["desc"] = ((said.split("\n\nSelect to")[0] if not said.begins_with("Select to") else "") + "\n\n" + TREES_AT_CAMP).strip_edges()
 		out.append(r)
 	return out
 
@@ -545,10 +546,7 @@ static func _trees_view_page(menu: MenuScreen, player: PlayerController) -> Arra
 		if tree == null:
 			continue
 		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(_tree_map_entries(menu, player, tree)), "", true,
-			func(entries: Array, at: int) -> Control:
-				var v := TreeMap.new(entries, at)
-				v.title_line = _tree_map_line(player.progress, tree) + "  ·  view only: buy at the Shardkeeper"
-				return v)
+			_tree_view(player, tree, true), {"slim": true})
 		out.append(r)
 	if out.is_empty():
 		out.append({"text": "(no trees yet)", "icon": "lock", "desc": TREES_AT_CAMP})
@@ -561,7 +559,8 @@ static func _element_trees_view_page(menu: MenuScreen, player: PlayerController)
 	for i in ElementTrees.ORDER.size():
 		var tree := ElementTrees.tree(ElementTrees.ORDER[i])
 		var r: Dictionary = rows[i].duplicate()
-		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(ElementTreesPage.tree_page(menu, player, tree)))
+		r["action"] = func(): menu.push(tree.display_name, func(): return _view_only(ElementTreesPage.map_entries(menu, player, tree)), "", true,
+			_tree_view(player, tree, true), {"slim": true})
 		out.append(r)
 	return out
 
@@ -1628,8 +1627,9 @@ static func _trees_page(menu: MenuScreen, player: PlayerController) -> Array:
 		var tree: PassiveTree = t
 		var held := tree.owned(p).size()
 		var earlier := tree.form_id != p.form_id   # step 576: it keeps working and stays open to buy
-		out.append({"text": tree.display_name, "icon": "stats", "tag": "%d owned" % held, "tag_color": UiStyle.AQUA,
-			"desc": "%d shards spent here. A keystone needs %d spent and an Ordeal won%s, and you may own one.%s" % [tree.spent(p), tree.ring_spend, " (done)" if Ordeals.keystones_open(p) else "",
+		out.append({"text": tree.display_name, "icon": TreeLook.icon(tree.form_id), "icon_color": TreeLook.own(tree.form_id),
+			"tag": "%d of %d nodes" % [held, tree.nodes.size() - 1], "tag_color": UiStyle.AQUA,
+			"desc": "%s shards spent here. A keystone needs %s spent and an Ordeal won%s, and you may own one.%s" % [CompendiumEndgame.commas(tree.spent(p)), CompendiumEndgame.commas(tree.ring_spend), " (done)" if Ordeals.keystones_open(p) else "",
 				"\n\nAn earlier form's tree: its nodes keep working, and you can still buy more here." if earlier else ""],
 			"action": func(): push_tree_map(menu, player, tree)})
 	var stones := PassiveTree.respec_stones(p)
@@ -1655,10 +1655,10 @@ static func _tree_page(menu: MenuScreen, player: PlayerController, tree: Passive
 	var stones := PassiveTree.respec_stones(p)
 	var why_not := tree.respec_blocker(p)
 	rows.append({"text": "Respec this tree", "icon": "upgrade", "tag": "%d stones" % stones, "tag_color": UiStyle.AQUA,
-		"desc": "Use a respec stone to take back every node here, %d shards in full.%s" % [tree.spent(p), "" if why_not == "" else "\n\nCan't: %s." % why_not],
+		"desc": "Use a respec stone to take back every node here, %s shards in full.%s" % [CompendiumEndgame.commas(tree.spent(p)), "" if why_not == "" else "\n\nCan't: %s." % why_not],
 		"disabled": why_not != "",
 		"action": func():
-			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %d shards." % tree.spent(p), "Yes, respec", "No, keep it",
+			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %s shards." % CompendiumEndgame.commas(tree.spent(p)), "Yes, respec", "No, keep it",
 				func():
 					var back := tree.respec(p)
 					player.recompute_stats()
@@ -1692,17 +1692,19 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 		state = TreeMap.BUY if buyable else TreeMap.POOR
 	else:
 		tag = "LOCKED"
-	var desc := "%s. %s" % [kind_name, PassiveTree.effect_text(n)]
+	var lead := PassiveTree.effect_text(n)
+	var desc := ""
 	var buy := {}
 	var map_cost := ""
 	if state == TreeMap.BUY or state == TreeMap.POOR:   # M1: the price, large on the card and as a badge on the map
-		buy = {"cost": "%d shards" % tree.cost(p, id), "have": "%d shards" % Shardkeeper.total(p), "ok": buyable, "what": "Buy"}
-		map_cost = str(tree.cost(p, id))
+		buy = {"cost": "%s shards" % CompendiumEndgame.commas(tree.cost(p, id)), "have": "%s shards" % CompendiumEndgame.commas(Shardkeeper.total(p)), "ok": buyable, "what": "Buy"}
+		map_cost = CompendiumEndgame.commas(tree.cost(p, id))
 	var action := func():
 		if owned:
-			var back := tree.refund(p, id)
-			player.recompute_stats()
-			menu.flash("Gave up %s: %d shards back." % [n.name, back])
+			ask_give_up(menu, n.name, "%s of the %s shards you paid" % [CompendiumEndgame.commas(tree.refund_value(p, id)), CompendiumEndgame.commas(int(tree.owned(p)[id]))], func():
+				var back := tree.refund(p, id)
+				player.recompute_stats()
+				menu.flash("Gave up %s: %s shards back." % [n.name, CompendiumEndgame.commas(back)]))
 		elif tree.buy(p, id):
 			player.recompute_stats()
 			menu.flash("%s bought." % n.name)
@@ -1710,11 +1712,12 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 			menu.flash("Can't buy that: %s." % tree.buy_blocker(p, id))
 	var disabled := (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != "")
 	if n.kind == PassiveTree.START:
-		desc = "Where the tree begins. Buy next to a node you own; the farther rings ask for more shards spent here first."
+		lead = "Where the tree begins."
+		desc = "Buy next to a node you own, and work outward to a keystone."
 		disabled = true
 	elif owned:
 		var rb := tree.refund_blocker(p, id)
-		desc += "\n\nSelect to give it up for %d shards (%d%% of what you paid)." % [tree.refund_value(p, id), roundi(Tuning.TREE_REFUND * 100)] \
+		desc += "\n\nSelect to give it up for %s shards (%d%% of what you paid)." % [CompendiumEndgame.commas(tree.refund_value(p, id)), roundi(Tuning.TREE_REFUND * 100)] \
 			if rb == "" else "\n\nCan't give it up: %s." % rb
 	else:
 		var partner := StringName()
@@ -1726,7 +1729,7 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 			var from_n: Dictionary = tree.nodes[partner]
 			state = TreeMap.SWAP
 			buy = {"cost": "%d gold" % Tuning.TREE_HUB_SWAP_FEE, "have": "%d gold" % p.gold, "ok": sb == "", "what": "Swap"}
-			map_cost = str(Tuning.TREE_HUB_SWAP_FEE)
+			map_cost = "%s gold" % CompendiumEndgame.commas(Tuning.TREE_HUB_SWAP_FEE)
 			tag = "%d gold" % Tuning.TREE_HUB_SWAP_FEE
 			desc += "\n\nEither/or with %s, which you own. Select to swap them for %d gold; the shards you paid move with it.%s" % [
 				from_n.name, Tuning.TREE_HUB_SWAP_FEE, "" if sb == "" else "\n\nCan't: %s." % sb]
@@ -1737,13 +1740,13 @@ static func _node_entry(menu: MenuScreen, player: PlayerController, tree: Passiv
 						if tree.swap_hub(p, partner, id):
 							player.recompute_stats()
 							menu.flash("Swapped to %s." % n.name))
-		elif not buyable:
+		elif not buyable and why != "not enough shards":   # that one the price above says, in red and in words
 			desc += "\n\nCan't buy yet: %s." % why
 	var entry := {"order": order, "text": ("%s  (%s)" % [n.name, kind_name.to_lower()]), "title": n.name, "subtitle": kind_name,
-		"icon": "new" if n.kind in [PassiveTree.NOTABLE, PassiveTree.KEY] else "stats",
+		"icon": TreeLook.icon(tree.form_id) if n.kind == PassiveTree.START else TreeLook.glyph(n), "lead": lead, "map_glyph": TreeLook.glyph(n), "map_hub": n.get("hub", &""), "map_branch": n.get("branch", ""),
 		"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
 		"tag": tag, "tag_color": UiStyle.AQUA if (owned or buyable or n.kind == PassiveTree.START) else (UiStyle.loss() if why == "not enough shards" else UiStyle.DIM),
-		"desc": desc, "disabled": disabled, "action": action,
+		"desc": desc.strip_edges(), "disabled": disabled, "action": action,
 		"map_cost": map_cost,
 		"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind, "map_state": state, "map_links": n.links}
 	if not buy.is_empty():
@@ -1761,12 +1764,12 @@ static func _tree_map_entries(menu: MenuScreen, player: PlayerController, tree: 
 			out.append(_node_entry(menu, player, tree, id))
 	var stones := PassiveTree.respec_stones(p)
 	var why_not := tree.respec_blocker(p)
-	out.append({"text": "Respec", "icon": "upgrade", "tag": "%d stones" % stones, "map_kind": TreeMap.BUTTON,
+	out.append({"text": "Respec", "icon": "upgrade", "tag": "%d stone%s" % [stones, "" if stones == 1 else "s"], "map_kind": TreeMap.BUTTON,
 		"title": "Respec this tree",
-		"desc": "Use a respec stone to take back every node here, %d shards in full.%s" % [tree.spent(p), "" if why_not == "" else "\n\nCan't: %s." % why_not],
+		"desc": "Use a respec stone to take back every node here, %s shards in full.%s" % [CompendiumEndgame.commas(tree.spent(p)), "" if why_not == "" else "\n\nCan't: %s." % why_not],
 		"disabled": why_not != "",
 		"action": func():
-			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %d shards." % tree.spent(p), "Yes, respec", "No, keep it",
+			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds all %s shards." % CompendiumEndgame.commas(tree.spent(p)), "Yes, respec", "No, keep it",
 				func():
 					var back := tree.respec(p)
 					player.recompute_stats()
@@ -1777,18 +1780,73 @@ static func _tree_map_entries(menu: MenuScreen, player: PlayerController, tree: 
 	return out
 
 
-static func _tree_map_line(p: PlayerProgress, tree: PassiveTree) -> String:
-	return "%d shards to spend  ·  %d spent here  ·  a keystone needs %d spent%s" % [Shardkeeper.total(p), tree.spent(p), tree.ring_spend,
-		"" if Ordeals.keystones_open(p) or not tree.needs_ordeal() else " and an Ordeal won"]
+## Step 701: giving a node up costs 30% of it, and the button that bought it is the one that sells it, so it asks first.
+static func ask_give_up(menu: MenuScreen, name: String, back: String, yes: Callable) -> void:
+	menu.ask("Give up %s?" % name, "You get %s back." % back, "Yes, give it up", "No, keep it", yes)
 
 
-## Opens one tree as its map page (the Passive trees rows call this).
+## Step 701: what the map's left column says (`TreeMap.facts`): how much of the tree is yours, what you have to spend, what the next node
+## of each kind costs, and what a keystone still waits for (gone once it is met).
+static func tree_facts(p: PlayerProgress, tree: PassiveTree, reads_only := false) -> Dictionary:
+	var num := CompendiumEndgame.commas
+	var element := tree as ElementTree
+	var out := {"count": "%d of %d" % [tree.owned(p).size(), tree.nodes.size() - 1], "count_word": "NODES OWNED"}
+	out["have"] = [["shard", num.call(Shardkeeper.total(p)), "SHARDS TO SPEND"]]
+	if element != null:
+		out.have.append(["core", num.call(ElementTree.cores(p, element.element)), "%s CORES" % String(ElementTrees.NAMES[element.element]).to_upper()])
+		out["second"] = element.role(p) == "secondary"
+		if not tree.owned(p).is_empty():
+			out.count_word = "SECOND TREE" if out.second else "PRIMARY TREE"
+	out["next"] = []
+	for kind in [PassiveTree.SMALL, PassiveTree.NOTABLE, PassiveTree.KEY]:
+		for id in tree.nodes:
+			if tree.nodes[id].kind == kind and _still_open(p, tree, id):
+				var cores: int = element.core_cost(id) if element != null else 0
+				out.next.append([kind, num.call(tree.cost(p, id)) + ("" if cores == 0 else "  +  %d core%s" % [cores, "" if cores == 1 else "s"])])
+				break
+	out["complete"] = out.next.is_empty()
+	out["gate"] = []
+	if not out.next.any(func(n): return n[0] == PassiveTree.KEY):
+		return _reads_only(out) if reads_only else out
+	var short := tree.ring_spend - tree.spent(p)
+	if short > 0 and not out.get("second", false):
+		out.gate.append("%s more shards spent here" % num.call(short))
+	if tree.needs_ordeal() and not Ordeals.keystones_open(p):
+		out.gate.append("An Ordeal won")
+	return _reads_only(out) if reads_only else out
+
+
+static func _reads_only(facts: Dictionary) -> Dictionary:
+	facts["note"] = "View only. Buy at the Shardkeeper in camp."
+	facts.have = []
+	return facts
+
+
+## Could this node ever be bought as the tree stands: not yours, not the other half of a pair you hold, not a second keystone, not past a second
+## element tree's stop.
+static func _still_open(p: PlayerProgress, tree: PassiveTree, id: StringName) -> bool:
+	var n: Dictionary = tree.nodes[id]
+	if tree.is_owned(p, id) or (n.kind == PassiveTree.KEY and tree.keystone_owned(p) != &""):
+		return false
+	if tree is ElementTree:
+		var el := tree as ElementTree
+		return el.role(p) != "secondary" or int(n.tier) <= Tuning.ETREE_SECONDARY_TIER
+	return not tree.hub_partners(id).any(func(o): return tree.is_owned(p, o))
+
+
+## The `view` of a tree's map page.
+static func _tree_view(player: PlayerController, tree: PassiveTree, reads_only := false) -> Callable:
+	return func(entries: Array, at: int) -> Control:
+		var v := TreeMap.new(entries, at, tree.form_id)
+		v.facts = func(): return tree_facts(player.progress, tree, reads_only)
+		v.reads_only = reads_only
+		return v
+
+
+## Opens one tree as its map page (the Passive trees and Element trees rows call this).
 static func push_tree_map(menu: MenuScreen, player: PlayerController, tree: PassiveTree) -> void:
-	menu.push(tree.display_name, func(): return _tree_map_entries(menu, player, tree), "", true,
-		func(entries: Array, at: int) -> Control:
-			var v := TreeMap.new(entries, at)
-			v.title_line = _tree_map_line(player.progress, tree)
-			return v)
+	var build := (func(): return ElementTreesPage.map_entries(menu, player, tree)) if tree is ElementTree else (func(): return _tree_map_entries(menu, player, tree))
+	menu.push(tree.display_name, build, "", true, _tree_view(player, tree), {"slim": true})
 
 
 static func _chip_fusion_page(menu: MenuScreen, player: PlayerController) -> Array:
@@ -2101,17 +2159,19 @@ static func tree_preview_entries(tree: PassiveTree) -> Array:
 	for id in ids:
 		var n: Dictionary = tree.nodes[id]
 		var kind_name: String = {PassiveTree.START: "Start", PassiveTree.SMALL: "Small", PassiveTree.NOTABLE: "Notable", PassiveTree.KEY: "Keystone"}[n.kind]
-		var desc := PassiveTree.effect_text(n)
+		var lead := PassiveTree.effect_text(n)
+		var desc := ""
 		if n.kind == PassiveTree.START:
-			desc = "Where the tree begins. You buy outward from here with shards, one node next to another."
+			lead = "Where the tree begins."
+			desc = "You buy outward from here with shards, one node next to another."
 		for other in tree.hub_partners(id):
 			desc += "\n\nEither/or with %s: you own one of the pair (swap at camp for gold)." % tree.nodes[other].name
 		if n.kind == PassiveTree.KEY:
 			desc += "\n\nA keystone needs an Ordeal won and %d shards spent in this tree, and you may own one." % tree.ring_spend
 		out.append({"text": n.name, "title": n.name, "subtitle": kind_name,
-			"icon": "new" if n.kind in [PassiveTree.NOTABLE, PassiveTree.KEY] else "stats",
+			"icon": TreeLook.icon(tree.form_id) if n.kind == PassiveTree.START else TreeLook.glyph(n), "lead": lead, "map_glyph": TreeLook.glyph(n), "map_hub": n.get("hub", &""), "map_branch": n.get("branch", ""),
 			"pips": 3 if n.kind == PassiveTree.KEY else (2 if n.kind == PassiveTree.NOTABLE else 1),
-			"tag": kind_name.to_upper(), "tag_color": UiStyle.DIM, "desc": desc, "disabled": true,
+			"tag": kind_name.to_upper(), "tag_color": UiStyle.DIM, "desc": desc.strip_edges(), "disabled": true,
 			"map_id": id, "map_name": n.name, "map_pos": n.pos, "map_kind": n.kind,
 			"map_state": TreeMap.START if n.kind == PassiveTree.START else TreeMap.PREVIEW, "map_links": n.links})
 	return out
@@ -2120,10 +2180,10 @@ static func tree_preview_entries(tree: PassiveTree) -> Array:
 static func push_tree_preview(menu: MenuScreen, tree: PassiveTree, f: CreatureFormDef) -> void:
 	menu.push(tree.display_name, func(): return tree_preview_entries(tree), "Preview: read every node before you choose.", true,
 		func(entries: Array, at: int) -> Control:
-			var v := TreeMap.new(entries, at)
+			var v := TreeMap.new(entries, at, tree.form_id)
 			v.preview = true
-			v.title_line = "Preview of %s's tree: it opens to buy once you evolve" % f.display_name
-			return v)
+			v.facts = func(): return {"count": "%d nodes" % (tree.nodes.size() - 1), "count_word": "PREVIEW", "note": "It opens to buy once you evolve into %s." % f.display_name}
+			return v, {"slim": true})
 
 
 ## What choosing this branch shuts: "Pyrefang, Magmaul and Flarelock will be closed for good." ("" if it is the only one).

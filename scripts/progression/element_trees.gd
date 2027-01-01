@@ -8,7 +8,7 @@ extends RefCounted
 ##         ─ N1
 ##
 ## N1 sets up the element's status, NA and NB are build-defining notables, the KEY is a burst (ElementBurst)
-## with its own VFX and sound. Each element's flavour is in the table below; the numbers are Tuning's.
+## with its own VFX and sound. Step 701: the positions are a road that climbs, start at the foot, keystone at the head (`TreeMap` fits them). Each element's flavour is in the table below; the numbers are Tuning's.
 
 const S := Enums.Stat
 const E := Enums.Element
@@ -35,13 +35,13 @@ static func tree(el: Enums.Element) -> ElementTree:
 	var key: Dictionary = d.key
 	return ElementTree.make_element(el, d.title, [
 		P.node(&"start", d.start, P.START, Vector2(0, 0), [&"a1", &"b1", &"n1"], "Where the %s tree begins." % NAMES[el]),
-		P.node(&"a1", d.a1[0], P.SMALL, Vector2(-0.3, -0.2), [&"a2"], "", d.a1[1]),
-		P.node(&"b1", d.b1[0], P.SMALL, Vector2(0.3, -0.2), [&"b2"], "", d.b1[1]),
-		P.node(&"n1", n1.name, P.NOTABLE, Vector2(0, 0.35), [], n1.text, {}, n1.rule),
-		P.node(&"a2", d.a2[0], P.SMALL, Vector2(-0.55, -0.45), [&"na"], "", d.a2[1]),
-		P.node(&"b2", d.b2[0], P.SMALL, Vector2(0.55, -0.45), [&"nb"], "", d.b2[1]),
-		P.node(&"na", na.name, P.NOTABLE, Vector2(-0.5, -0.75), [&"key"], na.text, {}, na.rule),
-		P.node(&"nb", nb.name, P.NOTABLE, Vector2(0.5, -0.75), [&"key"], nb.text, {}, nb.rule),
+		P.node(&"a1", d.a1[0], P.SMALL, Vector2(-0.32, -0.21), [&"a2"], "", d.a1[1]),
+		P.node(&"b1", d.b1[0], P.SMALL, Vector2(0.32, -0.21), [&"b2"], "", d.b1[1]),
+		P.node(&"n1", n1.name, P.NOTABLE, Vector2(0, -0.29), [], n1.text, {}, n1.rule),
+		P.node(&"a2", d.a2[0], P.SMALL, Vector2(-0.52, -0.53), [&"na"], "", d.a2[1]),
+		P.node(&"b2", d.b2[0], P.SMALL, Vector2(0.52, -0.53), [&"nb"], "", d.b2[1]),
+		P.node(&"na", na.name, P.NOTABLE, Vector2(-0.40, -0.80), [&"key"], na.text, {}, na.rule),
+		P.node(&"nb", nb.name, P.NOTABLE, Vector2(0.40, -0.80), [&"key"], nb.text, {}, nb.rule),
 		P.node(&"key", key.name, P.KEY, Vector2(0, -1.0), [], key.text, {}, key.rule),
 	]).with_tiers({&"a1": 1, &"b1": 1, &"n1": 1, &"a2": 2, &"b2": 2, &"na": 2, &"nb": 2, &"key": 3})
 
