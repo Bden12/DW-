@@ -32,7 +32,17 @@ extends Enemy
 ##            sunk in it she takes a real blow and break gauge (`_on_blaze`), more for a bigger web. EmberBlooms give every build fire.
 ##            Lily teaches it with two pools; the Bloom spreads it (spores and the hunt's wake seed it; the Bog Flood drowns it, so burn
 ##            it first); in the Rot Tide the tide feeds it, and fire that runs back along a strand burns that side of the tide off.
-##   HEAVE    she throws something small as she gets up: the venom glob (it was a move of its own, with its own wait), a small wave next.
+## Step 711 (owner: "light bullet hell attacks and very little downtime"): the venom weave. Slow shots (GloamShots, one node), each pattern
+## asking for something else; they bud red where they will leave from, and pillars stop them:
+##   FAN      aimed: one shot at you, then two either side of you. Sidestep the first, stand for the next; or put a pillar between.
+##   RING     all round her with three gaps: get to a gap.
+##   SPIRAL   (Bloom on) arms that turn: walk round her with them. She is winded after it, as after her rings: an opening.
+##   RAIN     (Bloom on, while the sac is whole) rows that drive in from the far wall with lanes in them: keep to the lane, or behind a pillar.
+##   SEEP     (Bloom on) her own gloom spits: every pool near you, openings too. Burn the pools and it stops.
+##   LEAK     while she lies open, rings with wide gaps ooze out of her (half pace in a topple): strike from a gap, and change it.
+##   and two rings over the lily pads in each beat of the flood.
+## A light one (`_weave`) fills every gap she used to wait in: as she heaves up, between two moves, while she calls or eats her brood. It took the
+## place of the glob and the small wave she threw as she rose.
 ## RoyalPressure's hold (no phase ends before RP_PHASE_MOVES moves) and its rule against chained topples apply; no guards.
 ## The leap is her own stage (as the Leviathan's lunge), an arc from her spot to the telegraphed
 ## shadow: never a teleport, she is in the air the whole way.
@@ -50,7 +60,7 @@ signal gloom_shown
 signal burned_now(pools: int)
 
 enum Stage { IDLE, CROAK, LEAP, SUNK, RISE, AIM, LASH, LODGED, RAIN, TOPPLED, ROAR, ROOTS, FLOOD, CALL,
-	HAUL, CRUSHED, DIVE, HUNT, BREACH, ERUPT, BITE, FEAST }
+	HAUL, CRUSHED, DIVE, HUNT, BREACH, ERUPT, BITE, FEAST, SPEW }
 
 const ARENA_HALF := 17.5        # room M: 7 x 7 cells of 5 m
 const WALL_MARGIN := 4.0        # she lands at least this far from a wall
@@ -61,7 +71,7 @@ const START := Vector3(0, 0, -6)   # where she waits, from the arena's centre (n
 const PHASE_HP := [1.0, 0.65, 0.3]
 const PHASE_NAMES := ["", "Lily", "Bloom", "Rot Tide"]
 const MAX_PHASE := 3
-const ATTACK_GAP := [1.0, 1.0, 0.85, 0.7]   # step 577: were 1.5 / 1.5 / 1.25 / 1.0
+const ATTACK_GAP := [0.5, 0.5, 0.5, 0.45]   # step 711: were 1.0 / 1.0 / 0.85 / 0.7
 const CROAK_TELL := 1.2
 const LEAP_TIME := 0.8
 const LEAP_HEIGHT := 6.0
@@ -85,17 +95,12 @@ const PULL_TIME := 0.45
 const PULL_SPEED := 13.0
 const PULL_STOP := 3.4
 const RAIN_TELL := 1.0
-const RAIN_FALL := 1.3
-const RAIN_DROPS := 5
-const RAIN_SPREAD := 6.0
-const RAIN_RADIUS := 2.2
-const RAIN_POOL := 1.6
-const RAIN_BEAT := 0.4          # share of the gap after a rain (its circles are still falling)
+const RAIN_BEAT := 0.4          # share of the gap after a rain (it is still driving across)
 const TOPPLE_TIME := 5.0
 const ROAR_TIME := 1.6
 const ROAR_PUSH := 7.0
 const OPEN_MULT := 1.5
-const BREAK_SHARE := 0.10
+const BREAK_SHARE := 0.15       # step 711: was 0.10: a fifth of the fight was spent toppled
 const BREAK_GROWTH := 1.25
 const SAC_ARC := 120.0          # the rear arc (degrees) the sac can be struck from
 const MERE_EDGE := [0.0, 2.5, 5.5, 5.5]   # the wading band along the walls, by phase (the mere rises)
@@ -104,28 +109,65 @@ const SPORE_CD := 11.0
 const SPORE_WARN := 1.6
 const SPORE_RADIUS := 2.6
 ## Each blow's damage on STR (tools/boss_hits.gd style; row 139 balances them).
-const BLOWS := {"flop": 2.7, "lash": 1.5, "rain": 1.3, "blob": 1.2, "wave": 1.3, "bite": 2.3, "erupt": 2.6, "pillar": 2.0, "blaze": 1.2}
+const BLOWS := {"flop": 2.7, "lash": 1.5, "shot": 1.2, "wave": 1.3, "bite": 2.3, "erupt": 2.6, "pillar": 2.0, "blaze": 1.2}
 const CALL_TELL := 1.4          # the held croak before the Brood call
 const CALL_FIRST := 7.0
-const BLOB_TELL := 0.6          # as she heaves up (the red circle is there already), then the glob flies BLOB_FLIGHT s
-const BLOB_RADIUS := 2.0
-const BLOB_POOL_RADIUS := 2.0
 const CALL_RING := 8.0          # the frogs come out this far round her, at the water's edge side
-## The move rotation by phase; "rain" is skipped once the sac is broken.
-const ROTATION := [[], ["leap", "tongue", "leap", "bite", "leap", "tongue"],
-	["flood", "hunt", "rain", "tongue", "leap", "bite", "hunt", "tongue", "rain", "leap"],
-	["flood", "leap", "roots", "hunt", "tongue", "rain", "leap", "bite", "roots", "hunt", "tongue"]]
+## The move rotation by phase; "rain" is skipped once the sac is broken. Each later phase starts with two short moves: its HP can't pass its end before
+## they are done (RoyalPressure), and a strong build used to stand ten seconds before an "Unbroken" Matriarch waiting for the flood.
+const ROTATION := [[], ["leap", "rings", "tongue", "leap", "bite", "fans"],
+	["flood", "spiral", "hunt", "rain", "tongue", "leap", "rings", "bite", "rain", "hunt", "fans", "leap"],
+	["spiral", "roots", "flood", "rain", "leap", "hunt", "tongue", "spiral", "roots", "bite", "leap", "rain"]]
+## The venom weave (step 711; angles in radians, metres, seconds). Shots bud SHOT_FROM m from her middle, outside her body.
+const SHOT_FROM := 3.3
+const FAN_STEP := 0.28          # between two shots of a fan
+const FAN_BUD := 0.65
+const FAN_SPEED := 5.0
+const FANS := [2, 2, 3, 4]      # volleys of the move, by phase
+const FAN_BEAT := 0.75
+const RING_SLOTS := 18
+const RING_GAPS := 3
+const RING_GAP := [3, 3, 2, 2]  # neighbours missing at each gap, by phase: 5.6 and 4.2 m wide where you stand to strike her
+const RING_BUD := 0.9
+const RING_SPEED := 4.2
+const RINGS := [2, 2, 3, 3]
+const RING_BEAT := 1.3
+const SPIRAL_ARMS := [2, 2, 3, 3]
+const SPIRAL_BUD := 0.8
+const SPIRAL_SPEED := 4.0
+const SPIRAL_BEAT := 0.28
+const SPIRAL_TURN := 0.55       # radians a second: 2.2 m/s where you stand to strike her, a swing's own walk
+const SPIRAL_TIME := [3.4, 3.4, 3.4, 4.8]   # the Rot Tide's turns back halfway
+const RAIN_ROWS := [3, 3, 3, 4]
+const RAIN_ROW_BEAT := 1.7
+const RAIN_SLOT := 1.75
+const RAIN_LANES := 3
+const RAIN_LANE := 3            # slots missing in a lane
+const RAIN_SHIFT := 2           # slots the lanes move from row to row
+const RAIN_SPEED := 4.6
+const SEEP_CD := [0.0, 0.0, 6.0, 5.0]
+const SEEP_BUD := 0.95
+const SEEP_SPEED := 3.6
+const SEEP_POOLS := 3
+const SEEP_NEAR := 3.5          # a pool this near you holds its breath: nothing buds on top of you
+const SEEP_FAR := 14.0
+const PAD_RING := 12            # a flood beat's ring: 3.5 m apart where the pads are
+const LEAK_CD := [2.3, 2.3, 1.9, 1.6]   # s between two rings out of her while she lies open
+const LEAK_FIRST := 0.4
+const PAD_RINGS := [0.2, 1.9]   # when in a beat they bud: past the pads before they shift, and just after
+const WEAVE_CD := [1.5, 1.5, 1.6, 1.6]
+const WINDED := [1.6, 1.6, 2.0, 2.0]
+const WEAVE_ROOM := 40          # no light one while fewer than this many shots fit
 ## Step 391. Leaps in a row by phase (the frenzy): only the last flop sinks her.
 const LEAPS := [1, 1, 2, 3]
 ## The mudwave: after a flop (or an eruption) the mud heaps at the circle's edge for WAVE_SWELL s (the tell), then a wave
 ## WAVE_HEIGHT m high runs out: feet above it are clear. The last flop of a frenzy sends WAVES[phase], WAVE_GAP s apart.
-const WAVE_SWELL := 0.45
+const WAVE_SWELL := 0.65         # step 711: was 0.45, quicker than most people answer
 const WAVE_SPEED := 7.5
 const WAVE_WIDTH := 1.3
 const WAVE_HEIGHT := 0.6
 const WAVE_GAP := 0.9
 const WAVE_REACH := [11.0, 11.0, 13.0, 15.0]
-const HEAVE_REACH := 8.0        # the small wave she shrugs off as she heaves up (step 577)
 const WAVES := [1, 1, 1, 2]
 ## The haul: her tongue round a pillar, she strains HAUL_TIME s (the red lane from it to her), the last FALL_TIME s of it falling.
 const HAUL_TIME := 1.7
@@ -174,7 +216,7 @@ const FLOOD_PAD_RISE := 0.7     # a pad's top above the floor (one jump up, JUMP
 const FLOOD_SAFE_ABOVE := 0.4
 const FLOOD_WARN := 1.5
 const FLOOD_BEAT := 3.5
-const FLOOD_BEATS := 3
+const FLOOD_BEATS := 2          # step 711: was 3, a quarter of the fight on a pad
 const FLOOD_SHIFT_WARN := 1.2
 const FLOOD_PATTERNS := [[0, 2, 4], [1, 3, 5], [0, 1, 3]]
 const FLOOD_START_ANGLE := 0.262   # radians (15 deg): keeps the ring off the tide valves on the axes
@@ -263,7 +305,6 @@ var _brood_due := 0        # clutches owed, dropped at the next rise
 var _roots_fired := false
 var _call_t := CALL_FIRST
 var frog_calls := 0       # tests
-var blobs := 0
 var frogs: Array = []
 var frog_sets: Array = []
 var _flood_next := false   # the leap in hand ends in a flood
@@ -271,6 +312,7 @@ var _flood_hazard: FloorHazard
 var _flood_t := 0.0
 var _flood_beat := -1
 var _flood_shift := false
+var _flood_ring := 0
 ## Step 391.
 var pressure := RoyalPressure.new(self, [], Enums.Element.DARK)   # the hold and the topple rule; no guards, no circles
 var waves_sent := 0       # counters (tests, the bot)
@@ -303,8 +345,19 @@ var gloom: GloomPool
 var embers: Array = []
 var gloom_burns := 0      # counters (tests, the bot): blazes that caught her, small waves as she rose, tide sides burned off
 var gloom_dealt := 0.0
-var rise_throws := 0
 var tide_burns := 0
+## Step 711.
+var shots: GloamShots
+var fans := 0             # counters (tests, the bot)
+var rings := 0
+var spirals := 0
+var seeps := 0
+var _weave_t := 2.5
+var _weave_n := 0
+var _seep_t := 3.0
+var leaks := 0
+var _leak_t := LEAK_FIRST
+var _cues: Array = []     # [s from now, Callable, cast]: volleys of the pattern in hand still to come
 var _tide_out := {}       # side -> seconds until its burned-off tide is back
 var _smear_t := 0.0
 
@@ -390,6 +443,7 @@ func bar_state_text() -> String:
 	match stage:
 		Stage.SUNK: state = "SUNK  ·  STRIKE NOW"
 		Stage.LODGED: state = _stuck_text + "  ·  STRIKE NOW"
+		Stage.SPEW: state = "VENOM  ·  FIND THE GAP"
 		Stage.CRUSHED: state = "CRUSHED  ·  STRIKE NOW"
 		Stage.HAUL: state = "TONGUE CAUGHT ON A PILLAR"
 		Stage.HUNT, Stage.BREACH: state = "UNDER THE MUD"
@@ -494,6 +548,7 @@ func _topple() -> void:
 	_chain = false
 	_chain_n = 0
 	_hunts_left = 0
+	_stop_spewing()
 	_enter(Stage.TOPPLED, TOPPLE_TIME)
 	animate("gm_topple", TOPPLE_TIME)
 	if is_inside_tree():
@@ -558,6 +613,7 @@ func _physics_process(delta: float) -> void:
 		return
 	_check_phase()
 	_tick_spores(delta)
+	_tick_weave(delta)
 	_stage_t -= delta
 	_call_t -= delta
 	_feast_t -= delta
@@ -589,7 +645,7 @@ func _physics_process(delta: float) -> void:
 				_enter(Stage.RISE, RISE_TIME)
 				animate("gm_rise", RISE_TIME)
 				_drop_clutch()
-				_throw_rising()
+				_weave()
 		Stage.RISE:
 			if _stage_t <= 0.0:
 				if _chain:
@@ -600,7 +656,7 @@ func _physics_process(delta: float) -> void:
 		Stage.TOPPLED, Stage.CRUSHED:
 			if _stage_t <= 0.0:
 				_drop_clutch()
-				_throw_rising()
+				_weave()
 				_idle(1.0)
 		Stage.ROOTS:
 			if not _roots_fired and _stage_t <= ROOTS_TIME * (1.0 - EnemyMoves.CONTACT["gm_stomp"]):
@@ -611,6 +667,9 @@ func _physics_process(delta: float) -> void:
 		Stage.LODGED, Stage.ROAR, Stage.RAIN:
 			if _stage_t <= 0.0:
 				_idle(RAIN_BEAT if stage == Stage.RAIN else 1.0)
+		Stage.SPEW:
+			if _stage_t <= 0.0:
+				_winded()
 		Stage.CALL:
 			if _stage_t <= 0.0:
 				_spawn_frogs()
@@ -743,6 +802,9 @@ func _next_move() -> void:
 		"flood": _begin_flood()
 		"bite": _aim_bite()
 		"hunt": _begin_hunt()
+		"fans": _spew_fans()
+		"rings": _spew_rings()
+		"spiral": _spew_spiral()
 
 
 func _check_phase() -> void:
@@ -751,7 +813,7 @@ func _check_phase() -> void:
 	if hp / max_hp > PHASE_HP[phase]:
 		return
 	if stage in [Stage.LEAP, Stage.CROAK, Stage.AIM, Stage.LASH, Stage.FLOOD, Stage.HAUL,
-			Stage.DIVE, Stage.HUNT, Stage.BREACH, Stage.ERUPT]:
+			Stage.DIVE, Stage.HUNT, Stage.BREACH, Stage.ERUPT, Stage.SPEW]:
 		return   # finish the move in hand, then roar
 	phase += 1
 	_move_index = 0
@@ -992,6 +1054,13 @@ func _make_gloom() -> void:
 	gloom.on_tide_lit = _on_tide_lit
 	_spread_gloom()
 	_add_piece(gloom, 0.25)
+	shots = GloamShots.new()
+	shots.half = ARENA_HALF
+	shots.pillars = _standing_points
+	shots.pillar_half = PILLAR_SIZE.x * 0.5
+	shots.on_hit = _shot_lands
+	shots.position = Vector3(center.x, 0.0, center.z)
+	_add_piece(shots, 0.15)
 	for i in EMBERS.size():
 		var e := EmberBloom.plant(center + EMBERS[i], gloom)
 		embers.append(e)
@@ -1071,13 +1140,197 @@ func _tick_tide(delta: float) -> void:
 				gloom.raise_tide(side)
 
 
-## As she heaves up she throws something small, so getting up is not a rest: a glob, then a low wave, by turns.
-func _throw_rising() -> void:
-	rise_throws += 1
-	if rise_throws % 2 == 1:
-		_lob_blob()
+# --- The venom weave (step 711) -----------------------------------------------------------------
+
+func _shot_lands(p: Combatant, mult: float, _volley: int, _at: Vector3) -> void:
+	if not is_dead():
+		_deal(p, _physical(BLOWS.shot * mult).call(p), false, true, "shot")
+
+
+func _can_shoot() -> bool:
+	return is_instance_valid(shots) and shots.is_inside_tree() and not is_dead()
+
+
+## A ring's or an arm's shot: out from her along `angle`.
+func _out(angle: float) -> Array:
+	var d := Vector2(sin(angle), cos(angle))
+	return [Vector3(global_position.x + d.x * SHOT_FROM, 0.0, global_position.z + d.y * SHOT_FROM), d]
+
+
+func _angle_to(p: Vector3) -> float:
+	return atan2(p.x - global_position.x, p.z - global_position.z)
+
+
+## The angles of a ring: every slot but the gaps', evenly round.
+static func ring_angles(turn: float, gap: int) -> Array:
+	var out := []
+	var every := RING_SLOTS / RING_GAPS
+	for i in RING_SLOTS:
+		if i % every >= gap:
+			out.append(turn + TAU * i / RING_SLOTS)
+	return out
+
+
+## The angles of a fan at `aim`: five with one at you, or four with you between two.
+static func fan_angles(aim: float, between: bool) -> Array:
+	return ([-1.5, -0.5, 0.5, 1.5] if between else [-2.0, -1.0, 0.0, 1.0, 2.0]).map(func(k): return aim + FAN_STEP * k)
+
+
+## The slots (of `n`) a row of the rain fills: the lanes start at `first` and lie evenly.
+static func rain_slots(n: int, first: int) -> Array:
+	var every := n / RAIN_LANES
+	return range(n).filter(func(i): return posmod(i - first, every) >= RAIN_LANE or posmod(i - first, n) >= every * RAIN_LANES)
+
+
+func _fan(between: bool, cast: int) -> void:
+	if not _can_shoot() or not is_instance_valid(target):
+		return
+	shots.volley(fan_angles(_angle_to(target.global_position), between).map(_out), FAN_SPEED, FAN_BUD, 0.0, cast)
+
+
+## How a ring is turned so that one of its shots comes at you: a gap is never where you stand, and never more than two shots away.
+func _at_you(gap: int) -> float:
+	var you := _angle_to(target.global_position) if is_instance_valid(target) else 0.0
+	return you - TAU * rng.randi_range(gap, RING_SLOTS / RING_GAPS - 1) / RING_SLOTS
+
+
+func _ring(turn: float, wait: float, cast: int) -> void:
+	shots.volley(ring_angles(turn, RING_GAP[phase]).map(_out), RING_SPEED, RING_BUD, wait, cast)
+
+
+## A light one, between two of her moves: a fan at you, then a ring, by turns.
+func _weave() -> void:
+	_weave_t = SpireLeviathan.mode_gap(WEAVE_CD[phase], mode)
+	if not _can_shoot() or not is_instance_valid(target) or shots.alive() > GloamShots.CAP - WEAVE_ROOM or _marked(target) > 1:
+		return
+	_weave_n += 1
+	if _weave_n % 2 == 1:
+		fans += 1
+		_fan(false, shots.begin_cast())
 	else:
-		_send_waves(global_position, _clear_radius() + 0.8, 1, [], HEAVE_REACH)
+		rings += 1
+		_ring(_at_you(RING_GAP[phase]), 0.0, shots.begin_cast())
+
+
+## Red marks this player stands in.
+func _marked(p: Combatant) -> int:
+	return get_tree().get_nodes_in_group(AttackTelegraph.GROUP).filter(func(t): return t is AttackTelegraph and t.is_danger() \
+		and AttackTelegraph.inside(t.outline(), p.global_position, 0.0)).size()
+
+
+func _tick_weave(delta: float) -> void:
+	for c in _cues:
+		c[0] -= delta
+	while not _cues.is_empty() and _cues[0][0] <= 0.0:
+		(_cues.pop_front()[1] as Callable).call()
+	if not _can_shoot() or hard != null and hard.running():
+		return
+	if is_open():
+		_leak_t -= delta * (Tuning.BOSS_TOPPLE_PACE if stage in [Stage.TOPPLED, Stage.CRUSHED] else 1.0)
+		if _leak_t <= 0.0:
+			_leak_t = SpireLeviathan.mode_gap(LEAK_CD[phase], mode)
+			if shots.alive() <= GloamShots.CAP - WEAVE_ROOM:
+				leaks += 1
+				_ring(_at_you(RING_GAP[phase]), 0.0, shots.begin_cast())
+	else:
+		_leak_t = LEAK_FIRST
+	_weave_t -= delta
+	if _weave_t <= 0.0 and stage in [Stage.IDLE, Stage.RISE, Stage.FEAST, Stage.CALL, Stage.CROAK, Stage.ROOTS] and not _flood_next:
+		_weave()
+	if phase < 2 or stage in [Stage.ROAR, Stage.FLOOD, Stage.SPEW] or _flood_next:
+		return
+	_seep_t -= delta * (Tuning.BOSS_TOPPLE_PACE if stage in [Stage.TOPPLED, Stage.CRUSHED] else 1.0)
+	if _seep_t <= 0.0:
+		_seep_t = SpireLeviathan.mode_gap(SEEP_CD[phase], mode)
+		_seep()
+
+
+## Her gloom spits at you: three slow shots from each of the nearest pools. A floor burned clean is a quiet one.
+func _seep() -> void:
+	if not is_instance_valid(gloom) or not is_instance_valid(target) or shots.alive() > GloamShots.CAP - WEAVE_ROOM:
+		return
+	var you := target.global_position
+	var near: Array = gloom.live().map(func(q): return gloom.world(q.p)).filter(func(w): return Vector2(w.x - you.x, w.z - you.z).length() > SEEP_NEAR \
+		and Vector2(w.x - you.x, w.z - you.z).length() < SEEP_FAR)
+	if near.is_empty():
+		return
+	near.sort_custom(func(a, b): return a.distance_squared_to(you) < b.distance_squared_to(you))
+	seeps += 1
+	var out := []
+	for w in near.slice(0, SEEP_POOLS):
+		var a := atan2(you.x - w.x, you.z - w.z)
+		for k in [-1.0, 0.0, 1.0]:
+			var d := Vector2(sin(a + k * 0.5), cos(a + k * 0.5))
+			out.append([Vector3(w.x + d.x * 0.6, 0.0, w.z + d.y * 0.6), d])
+	shots.volley(out, SEEP_SPEED, SEEP_BUD, 0.0, shots.begin_cast())
+
+
+## She stands and pours it out for `seconds`, then she is winded.
+func _spew(seconds: float, clip: String) -> void:
+	_enter(Stage.SPEW, seconds)
+	animate(clip, seconds)
+	if is_inside_tree():
+		Sfx.play("toad_croak", global_position + Vector3(0, 2.0, 0), 3.0, 0.8)
+
+
+func _spew_fans() -> void:
+	fans += 1
+	var n := int(FANS[phase])
+	_spew(FAN_BUD + FAN_BEAT * (n - 1) + 0.3, "gm_aim")
+	if not _can_shoot():
+		return
+	var cast := shots.begin_cast()
+	for i in n:
+		_cues.append([FAN_BEAT * i, _fan.bind(i % 2 == 1, cast)])
+
+
+func _spew_rings() -> void:
+	rings += 1
+	var n := int(RINGS[phase])
+	_spew(RING_BUD + RING_BEAT * (n - 1) + 0.3, "gm_swell")
+	if not _can_shoot():
+		return
+	var cast := shots.begin_cast()
+	var turn := _at_you(RING_GAP[phase])
+	for i in n:   # the next ring's gaps are half a gap's distance on: one way or the other, never where you stand
+		_ring(turn + TAU / RING_GAPS * 0.5 * i, RING_BEAT * i, cast)
+
+
+func _spew_spiral() -> void:
+	spirals += 1
+	var secs := float(SPIRAL_TIME[phase])
+	_spew(SPIRAL_BUD + secs, "gm_rain")
+	if not _can_shoot():
+		return
+	var cast := shots.begin_cast()
+	var arms := int(SPIRAL_ARMS[phase])
+	var spin := 1.0 if rng.randf() < 0.5 else -1.0
+	var a := _angle_to(target.global_position) + PI / arms if is_instance_valid(target) else 0.0   # you start midway between two arms
+	var t := 0.0
+	while t <= secs:
+		shots.volley(range(arms).map(func(k): return _out(a + TAU * k / arms)), SPIRAL_SPEED, SPIRAL_BUD, t, cast)
+		if phase >= 3 and t >= secs * 0.5:
+			a -= SPIRAL_TURN * SPIRAL_BEAT * spin
+		else:
+			a += SPIRAL_TURN * SPIRAL_BEAT * spin
+		t += SPIRAL_BEAT
+
+
+## It is all out of her: a short opening.
+func _winded() -> void:
+	pressure.move_done()
+	lodges += 1
+	_stuck_text = "WINDED"
+	_enter(Stage.LODGED, WINDED[phase])
+	animate("gm_lodged", WINDED[phase])
+	if is_inside_tree():
+		popup_text("Winded!", Color(0.55, 0.75, 1.0))
+
+
+func _stop_spewing() -> void:
+	_cues.clear()
+	if is_instance_valid(shots):
+		shots.hush()
 
 
 # --- The tongue -----------------------------------------------------------------------------
@@ -1158,42 +1411,30 @@ func _drag_step(delta: float) -> void:
 
 # --- The Bloom: poison rain and the spore waves ------------------------------------------------
 
-## The sac pulses (the held tell), then globs of venom fall on red circles round you; each leaves a
-## small pool. Only while the sac is whole.
+## The sac pumps (the held tell) and the venom drives in from the wall farthest from you, row after row: each has lanes, and the next row's lie a step
+## to one side. A standing pillar keeps off what comes after it. Only while the sac is whole.
 func _rain() -> void:
 	rains += 1
 	pressure.move_done()
 	_enter(Stage.RAIN, RAIN_TELL + 0.4)
 	animate("gm_rain", RAIN_TELL + 0.4)
-	if not is_inside_tree():
+	if not _can_shoot():
 		return
 	Sfx.play("toxic_bubble", global_position + Vector3(0, 2.6, 0), 3.0, 0.6)
-	var aim = _aim()
-	var at: Vector3 = target.global_position
-	for i in RAIN_DROPS:
-		var p := at
-		if i > 0:
-			var a := TAU * (i - 1) / float(RAIN_DROPS - 1) + rng.randf_range(-0.4, 0.4)
-			p = at + Vector3(sin(a), 0, cos(a)) * rng.randf_range(RAIN_SPREAD * 0.5, RAIN_SPREAD)
-		p = _clamp_in_arena(p, 1.5)
-		var t := AttackTelegraph.circle(get_parent(), p, RAIN_RADIUS, RAIN_TELL + RAIN_FALL)
-		var first := i == 0
-		get_tree().create_timer(RAIN_TELL, false).timeout.connect(_fling.bind(p, RAIN_FALL, 0.9))
-		t.landed.connect(func(c, r):
-			if not is_inside_tree() or is_dead():
-				return
-			Sfx.play("toxic_bubble", c, 0.0, 0.9)
-			WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
-			_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.rain),
-				aim if first else null)
-			_gm_pool(c, RAIN_POOL, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, first))
-
-
-## The glob itself, out of the sac (or the mouth once it has burst).
-func _fling(at: Vector3, seconds: float, big: float) -> void:
-	if is_inside_tree() and not is_dead():
-		var from := mouth_point() if sac_broken else global_position + Vector3(0, 4.2, 0) - forward() * 0.8
-		WaterSplash.blob(get_parent(), from, at, seconds, WaterSplash.VENOM, big)
+	var off := target.global_position - center
+	var way := Vector2(signf(off.x), 0) if absf(off.x) > absf(off.z) else Vector2(0, signf(off.z))
+	if way == Vector2.ZERO:
+		way = Vector2(0, 1)
+	var side := Vector2(way.y, -way.x)
+	var n := int(ARENA_HALF * 2.0 / RAIN_SLOT)
+	var first := rng.randi_range(0, n - 1)
+	var shift := RAIN_SHIFT if rng.randf() < 0.5 else -RAIN_SHIFT
+	var cast := shots.begin_cast()
+	for row in int(RAIN_ROWS[phase]):
+		var from := -way * (ARENA_HALF - 0.4)
+		shots.volley(rain_slots(n, posmod(first + shift * row, n)).map(func(i):
+			var o: Vector2 = from + side * ((i - (n - 1) * 0.5) * RAIN_SLOT)
+			return [center + Vector3(o.x, 0.0, o.y), way]), RAIN_SPEED, RAIN_TELL, RAIN_ROW_BEAT * row, cast)
 
 
 ## The Bloom's spore blooms: every SPORE_CD s one set of four island points shows a red circle for
@@ -1385,6 +1626,7 @@ func _start_flood() -> void:
 	_flood_t = 0.0
 	_flood_beat = -1
 	_flood_shift = false
+	_flood_ring = 0
 	flood_live = false
 	if not is_inside_tree():
 		return
@@ -1415,6 +1657,11 @@ func _tick_flood(delta: float) -> void:
 			if is_inside_tree():
 				popup_text("Hop to the lily pads!", Color(0.6, 0.85, 1.0))
 		return
+	if _flood_ring < PAD_RINGS.size() * (_flood_beat + 1) and _can_shoot() \
+			and _flood_t >= FLOOD_BEAT * (_flood_ring / PAD_RINGS.size()) + float(PAD_RINGS[_flood_ring % PAD_RINGS.size()]):
+		_flood_ring += 1
+		var turn := rng.randf() * TAU
+		shots.volley(range(PAD_RING).map(func(i): return _out(turn + TAU * i / PAD_RING)), RING_SPEED, RING_BUD, 0.0, shots.begin_cast(), FLOOD_PAD_RISE)
 	# The next set rises FLOOD_SHIFT_WARN s before the old pads go: that gap is the warning.
 	var beat_end := FLOOD_BEAT * float(_flood_beat + 1)
 	if not _flood_shift and _flood_t >= beat_end - FLOOD_SHIFT_WARN and _flood_beat + 1 < FLOOD_BEATS:
@@ -1615,6 +1862,7 @@ func _free_frogs() -> void:
 func _brood_call() -> void:
 	_call_t = Tuning.MATRIARCH_CALL_CD
 	frog_calls += 1
+	_weave()   # the croak is no rest for you
 	_enter(Stage.CALL, CALL_TELL)
 	animate("gm_swell", CALL_TELL)
 	if is_inside_tree():
@@ -1637,26 +1885,6 @@ func _spawn_frogs() -> void:
 		e.reward_mult = 0.0
 		frogs.append(e)
 		summoned.emit(e))
-
-
-## A glob at where you stand: the red circle shows for the wind-up and the flight, and it leaves a pool of gloom. Thrown as she heaves up
-## (`_throw_rising`): it holds nothing else up.
-func _lob_blob() -> void:
-	blobs += 1
-	if not is_inside_tree() or not is_instance_valid(target):
-		return
-	Sfx.play("toxic_bubble", global_position + Vector3(0, 2.6, 0), 3.0, 0.7)
-	var at := _clamp_in_arena(target.global_position, 1.5)
-	var aim = _aim()
-	var t := AttackTelegraph.circle(get_parent(), at, BLOB_RADIUS, BLOB_TELL + Tuning.MATRIARCH_BLOB_FLIGHT)
-	get_tree().create_timer(BLOB_TELL, false).timeout.connect(_fling.bind(at, Tuning.MATRIARCH_BLOB_FLIGHT, 1.2))
-	t.landed.connect(func(c, r):
-		if not is_inside_tree() or is_dead():
-			return
-		Sfx.play("toxic_bubble", c, 0.0, 0.9)
-		WaterSplash.splash(get_parent(), c, r, WaterSplash.VENOM)
-		_hit_players(func(q, m): return AttackTelegraph.point_in_circle(q, c, r, m), _physical(BLOWS.blob), aim)
-		_gm_pool(c, BLOB_POOL_RADIUS, Tuning.MATRIARCH_GLOOM_LIFE_SMALL, false))
 
 
 # --- Shared helpers -------------------------------------------------------------------------
@@ -1732,6 +1960,8 @@ func _crush() -> void:
 	_lick = {}
 	_hide_tongue()
 	_enter(Stage.CRUSHED, Tuning.MATRIARCH_CRUSHED)
+	if is_instance_valid(shots):
+		shots.rewall()   # a pillar down is cover gone
 	animate("gm_topple", Tuning.MATRIARCH_CRUSHED)
 	crushed_now.emit()
 	if not is_inside_tree():
@@ -1962,6 +2192,7 @@ func _begin_feast() -> void:
 	_feast_t = INF
 	_feast_n = 0
 	feasts += 1
+	_weave()   # she spits while she eats
 	_enter(Stage.FEAST, FEAST_TELL + FEAST_BITE * _live_frogs().size())
 	animate("gm_aim", _stage_t)
 	if not is_inside_tree():
@@ -2099,6 +2330,11 @@ func clear_arena() -> void:
 			e.queue_free()
 	embers.clear()
 	_tide_out.clear()
+	_cues.clear()
+	if is_instance_valid(shots):
+		shots.clear()
+		shots.queue_free()
+	shots = null
 
 
 func _exit_tree() -> void:

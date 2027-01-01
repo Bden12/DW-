@@ -13,12 +13,15 @@ extends SceneTree
 ## [name, phase it needs (0: whatever it is), what starts it, seconds watched]
 const SCRIPT_MOVES := [
 	["idle", 1, "", 3.0], ["leap, flop, wave", 1, "_croak", 6.5], ["tongue, lodged", 1, "_aim_tongue", 4.0], ["bite", 1, "_aim_bite", 3.5],
-	["blob", 1, "_lob_blob", 4.0], ["brood call", 1, "_brood_call", 5.0], ["feast", 1, "_begin_feast", 4.0], ["pillar crushed", 1, "PILLAR", 8.0],
+	["fans", 1, "_spew_fans", 4.0], ["rings", 1, "_spew_rings", 5.0], ["brood call", 1, "_brood_call", 5.0], ["feast", 1, "_begin_feast", 4.0], ["pillar crushed", 1, "PILLAR", 8.0],
 	["topple", 1, "_topple", 5.5], ["sac burst", 1, "_burst_sac", 2.5],
 	["phase 2: the mere", 2, "PHASE", 3.5], ["spores", 2, "SPORES", 4.0], ["rain", 2, "_rain", 5.0], ["flood", 2, "_begin_flood", 21.0],
-	["hunt, eruption", 2, "_begin_hunt", 10.0], ["phase 3: the tide", 3, "PHASE", 3.5], ["root line", 3, "_root_slam", 4.0], ["web of six burns", 3, "BLAZE", 5.0],
+	["spiral", 2, "_spew_spiral", 7.0], ["hunt, eruption", 2, "_begin_hunt", 10.0], ["phase 3: the tide", 3, "PHASE", 3.5], ["root line", 3, "_root_slam", 4.0], ["spiral of three", 3, "_spew_spiral", 8.5], ["web of six burns", 3, "BLAZE", 5.0],
 	["frenzy of three", 3, "_croak", 13.0]]
 
+const SHOT_NEAR := 2.0
+const SHOT_SOON := 1.5
+var shot_on := false
 var arena: Node
 var mode := "frames"
 var secs := 120.0
@@ -46,15 +49,20 @@ var open_s := 0.0
 var dead := 0.0
 var dead_run := 0.0
 var dead_max := 0.0
+var dead_by := {}   # her stage -> s of it
+var threat_till := 0.0   # when the last of the threats seen so far is over (step 711: a short late mark hid a long early one)
 var lost := 0.0
 var took := {}   # what took it: {source: [times, share of max HP]}
 
 
 func _initialize() -> void:
 	var only := -1
+	var one_phase := 0
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("only="):   # one mode: 0 Normal, 1 Hard
 			only = int(a.substr(5))
+		if a.begins_with("phase="):   # and one phase
+			one_phase = int(a.substr(6))
 		if a in ["frames", "pace", "hurt"]:
 			mode = a
 		elif a.begins_with("secs="):
@@ -62,7 +70,7 @@ func _initialize() -> void:
 	if mode != "frames":
 		for m in [Enums.Mode.NORMAL, Enums.Mode.HARD]:
 			for p in [1, 2, 3]:
-				if only < 0 or only == m:
+				if (only < 0 or only == m) and (one_phase == 0 or one_phase == p):
 					runs.append([m, p])
 	else:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
@@ -265,6 +273,7 @@ func _pace(delta: float, player: PlayerController, c: Vector3) -> bool:
 			return true
 		clock = 0.0
 		marks = []
+		threat_till = 0.0
 		seen = {}
 		_back_to_one()
 		gm.mode = runs[run_i][0]
@@ -301,15 +310,24 @@ func _pace(delta: float, player: PlayerController, c: Vector3) -> bool:
 	if gm.stage == GloamMatriarch.Stage.HUNT:   # the wake after you
 		if not hunting:
 			_mark(0.1)
-		marks[-1][1] = clock + 0.05
+		_till(0.05)
 	hunting = gm.stage == GloamMatriarch.Stage.HUNT
-	if gm.flood_live and not marks.is_empty():
-		marks[-1][1] = maxf(marks[-1][1], clock + 0.05)
+	if gm.flood_live:
+		_till(0.05)
+	if _shot_near(player):   # a slow shot that will pass within a stride or two (step 711)
+		if not shot_on:
+			_mark(0.1)
+		_till(0.05)
+		shot_on = true
+	else:
+		shot_on = false
 	# Dead air: nothing to answer and no opening to use.
 	if gm.is_open():
 		open_s += delta
-	elif marks.is_empty() or clock > float(marks[-1][1]):
+	elif clock > threat_till:
 		dead += delta
+		var doing: String = GloamMatriarch.Stage.keys()[gm.stage]
+		dead_by[doing] = float(dead_by.get(doing, 0.0)) + delta
 		dead_run += delta
 		dead_max = maxf(dead_max, dead_run)
 		return false
@@ -354,6 +372,12 @@ func _wet(h: FloorHazard, p: Vector3) -> bool:
 
 
 func _danger(p: Vector3) -> bool:
+	for g in get_nodes_in_group(&"gloam_shots"):   # clear of every shot for the next half second
+		for s in g.seen():
+			var off: Vector2 = s.at - Vector2(p.x, p.z)
+			var v: Vector2 = s.vel
+			if s.wait < 0.3 and (off + v * clampf(-off.dot(v) / maxf(v.length_squared(), 0.01), 0.0, minf(float(s.left), 0.5))).length() < 1.1:
+				return true
 	for n in gm.get_parent().get_children():
 		if n is AttackTelegraph and n.color != AttackTelegraph.BUFF and n._t > 0.3 and n.radius < 12.0:
 			var o: Vector3 = n.global_position
@@ -374,7 +398,24 @@ func _danger(p: Vector3) -> bool:
 
 
 ## A threat begins now and is over `lasts` s later. Marks that appear together (a rain's circles) are one threat.
+func _till(more: float) -> void:
+	threat_till = maxf(threat_till, clock + more)
+
+
+## A shot that is out (or budding) and will pass within SHOT_NEAR of where the player stands, soon.
+func _shot_near(player: PlayerController) -> bool:
+	for g in get_nodes_in_group(&"gloam_shots"):
+		for s in g.seen():
+			var off: Vector2 = s.at - Vector2(player.global_position.x, player.global_position.z)
+			var v: Vector2 = s.vel
+			var t := clampf(-off.dot(v) / maxf(v.length_squared(), 0.01), 0.0, minf(float(s.left), SHOT_SOON))
+			if s.wait <= SHOT_SOON and (off + v * t).length() < SHOT_NEAR:
+				return true
+	return false
+
+
 func _mark(lasts: float) -> void:
+	_till(lasts)
 	if not marks.is_empty() and clock - float(marks[-1][0]) < 0.25:
 		marks[-1][1] = maxf(marks[-1][1], clock + lasts)
 		return
@@ -389,6 +430,8 @@ func _pace_report() -> void:
 	print("PACE %s phase %d: %3d threats, one every %.1f s (median gap %.1f); open to you %d%% of the time; dead air %d%%, %.1f s at the longest" % [
 		Enums.MODE_NAMES[runs[run_i][0]], runs[run_i][1], marks.size(), secs / maxf(marks.size(), 1.0),
 		gaps[gaps.size() / 2] if not gaps.is_empty() else 0.0, roundi(100.0 * open_s / secs), roundi(100.0 * dead / secs), dead_max])
+	print("  dead air by what she was doing, s: ", dead_by)
+	dead_by = {}
 	if mode == "hurt":
 		print("HURT %s phase %d: %.2f health bars a minute" % [Enums.MODE_NAMES[runs[run_i][0]], runs[run_i][1], lost * 60.0 / secs])
 		var by := took.keys()
