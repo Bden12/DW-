@@ -11,18 +11,56 @@ const STAR_GOLD := Color(1.0, 0.6, 0.12)
 
 
 func _ready() -> void:
-	_lid = build_look(self)
+	var rank := prize_rank(loot_table)
+	var look := Node3D.new()   # the look grows with what is in it; the chest itself stays at 1 (EventStage.toss animates it)
+	look.scale = Vector3.ONE * RANK_SIZE[rank]
+	add_child(look)
+	_lid = build_look(look)
+	_crown(rank)
 	if opened:
 		show_open()
 	var body := StaticBody3D.new()
 	var cs := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.2, 0.7, 0.8)
+	shape.size = Vector3(1.2, 0.7, 0.8) * RANK_SIZE[rank]
 	cs.shape = shape
 	body.add_child(cs)
 	add_child(body)
-	body.position = Vector3(0, 0.35, 0)
+	body.position = Vector3(0, 0.35 * RANK_SIZE[rank], 0)
 	talk_range = 2.2
+
+
+## Step 721: how good a chest is, told by its shape: 0 plain, 1 an event's prize, 2 the best kind. Gold diamonds hang over the
+## lid, one or three, until it is opened, so the better one reads from across the meadow and without its colour.
+const RANKS := {"event": 1, "event_rich": 2, "hidden_chest": 2, "wayside_tall": 2}
+const RANK_SIZE := [1.0, 1.1, 1.3]
+var _gems: Node3D
+
+
+static func prize_rank(table: String) -> int:
+	return 2 if table.begins_with("gate") else int(RANKS.get(table, 0))
+
+
+func _crown(rank: int) -> void:
+	if rank == 0 or opened:
+		return
+	_gems = Node3D.new()
+	_gems.position.y = 1.35 * RANK_SIZE[rank]
+	add_child(_gems)
+	var mat := EnvMaterials.flat(STAR_GOLD, STAR_GOLD, 1.5, 0.2, 0.3)
+	for i in 1 if rank == 1 else 3:
+		var g := MeshInstance3D.new()
+		g.mesh = Pickup._crystal(0.13, 0.26)
+		g.material_override = mat
+		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		g.position = Vector3(0, 0.12 if i == 0 else 0.0, 0) + Vector3([0.0, -0.38, 0.38][i], 0, 0)
+		g.scale = Vector3.ONE * (1.25 if i == 0 else 0.9)
+		_gems.add_child(g)
+
+
+func _uncrown() -> void:
+	if _gems != null:
+		_gems.visible = false
 
 
 ## The starfall chest (art README: Props): a meteoric-iron shell lit through its seams in star
@@ -52,6 +90,7 @@ func interact(p: PlayerController) -> void:
 		return
 	opened = true
 	enabled = false
+	_uncrown()
 	# The lid kick: a snap past open, then it settles back (the anticipation is the small dip).
 	var t := _lid.create_tween()
 	t.tween_property(_lid, "rotation:x", 0.12, 0.06)
@@ -62,6 +101,7 @@ func interact(p: PlayerController) -> void:
 
 ## Opened on an earlier visit (a saved run laid back, step 678): the lid stands up, silently.
 func show_open() -> void:
+	_uncrown()
 	if _lid != null:
 		_lid.rotation.x = -1.9
 

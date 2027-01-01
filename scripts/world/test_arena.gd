@@ -984,11 +984,11 @@ func build_field() -> void:
 		t.wave_started.connect(_on_wave_started)
 	field.field_event.connect(func(_k, text, _at): hud.message(text, Hud.read_time(text, 6.0)))
 	field.bloom_harvested.connect(func(b, _p, n):
-		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0)
+		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0, true)
 		_drop_moss(b.global_position + Vector3(0, 0.5, 0.8), Tuning.DEEP_MOSS.bloom))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.event_completed.connect(_on_event_completed)
-	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, field.worth(sh) if sh > 0 else 0, gold))
+	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, field.worth(sh) if sh > 0 else 0, gold, true))
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.explored = hud.minimap._revealed   # step 568: a chain's light only leads to ground the map hasn't uncovered
 	field.choice_requested.connect(_on_field_choice)
@@ -1031,7 +1031,7 @@ func build_field() -> void:
 		field.waystone.attuned_menu = _on_attuned_stone
 		field.waystone_attuned.connect(func(_s, _p): autosave())
 		field.waystone_travel.connect(func(_s, p): _home_with_cover(p, "The waystone carries you back to camp.", 4.0))
-		field.portal_home.connect(func(p): _home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
+		field.portal_home.connect(func(p): _home_with_cover(p, "Back at the Frontier Camp. Your crossing: %s." % trip_line(), 6.0))
 		return
 	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
 	field.siege.wins_before = int(progress.kills.get(_siege_wins_key(), 0))
@@ -1208,7 +1208,7 @@ func _make_dungeon() -> void:
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
 		ev_host.message.connect(func(text): hud.message(text, 5.0))
 		ev_host.event_completed.connect(func(ev): _say_event_over(ev, DungeonEventKit.title_of(ev.kind)))
-		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold, true))
 		ev_host.choice_requested.connect(_on_field_choice)
 		ev_host.shop_requested.connect(func(ev, p):
 			if menu.is_open():
@@ -1365,6 +1365,8 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 	if is_instance_valid(dungeon) and dungeon.overload > 0:
 		sub += "\n" + OverloadLadder.describe(dungeon.overload)
 	sub += best_time_line(rec)
+	if is_instance_valid(field) and not field.events.is_empty():
+		sub += "\nYour crossing: %s." % trip_line()
 	if is_instance_valid(dungeon) and dungeon.distortion:
 		sub += "\nDISTORTED (%d): %s" % [dungeon.distortion.value(), "  ·  ".join(dungeon.distortion.lines())]
 	menu.footer = Callable()
@@ -1593,6 +1595,17 @@ func _wire_trial(t: CrucibleTrial) -> void:
 		autosave())
 
 
+## Step 721: in a field the panel is about the crossing, not the dungeon's record: what you have won and seen this trip.
+## Counts only; it never says where anything is.
+func trip_text() -> String:
+	return "%s\n%s" % [current_def().name, trip_line()]
+
+
+func trip_line() -> String:
+	var won := field.events_won()
+	return "events %d of %d  ·  explored %d%%" % [won[0], won[1], floori(hud.minimap.trip_share() * 100.0 + 0.05)]
+
+
 func _timer_text() -> String:
 	if in_dell():
 		return ""
@@ -1612,6 +1625,8 @@ func _timer_text() -> String:
 		for t: CrucibleTrial in [(dungeon as Crucible).grid, (dungeon as Crucible).swarm]:
 			if t.timer_text() != "":
 				return t.timer_text()
+	if zone == "field" and is_instance_valid(field) and progress.challenge == null:
+		return trip_text()
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()
@@ -1689,15 +1704,15 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 ## Step 68: a field event is done: a check mark on the map (it reads `done`), a toast and a chime.
 func _on_event_completed(ev: Dictionary) -> void:
-	_say_event_over(ev, FieldEventKit.title_of(ev.kind))
+	_say_event_over(ev, FieldEventKit.title_of(ev.kind), FieldEventKit.claim_line(ev))
 
 
 ## Step 719: one that got away has already said so; it gets neither the toast nor the chime.
-func _say_event_over(ev: Dictionary, title: String) -> void:
+func _say_event_over(ev: Dictionary, title: String, claim := "") -> void:
 	if ev.get("failed", false):
 		Sfx.ui("ui_back", -4.0)
 		return
-	hud.message("Event complete: %s" % title, 4.0)
+	hud.message("Event complete: %s.%s" % [title, claim], 5.0)
 	Sfx.ui("ui_confirm", -2.0)
 
 
@@ -2300,16 +2315,24 @@ func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
 	hud.message("%s A portal opens." % w.falls, 6.0)
 
 
-## Shards split into a few crystals; gold is one coin pile.
-func _drop_currency(at: Vector3, shards: int, gold: int) -> void:
+## Shards split into a few crystals; gold is one coin pile. A `spill` (an event's pay, step 721) is a heap you can see: more
+## crystals the more plain kills it is worth, and coins instead of one pile.
+func _drop_currency(at: Vector3, shards: int, gold: int, spill := false) -> void:
 	@warning_ignore("integer_division")
 	var pieces := clampi(shards / 6 + 1, 1, 6)
+	if spill and shards >= 6:
+		var kills := shards / float(Tuning.ENEMY_SHARDS_PER_LEVEL * maxi(1, field_level() if is_instance_valid(field) else progress.level))
+		pieces = clampi(maxi(pieces if shards < 36 else 3, roundi(kills * 4.0)), 1, 12)
 	for i in pieces:
 		@warning_ignore("integer_division")
 		var n := shards / pieces + (1 if i < shards % pieces else 0)
 		Pickup.spawn(self, at, Pickup.Kind.SHARDS, n, {}, func(p): return _collect_shards(p, n), rng)
-	if gold > 0:
-		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)
+	@warning_ignore("integer_division")
+	var coins := clampi(gold / 7, 1, 9) if spill else 1
+	for i in coins if gold > 0 else 0:
+		@warning_ignore("integer_division")
+		var g := gold / coins + (1 if i < gold % coins else 0)
+		Pickup.spawn(self, at, Pickup.Kind.GOLD, g, {}, func(p): return _collect_gold(p, g), rng)
 
 
 ## Step 413 (GDD 20): glowmoss, the Glimmerwick's food. Region 1 gives it, once you have been down the Deep.

@@ -1503,6 +1503,7 @@ func _bloom(at: Vector3, shards: int) -> AetherBloom:
 	var b := AetherBloom.new()
 	b.position = at
 	b.shards = worth(shards)
+	b.scale = Vector3.ONE * AetherBloom.size_for(shards)
 	add_child(b)
 	b.harvested.connect(func(x, p, n): bloom_harvested.emit(x, p, n))
 	blooms.append(b)
@@ -1848,7 +1849,12 @@ func fire_event(ev: Dictionary) -> void:
 		return
 	ev.fired = true
 	FieldEventKit.fire(self, ev)
-	field_event.emit(ev.kind, ev.text, ev.at)
+	field_event.emit(ev.kind, ev.text + FieldEventKit.prize_line(ev.kind), ev.at)
+
+
+## This trip's events as [won, all of them] (step 721): one that got away is not won.
+func events_won() -> Array[int]:
+	return [events.filter(func(ev): return ev.done and not ev.get("failed", false)).size(), events.size()]
 
 
 ## Whether an event's own goal is met (fights: its pack is down; the meteor: harvested; the

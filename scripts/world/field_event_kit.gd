@@ -48,6 +48,29 @@ const TITLES := {&"meteor": "shard meteor", &"traveler": "lost traveller", &"eli
 	&"supply": "supply drop", &"specimen": "escaped specimen", &"malfunction": "malfunction", &"cache": "data cache"}
 
 
+## Step 721: what an event puts in its chest, said when it starts. The same words as DROP_TABLE's `event` and `event_rich`.
+const RICH: Array[StringName] = [&"elite", &"surge", &"cairns", &"satchel", &"wisp", &"specimen"]
+const NO_CHEST: Array[StringName] = [&"trader", &"well"]   # a bargain and a boon: their own text says what you get
+const PRIZE := "a piece of gear, Rare or better"
+const PRIZE_RICH := "a piece of gear, Rare or better, with a good chance of Epic"
+
+
+## " Prize: ..." for the line an event starts with ("" where its own text says it).
+static func prize_line(kind: StringName) -> String:
+	if kind in NO_CHEST or kind == &"traveler" or not TITLES.has(kind):
+		return ""
+	return " Prize: %s." % (PRIZE_RICH if kind in RICH else PRIZE)
+
+
+## What is left to do for the prize once the event is won ("" if nothing).
+static func claim_line(ev: Dictionary) -> String:
+	if ev.kind == &"rockslide":
+		return " Break the seam: your prize is under it."
+	if ev.has("reward_chest") or ev.kind == &"scout":
+		return " Open the chest for your prize."
+	return ""
+
+
 static func title_of(kind: StringName) -> String:
 	return TITLES.get(kind, String(kind))
 
@@ -108,7 +131,11 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 			var b: AetherBloom = ev.bloom
 			b.shards = f.worth(BloomSurge.SHARDS)
 			b.enabled = true
-			b.scale = Vector3.ONE
+			var big := Vector3.ONE * AetherBloom.size_for(BloomSurge.SHARDS)   # step 721: it grows when you win it (it shrank)
+			if b.is_inside_tree():
+				b.create_tween().tween_property(b, "scale", big, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				b.scale = big
 			_reward_chest(f, ev, f.settle(ev.at + Vector3(2.2, 0, 1.2), ev.at), "event_rich")
 		&"scout":
 			if p:
@@ -390,7 +417,7 @@ static func _meteor(f: FieldArea, ev: Dictionary) -> void:
 		b.visible = true
 		if b.is_inside_tree():
 			b.scale = Vector3.ONE * 0.2
-			b.create_tween().tween_property(b, "scale", Vector3.ONE * 1.35, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+			b.create_tween().tween_property(b, "scale", Vector3.ONE * AetherBloom.size_for(35), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 # --- The lost traveller ------------------------------------------------------------------------------
