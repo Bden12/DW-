@@ -11,68 +11,69 @@ const SOURCE := &"armor"
 const BONUS_MODS := {&"status_secs": BuildEvents.MOD_STATUS_SECS, &"charge": BuildEvents.MOD_CHARGE,
 	&"aim_speed": BuildEvents.MOD_AIM_SPEED}
 
-## id -> [display name, what it does (for the item page and the Compendium)]
+## id -> [display name, what it does (for the item page and the Compendium)]. Step 718: every text says how much, and no number is typed:
+## {key} and {key%} read Tuning.PERK, {-key%} is what is left of 1, capitals are WORDS below. describe() fills them in.
 const INFO := {
 	# Bark Plate: the wall
-	&"rooted": ["Rooted", "Your guard blocks more of a hit; shoves and the Shock jolt are halved."],
-	&"thornbark": ["Thornbark", "A blow you guard hurts the attacker back (if it's close)."],
-	&"last_stand": ["Last Stand", "Falling under a third of your HP makes you Fortified (takes less damage)."],
-	&"bulwark_stance": ["Bulwark Stance", "Guard held a second: the next blow can't break it, and the attacker is Exposed."],
-	&"deep_roots": ["Deep Roots", "Standing still builds up to 3 roots, each cutting damage you take; moving drops them."],
-	&"groundbreaker": ["Groundbreaker", "Your charged blow sends out a shockwave that knocks enemies down."],
+	&"rooted": ["Rooted", "Your guard lets only {v%} of a blow through (30% without it); shoves and the Shock jolt are halved."],
+	&"thornbark": ["Thornbark", "A blow you guard hurts the attacker back for {v%} of it, within {range} m."],
+	&"last_stand": ["Iron Bark", "Falling under {v%} HP makes you Fortified ({FORTIFIED} damage taken) for {secs} s. Once every {cd} s."],
+	&"bulwark_stance": ["Bulwark Stance", "Guard held {held} s: the next blow can't break it, and the attacker is Exposed ({EXPOSED} damage taken). Once every {cd} s."],
+	&"deep_roots": ["Deep Roots", "Every {every} s you stand still grows a root, up to {stacks}: {v%} less damage taken each. Moving drops them."],
+	&"groundbreaker": ["Groundbreaker", "Your charged blow sends out a {radius} m shockwave that knocks enemies down for {stun} s."],
 	# Tide Mail: the ward
-	&"ebb": ["Ebb", "A parry heals you."],
-	&"undertow": ["Undertow", "A parry drags nearby enemies in and Chills them."],
-	&"tidewall": ["Tidewall", "Living through a telegraphed special puts up a short ward."],
-	&"still_water": ["Still Water", "MP comes back twice as fast once you've gone unhit a moment."],
-	&"riptide": ["Riptide", "After a parry, your next blow can't be blocked and hits harder."],
-	&"cleansing_flow": ["Cleansing Flow", "Debuffs on you last half as long; a disk also cures one."],
+	&"ebb": ["Ebb", "A parry heals {v%} of your HP."],
+	&"undertow": ["Undertow", "A parry drags enemies within {radius} m in by {pull} m and Chills them."],
+	&"tidewall": ["Tidewall", "Living through a telegraphed special puts up a ward worth {v%} of your HP. Once every {cd} s."],
+	&"still_water": ["Still Water", "MP comes back {v}x as fast once you've gone {MPDELAY} s unhit."],
+	&"riptide": ["Riptide", "After a parry, your next blow within {secs} s can't be blocked and hits {v%} harder."],
+	&"cleansing_flow": ["Cleansing Flow", "Debuffs on you last {v%} as long; a disk also cures one."],
 	# Cinder Coat: the striker
-	&"kindle": ["Kindle", "Your combo finisher sets what it hits burning."],
-	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies harder."],
-	&"overheat": ["Overheat", "You hit bosses and mini-bosses harder (their break gauges fill faster)."],
-	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy (it hits softer)."],
-	&"stoke": ["Stoke", "Each blow you land stokes you (up to 5) to hit harder; getting hit puts it out."],
-	&"ember_trail": ["Ember Trail", "After a kill your steps leave embers that burn enemies for a few seconds."],
+	&"kindle": ["Kindle", "Your combo finisher sets what it hits burning, every time."],
+	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies {v%} harder."],
+	&"overheat": ["Overheat", "You hit bosses and mini-bosses {v%} harder (their break gauges fill faster)."],
+	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy ({WEAKEN} damage from it)."],
+	&"stoke": ["Stoke", "Each blow you land makes you hit {v%} harder, up to {stacks} times; getting hit puts it out."],
+	&"ember_trail": ["Ember Trail", "For {secs} s after a kill your steps leave embers that burn enemies."],
 	# Step 223: the lab's answer to lasers, rolled on every core (and fixed on the schematic pieces)
-	&"insulated": ["Insulated", "The first laser hit every 8 s is halved."],
+	&"insulated": ["Insulated", "The first laser hit every {cd} s is cut by {v%}."],
 	# Boards
-	&"slipstream": ["Slipstream", "A kill makes you Hastened for a moment (faster on your feet)."],
-	&"afterimage": ["Afterimage", "You dodge a little more often, with any weapon; a dodge makes your next blow a sure critical hit."],
-	&"tailwind": ["Tailwind", "While Hastened you dodge more often, with any weapon."],
-	&"hit_and_run": ["Hit and Run", "Your combo finisher makes you Hastened for a moment."],
-	&"momentum": ["Momentum", "Running for two seconds makes your next blow hit harder."],
-	&"skirmisher": ["Skirmisher", "You take less damage while you are moving."],
-	&"arcane_echo": ["Arcane Echo", "Every third spell costs no MP."],
-	&"leyline": ["Leyline", "Spells cast with your MP over 80% hit harder."],
-	&"quickcast": ["Quickcast", "Your spells come back faster (shorter cooldowns)."],
-	&"mana_shield": ["Mana Shield", "While your MP is over half, part of each hit drains MP instead of HP."],
-	&"spellweave": ["Spellweave", "A spell that hits makes your next weapon blow stronger."],
-	&"wellspring": ["Wellspring", "A kill restores some MP."],
-	&"second_wind": ["Second Wind", "A hit that would knock you out leaves you on 1 HP instead (then a long wait)."],
-	&"bloodwell": ["Bloodwell", "Healing from disks and spells is stronger."],
-	&"lifebloom": ["Lifebloom", "After a few seconds unhit, your HP slowly comes back."],
-	&"overflow": ["Overflow", "Healing past full HP becomes a ward."],
-	&"heartguard": ["Heartguard", "An HP disk also makes you Fortified (takes less damage)."],
-	&"endurance": ["Endurance", "You take less damage while your HP is high."],
-	&"live_wire": ["Live Wire", "A critical hit on a Shocked enemy arcs on to two more."],
-	&"overcharge": ["Overcharge", "Every fifth critical hit strikes again at full strength."],
-	&"static_skin": ["Static Skin", "An enemy that hurts you is Shocked."],
-	&"festering": ["Festering", "Your Poison and Bleed last longer."],
-	&"contagion": ["Contagion", "A Poisoned enemy that dies passes its Poison to the nearest one, also when the Poison killed it."],
+	&"slipstream": ["Slipstream", "A kill makes you Hastened ({HASTENED} run speed) for {v} s."],
+	&"afterimage": ["Afterimage", "+{v%} dodge with any weapon; a dodge makes your next blow within {secs} s a sure critical hit."],
+	&"tailwind": ["Tailwind", "While Hastened you have +{v%} dodge, with any weapon."],
+	&"hit_and_run": ["Hit and Run", "Your combo finisher makes you Hastened ({HASTENED} run speed) for {secs} s."],
+	&"momentum": ["Momentum", "Running for {RUN} s makes your next blow within {secs} s hit {v%} harder."],
+	&"skirmisher": ["Skirmisher", "You take {v%} less damage while you are moving."],
+	&"arcane_echo": ["Arcane Echo", "One spell in every {v} costs no MP."],
+	&"leyline": ["Leyline", "Spells cast with your MP over {above%} hit {v%} harder."],
+	&"quickcast": ["Quickcast", "Your spells' cooldowns are {-v%} shorter."],
+	&"mana_shield": ["Mana Shield", "While your MP is over {above%}, {v%} of each hit drains MP instead of HP (1 MP for {hp_per_mp} HP)."],
+	&"spellweave": ["Spellweave", "A spell that hits makes your next weapon blow within {secs} s {v%} stronger."],
+	&"wellspring": ["Wellspring", "A kill restores {v%} of your MP."],
+	&"second_wind": ["Second Wind", "A hit that would knock you out leaves you on {v} HP instead. Once every {cd} s."],
+	&"bloodwell": ["Bloodwell", "Healing from disks and spells is {v%} stronger."],
+	&"lifebloom": ["Lifebloom", "After {after} s unhit, {v%} of your HP comes back every second."],
+	&"overflow": ["Overflow", "Healing past full HP becomes a ward, up to {v%} of your HP."],
+	&"heartguard": ["Heartguard", "An HP disk also makes you Fortified ({FORTIFIED} damage taken) for {v} s."],
+	&"endurance": ["Endurance", "You take {v%} less damage while your HP is over {above%}."],
+	&"live_wire": ["Live Wire", "A critical hit on a Shocked enemy arcs on to {jumps} more for {v%} of its damage."],
+	&"overcharge": ["Overcharge", "Every {every}th critical hit strikes again for {v%} of its damage."],
+	&"static_skin": ["Static Skin", "An enemy that hurts you is Shocked, every time."],
+	&"festering": ["Festering", "Your Poison and Bleed last {v%} longer."],
+	&"contagion": ["Contagion", "A Poisoned enemy that dies passes its Poison to the nearest one within {radius} m, also when the Poison killed it."],
 	&"harvest": ["Harvest", "Your combo finisher deals all the Poison an enemy has left at once."],
-	&"red_line": ["Red Line", "While your HP is low, your weapons and spells hit harder."],
-	&"blood_price": ["Blood Price", "Each charged blow costs some of your HP (never your last) and hits harder."],
-	&"cornered": ["Cornered", "A kill while your HP is low puts up a ward."],
-	&"volatile": ["Volatile", "Your reactions burst over a wider area."],
-	&"chain_lab": ["Chain Lab", "An enemy you set a reaction off on can react again sooner."],
-	&"residue": ["Residue", "A reaction makes your next blow hit much harder."],
-	&"braced": ["Braced", "You take less damage while holding a charge."],
-	&"breaker": ["Breaker", "Your charged blows hit bosses and mini-bosses harder (their break gauges fill faster)."],
-	&"aftershock": ["Aftershock", "A kill with a charged blow readies your next charge at once."],
-	&"steady_hand": ["Steady Hand", "Your shots hit an enemy at full health much harder."],
-	&"point_blank": ["Point Blank", "Your shots push enemies near you back (Elites half as far, bosses never)."],
-	&"spotter": ["Spotter", "A shot from far away may leave the first enemy it hits Exposed."],
+	&"red_line": ["Red Line", "Under {below%} HP, your weapons and spells hit {v%} harder."],
+	&"blood_price": ["Blood Price", "Each charged blow costs {cost%} of your HP (never your last) and hits {v%} harder."],
+	&"cornered": ["Cornered", "A kill while you are under {below%} HP puts up a ward worth {v%} of your HP."],
+	&"volatile": ["Volatile", "Your reactions burst over {v} m more."],
+	&"chain_lab": ["Chain Lab", "An enemy you set a reaction off on can react again after {v} s ({REACT} s without it)."],
+	&"residue": ["Residue", "A reaction makes your next blow within {secs} s hit {v%} harder."],
+	&"braced": ["Braced", "You take {v%} less damage while holding a charge."],
+	&"breaker": ["Breaker", "Your charged blows hit bosses and mini-bosses {v%} harder (their break gauges fill faster)."],
+	&"aftershock": ["Aftershock", "A kill with a charged blow makes your next charge within {secs} s ready at once."],
+	&"steady_hand": ["Steady Hand", "Your shots hit an enemy at full health {v%} harder."],
+	&"point_blank": ["Point Blank", "Your shots push enemies within {within} m back {v} m (Elites half as far, bosses never)."],
+	&"spotter": ["Spotter", "A shot from over {beyond} m away has a {v%} chance to leave the first enemy it hits Exposed ({EXPOSED} damage taken)."],
 }
 
 ## What each family can roll (only perks whose effect is built).
@@ -189,7 +190,69 @@ static func display_name(id: StringName) -> String:
 
 
 static func describe(id: StringName) -> String:
-	return INFO[id][1] if INFO.has(id) else ""
+	if not INFO.has(id):
+		return ""
+	var out: String = INFO[id][1]
+	while true:
+		var from := out.find("{")
+		if from < 0:
+			return out
+		var to := out.find("}", from)
+		out = out.substr(0, from) + _filled(id, out.substr(from + 1, to - from - 1)) + out.substr(to + 1)
+	return out
+
+
+## One {word} of a perk's text.
+static func _filled(id: StringName, word: String) -> String:
+	var st := Tuning.STATUSES
+	match word:
+		"FORTIFIED":
+			return _signed(st[Enums.Status.FORTIFIED].taken - 1.0)
+		"EXPOSED":
+			return _signed(st[Enums.Status.EXPOSED].taken - 1.0)
+		"WEAKEN":
+			return _signed(st[Enums.Status.WEAKEN].dealt - 1.0)
+		"HASTENED":
+			return _signed(st[Enums.Status.HASTENED].move - 1.0)
+		"MPDELAY":
+			return _plain(Tuning.MP_REGEN_DELAY)
+		"RUN":
+			return _plain(Tuning.RUN_TRIGGER_SECS)
+		"REACT":
+			return _plain(Tuning.REACTION_CD)
+	var share := word.ends_with("%")
+	var left := word.begins_with("-")
+	var v := value(id, word.trim_suffix("%").trim_prefix("-"))
+	if left:
+		v = 1.0 - v
+	return _plain(v * 100.0) + "%" if share else _plain(v)
+
+
+static func _plain(v: float) -> String:
+	return str(snappedf(v, 0.01)).trim_suffix(".0")
+
+
+static func _signed(share: float) -> String:
+	return "%s%s%%" % ["+" if share > 0.0 else "−", _plain(absf(share) * 100.0)]
+
+
+## Step 718: perks that ride something only some weapons have.
+const NEEDS_FINISHER := [&"kindle", &"hit_and_run", &"harvest"]
+const NEEDS_GUN := [&"steady_hand", &"point_blank", &"spotter"]
+
+
+## Why this perk does nothing with `w` in hand ("" = it works). A wand's bolts are blows, not a gun's rounds (PlayerController._throw_bolt).
+static func idle_with(id: StringName, w: WeaponDef) -> String:
+	if w == null:
+		return ""
+	var gun := w.ranged and not w.uses_wisdom()
+	if gun and NEEDS_FINISHER.has(id):
+		return "Does nothing with your %s: guns have no combo finisher." % w.family
+	if not gun and NEEDS_GUN.has(id):
+		return "Does nothing with your %s: it needs a gun." % w.family
+	if w.ranged and id == &"groundbreaker":
+		return "Does nothing with your %s: it needs a charged blow up close." % w.family
+	return ""
 
 
 ## A perk's number (Tuning.PERK).

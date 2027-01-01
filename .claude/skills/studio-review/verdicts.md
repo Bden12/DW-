@@ -5,6 +5,10 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · systems, combat, art · armor · the core makes it, the board spends it, with key stats · accepted ("yes to all three") · must allow many good pairs, nobody forced into the same combo; rolls must feel impactful; PLAN-armor-links
+2027-01-01 · critic · armor · Power chips drown every armor choice: half strength in armor not made for them · accepted · row AL2
+2027-01-01 · systems · armor · Stoke fits every build: the finisher spends it · accepted · row AL2
+2027-01-01 · ui, newcomer, critic · armor · the cards mislead ("0 HP", comparison, no numbers in perk texts) · accepted ("start with fixing the cards") · step 718
 2027-01-01 · combat-director · weapons · no guard for half a second after a heavy finisher lands · accepted ("yes, build the guard after heavy swings") · step 709; the next blow still waits
 2027-01-01 · all four · weapons · Warhammer too weak on one enemy: plain blows up · accepted · step 708 (combo 1.2 / 1.35 / 2.0)
 2027-01-01 · all four · weapons · Double-Head Axe only pays when surrounded: +15% · accepted · step 708

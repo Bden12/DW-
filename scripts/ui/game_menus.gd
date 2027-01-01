@@ -23,15 +23,29 @@ static func gear_icon(g: GearItem) -> String:
 
 
 ## How a piece of gear would change your numbers against `worn` (null: nothing worn there).
-## Keys are MenuScreen.STATS names ("ATK", "HP", ...).
-static func gear_delta(g: GearItem, worn: GearItem) -> Dictionary:
+## Keys are MenuScreen.STATS names ("ATK", "HP", ...) and GearItem.SHARES. Step 718: from your real totals (ShopCompare.sheet).
+static func gear_delta(player: PlayerController, g: GearItem) -> Dictionary:
 	var out := {}
+	var eq := player.progress.equipment
+	var a := ShopCompare.sheet(player.progress, player.form, eq.with(g))
+	var b := ShopCompare.sheet(player.progress, player.form, eq)
+	for k in MenuScreen.STATS + GearItem.SHARES:
+		out[k] = a[k] - b[k]
+	return out
+
+
+## Step 718: the card's blocks, with a line where a perk or a built-in bonus does nothing with the weapon in your hand.
+static func gear_sections(player: PlayerController, g: GearItem) -> Array:
 	if g.is_weapon():
-		out["ATK"] = g.shown_atk() - (worn.shown_atk() if worn else 0.0)
-	var a := g.stat_bonus()
-	var b := worn.stat_bonus() if worn else StatBlock.new()
-	for st in Enums.Stat.values():
-		out[GearItem.STAT_SHORT[st]] = a.get_stat(st) - b.get_stat(st)
+		return g.sections(player.progress.tech.get_tech(g.weapon.type))
+	var out := g.sections()
+	var w := player.weapon
+	var idle := ArmorPerks.idle_with(g.perk, w)
+	for sec in out:
+		if idle != "" and sec.title == "Perk":
+			sec.lines.append("✕ " + idle)
+	if g.armor.bonus == &"aim_speed" and w != null and not (w.ranged and not w.uses_wisdom()):
+		out[0].lines.append("✕ Aiming does nothing with your %s: it needs a gun." % w.family)
 	return out
 
 
@@ -47,7 +61,7 @@ static func worn_for(player: PlayerController, g: GearItem) -> GearItem:
 static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary = {}) -> Dictionary:
 	var eq := player.progress.equipment
 	var worn := worn_for(player, g)
-	var e := {"text": g.row_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
+	var e := {"text": g.row_name(), "desc": "", "sections": gear_sections(player, g), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "".join(g.layers().map(func(l): return "  ·  " + l)),
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
@@ -62,8 +76,8 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	if g.is_weapon() and not g.applied().is_empty():
 		e.merge(reacts_link(player, g.applied()[0][0]))
 	if not eq.is_equipped(g):
-		e["compare"] = gear_delta(g, worn)
-		e["compare_lines"] = ShopCompare.changes(g, worn)
+		e["compare"] = gear_delta(player, g)
+		e["compare_lines"] = ShopCompare.real_changes(player.progress, player.form, g, worn)
 	e.merge(extra, true)
 	# A long blocker ("needs Slash tech 150 (you have 0)") would squeeze the name off the row:
 	# the row says LOCKED and the card spells it out.
@@ -1473,8 +1487,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.erase("on_lock")   # a shop sample isn't yours to lock
 				row.erase("chips_off")
 				row.erase("chips_warn")
-				row.compare = gear_delta(sample, worn_for(player, sample))
-				row.compare_lines = ShopCompare.changes(sample, worn_for(player, sample))
+				row.compare = gear_delta(player, sample)
+				row.compare_lines = ShopCompare.real_changes(player.progress, player.form, sample, worn_for(player, sample))
 			"disk":
 				row.merge({"icon": UiIcon.disk_kind(e.make.call()), "color": UiStyle.AQUA,
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})

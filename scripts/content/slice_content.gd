@@ -1259,6 +1259,14 @@ const ARMOR_LEAN := {
 }
 
 
+## Step 718: the one big number on a piece's card: what its family is for (GearItem.figure reads the key).
+const ARMOR_HEADLINE := {
+	"Bark Plate": "DEF", "Tide Mail": "SPI", "Cinder Coat": "STR", "Storm Harness": "CRIT", "Gloam Shroud": "HP", "Bloodrust Cage": "STR",
+	"Scout Board": "HASTE", "Sage Board": "WIS", "Bulwark Board": "HP", "Catalyst Board": "STATUS TIME", "Siege Board": "CHARGE SPEED",
+	"Longsight Board": "STR",
+}
+
+
 ## Step 128: the cores lean hard and trade off (GDD 06): Bark is the wall (DEF, almost no SPI), Tide
 ## the ward (SPI, little DEF), Cinder the striker (STR, middling guard).
 static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> ArmorDef:

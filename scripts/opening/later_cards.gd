@@ -211,7 +211,7 @@ static func better(g: GearItem, p: PlayerProgress) -> bool:
 			return false
 	else:
 		worn = eq.core if g.armor.slot == ArmorDef.Slot.CORE else eq.board
-	var d: Array = GameMenus.gear_delta(g, worn).values()
+	var d: Array = ShopCompare.piece_delta(g, worn).values()
 	return d.min() >= -0.5 and d.max() >= 0.5
 
 

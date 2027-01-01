@@ -1,8 +1,8 @@
 # Armor cores and boards as a build system (1 January 2027)
 
 All six reviewers looked at this separately (`systems-designer`, `combat-director`, `ui-designer`, `new-player-advocate`, `art-director`,
-`harsh-critic`); this session measured first, checked their evidence and merged the answers. Nothing in the game was changed, and **the
-owner has not judged any of it yet**. Labels: **Fought** (real fights in a test), **Sum** (the game's own formulas), **Read** (in the code), **Estimate**.
+`harsh-critic`); this session measured first, checked their evidence and merged the answers. Nothing in the game was changed.
+**The owner said yes to all three decisions on 1 January 2027; the plan is `docs/PLAN-armor-links.md`, and where the two differ the plan wins.** Labels: **Fought** (real fights in a test), **Sum** (the game's own formulas), **Read** (in the code), **Estimate**.
 
 ## The short version
 Armor matters a lot for staying alive and very little for what your build *is*.
