@@ -96,6 +96,8 @@ metal / edge / grip / cloth, then the trim ladder Alpha to Zeta (Omega is aether
 | Flarelock | 1.15, 0.46, 0.47 | 1.3, 0.14, 0.46 |
 | Ashveil | 1.0, 0.30, 0.41 | 1.25, 0.10, 0.40 |
 
+Every core at every grade, and a few worn: ![armor cores](armor_cores.png)
+
 `ArmorShapes.FIT` holds these with whatever the renders corrected (step 697: Cindrel's core 0.95 and x 0.33, Magmaul's x 1.00).
 
 ## Grade ladders
