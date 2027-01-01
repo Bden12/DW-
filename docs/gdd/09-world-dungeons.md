@@ -633,6 +633,16 @@ shrine 3, outside the Matriarch's arena.
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M`, the Gloam Matriarch's |
 
+**Much harder (step 710, owner: "I'd like for the second dungeon as a whole to be much harder").** The rooms used about half of the 11 points a wave may cost, and every way back was empty.
+- **Rooms:** about 7 points a wave in `A`, 9 in `W`, 10-11 in `N` and `D`; a second group drops in once half a wave is down; an Elite Sporewing leads `N`'s last wave, an Elite Gloomtoad `D`'s.
+  Mirebulbs, Hexlanterns and a Brinecrab join the region's own kinds, so it is not all Sporewings and poison.
+- **The valves wake the ways back** (`_build_wakes`, `AmbushRoom.dormant`): valve 1 the north path, valve 2 the east one before the plates. The valve's line says something stirs.
+- **The vat's brood:** the third valve wakes it, whatever order they were turned in. Two waves rise round the stair, the second led by an Elite Rootstalker; the stair stays shut until they
+  are beaten (`BROOD_KEY` keeps it open in a saved run; a run saved below the stair owes nothing). No gates, but its enemies neither leave the vat nor give up (`AmbushRoom.holds`).
+- **Pay:** more enemies share out what the dungeon paid (`ROOM_REWARD` 0.7, `WAKE_REWARD` 0.3 of XP and shards; loot is whole). Without it you met the bosses 4-5 levels up, and they got easier.
+- **Very Hard and Nightmare:** no second group in the rooms (the nest keeps its pods), and the three new fights are as big as on Normal.
+- **The Thornwarden:** his own blows ×3.6 Normal and ×3.2 Hard (were ×2), HP ×1.7 and ×1.5; as he was above Hard. Numbers: "The Hollow, much harder (step 710)". Shrine 2 stands off the path now.
+
 Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
 `D`), grasping roots in the west gallery only (no roots in a room a Rootstalker fights in on Normal, the Bind rule).
 Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns), `X` the **Trial of the Swarm**
@@ -1590,6 +1600,26 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 - **Kept:** Zero with skilled hands on Normal goes 156 to 192, near the owner's 195. The Solarch stays 1.3x Zero. Warnings are not shorter.
 - **Missed** (fall goals, dropped since in step 712): the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
 - **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
+
+### The Hollow, much harder (step 710)
+Owner: "I'd like for the second dungeon as a whole to be much harder". The whole dungeon without the Matriarch (step 711 rebuilt her), damage in % of max HP. Falls only to look for faults: the bot stands up on the spot, you go back to a shrine outside the fight.
+
+| Hands, mode (runs before, after) | Damage | Falls a run |
+|---|---|---|
+| New, Normal (2, 2) | 1064 to 3437 | 1 to 18.5 |
+| Average, Normal (6, 6) | 815 to 1643 | 0.7 to 3 |
+| Skilled, Normal (3, 6) | 486 to 1262 | 0 to 1.2 |
+| Skilled, Hard (2, 2) | 1157 to 2066 | 2 to 6.5 |
+| Skilled, Very Hard (2, 3) | 1331 to 2910 | 2.5 to 11.3 |
+| Skilled, Nightmare (2, 2) | 2659 to 4620 | 11 to 20.5 |
+
+- **By place, average hands on Normal:** hall 47 to 169, west 239 to 235, north 130 to 303, Thornwarden 161 to 201, `D` 125 to 164, the ways between and the brood 111 to 571. No fall came from a full bar. You finish at level 20-22 (was 19-20).
+- **The Thornwarden alone,** same seeds: Normal 190 to 294 (his own share 37 to 53%), Hard 361 to 483.
+- **Open:** the west wing costs average hands no more than before. Sporewings and poison are still about two thirds of the damage. New hands fall most in the nest's wave, on the woken north path and against the brood.
+
+### The Gloam Matriarch's overhaul (step 711)
+Owner: "much harder". Normal 169 to 303% of max HP a fight, Hard 104 to 197, Very Hard 117 to 425, Nightmare 174 to 467; all won. The table is in GDD 18 "The venom weave".
+`tools/balance_targets.json` `gloamfen_boss` is set again around it.
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

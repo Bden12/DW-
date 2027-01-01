@@ -36,7 +36,7 @@ func _free(list: Array) -> void:
 		if is_instance_valid(n):
 			ModelLibrary.discard(n)
 	for n in _root().get_children():
-		if n is AttackTelegraph or n is FloorHazard or n is EmberBloom:
+		if n is AttackTelegraph or n is FloorHazard or n is EmberBloom or n is GloamShots:
 			n.free()
 
 
@@ -148,13 +148,17 @@ func test_sac_from_behind_or_open_and_its_burst() -> void:
 	e.sac_hp = 1.0
 	e.receive({"damage": 100.0}, behind)
 	check(e.sac_broken and seen.burst, "it bursts")
-	# Broken: no poison rain in the Bloom.
+	# Broken: a thin rain (step 711: bot fights always burst it first, so no rain ever fell).
 	e.phase = 2
-	e._move_index = 1   # "rain" in the Bloom's rotation
+	e._move_index = GloamMatriarch.ROTATION[2].find("rain")
 	e.target = front
 	e._next_move()
-	check(e.stage != GloamMatriarch.Stage.RAIN, "no rain once the sac has burst")
-	eq(e.rains, 0)
+	eq(e.stage, GloamMatriarch.Stage.RAIN)
+	var ends := {}
+	for s in e.shots._shots:
+		ends[s.at] = true
+	eq(ends.size(), GloamMatriarch.RAIN_ROWS_BURST)
+	check(GloamMatriarch.RAIN_ROWS_BURST < GloamMatriarch.RAIN_ROWS[2], "fewer rows than with the sac whole")
 	_free([e, front, behind])
 
 
@@ -223,22 +227,6 @@ func test_hard_shortens_gaps_not_tells() -> void:
 		e._croak()
 		near(e._stage_t, GloamMatriarch.CROAK_TELL, 0.001)
 	_free([n, h, pc])
-
-
-func test_poison_rain_falls_and_pools() -> void:
-	var pc := _player(Vector3(0, 0, -4))
-	var e := _boss(Vector3(0, 0, -10), pc)
-	e.phase = 2
-	var hp0 := pc.hp
-	e._rain()
-	eq(e.stage, GloamMatriarch.Stage.RAIN)
-	eq(e.rains, 1)
-	eq(_telegraphs().size(), GloamMatriarch.RAIN_DROPS)
-	e.hold = true   # no next move: only the falling circles
-	_run(e, func(): return _telegraphs().is_empty(), 80, 0.05)
-	check(pc.hp < hp0, "the glob on your spot lands (%.0f -> %.0f)" % [hp0, pc.hp])
-	check(e.gloom.fed >= 3, "the globs leave gloom (%d)" % e.gloom.fed)
-	_free([e, pc])
 
 
 func test_sac_glows_venom_green() -> void:
@@ -670,7 +658,7 @@ func test_a_full_gauge_waits_out_the_flood() -> void:
 	_flood_free(e, pc)
 
 
-## Step 289 (playtest 3 E2): the Brood call and the poison blob.
+## Step 289 (playtest 3 E2): the Brood call.
 func test_brood_frog_kind_and_slowing_bite() -> void:
 	check(SliceContent.ENEMIES.has("Brood Frog"), "a small kind")
 	check(EnemyProfiles.lookup("Brood Frog") != null, "has a profile")
@@ -725,27 +713,6 @@ func test_brood_call_not_while_sunk_and_cooldown() -> void:
 	e._physics_process(0.05)
 	eq(e.stage, GloamMatriarch.Stage.CALL)
 	near(e._call_t, Tuning.MATRIARCH_CALL_CD, 0.2)
-	_free_arena(e)
-	_free([e, pc])
-
-
-func test_poison_blob_shows_circle_then_pools() -> void:
-	var pc := _player(Vector3(0, 0, 8))
-	var e := _boss(Vector3.ZERO, pc)
-	e._call_t = 99.0
-	e._enter(GloamMatriarch.Stage.SUNK, 0.01)
-	e._physics_process(0.05)   # step 577: she throws it as she heaves up, it is no move of its own
-	eq(e.stage, GloamMatriarch.Stage.RISE)
-	eq(e.blobs, 1)
-	check(_telegraphs().size() == 1, "a red circle for the wind-up and the flight")
-	near(_telegraphs()[0].duration, GloamMatriarch.BLOB_TELL + Tuning.MATRIARCH_BLOB_FLIGHT, 0.01)
-	e.hold = true
-	_run(e, func(): return e.gloom.fed > 0, 60, 0.05)
-	eq(e.gloom.fed, 1)   # it leaves a pool of gloom
-	e.hold = false
-	e._throw_rising()
-	eq(e._waves.size(), 1)   # and a small wave the next time
-	near(e._waves[0].reach, GloamMatriarch.HEAVE_REACH, 0.01)
 	_free_arena(e)
 	_free([e, pc])
 

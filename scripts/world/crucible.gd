@@ -143,6 +143,9 @@ const DRESSING := {
 	},
 }
 ## The shaft's low aether glow (glow only on aether).
+## Step 715 (owner: "25% harder"): the nine rooms use most of their budget now, and each enemy pays this much of its XP and shards,
+## so you don't outlevel the bosses behind them (as the Hollow's, step 710). No poison kinds: a wave with them was mostly poison.
+const ROOM_REWARD := 0.7
 const PIT_GLOW := Color(0.35, 0.75, 1.0)
 const SHAFT := preload("res://scripts/visuals/shaders/lift_shaft.gdshader")
 ## The combination room's breakers (A, B, C): its east fence burns unless A and C are up and B is down; the decoy fence
@@ -354,7 +357,7 @@ func _build() -> void:
 	_build_terminal()
 	_seal_secrets()
 	for r in [a, b, c, d, h, i_room, n, g, o]:
-		r.reward = 0.7
+		r.reward = ROOM_REWARD
 	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room, zero_room]
 	if hidden_room:
 		rooms.append(hidden_room)

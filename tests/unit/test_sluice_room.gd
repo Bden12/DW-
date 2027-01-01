@@ -18,7 +18,7 @@ func test_count_per_mode() -> void:
 		var wave := DrownedSpire.sluice_wave(m)
 		eq(_guards(wave).size(), 1 + int(m), "Sluiceguards for mode %d" % m)
 		eq(wave.size(), 3 * (1 + int(m)) + DrownedSpire.SLUICE_ELITE_COUNT[m], "each guard brings two, and some an Elite (step 704)")
-	eq(DrownedSpire.SLUICE_ELITE_COUNT, [0, 2, 2, 2], "no Elite in Normal's parry lesson")
+	eq(DrownedSpire.SLUICE_ELITE_COUNT, [1, 2, 2, 2], "an Elite on Normal too (step 715, owner)")
 
 
 func test_each_guard_brings_an_underling_and_a_rare_and_two_an_elite() -> void:

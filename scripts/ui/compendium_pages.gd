@@ -1071,7 +1071,7 @@ static func boss_calls(kind: String, mode: int) -> String:
 			var n := clampi(1 + mode, 1, DrownedSpire.SLUICE_SPOTS.size())
 			var elites: int = DrownedSpire.SLUICE_ELITE_COUNT[mode]
 			return "%s with a Warden or a Mender and a Rare%s. Kill the Warden or Mender first." % ["One Sluiceguard," if n == 1 else "%d Sluiceguards, each" % n,
-				"; %d Elites come as well" % elites if elites > 0 else ""]
+				("; an Elite comes as well" if elites == 1 else "; %d Elites come as well" % elites) if elites > 0 else ""]
 		"Thornwarden":
 			return "It roars as the fight begins, and %d Elites burrow up round it. The room is clear only once they have fallen too." % Tuning.THORNWARDEN_ELITES[mode]
 		"Patient Nine":

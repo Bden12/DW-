@@ -10,6 +10,8 @@ extends RefCounted
 ## Live floor hazards are walked off and waited for.
 ## A low laser that will reach it is jumped (step 665: the room's sweeping beams and Specimen Zero's own), his tall turn is met in the blue ring.
 ## Taught in step 687: the Zenith Sovereign's low hands and the Lunarch's sea (jumped), Patient Nine's wall lines (stepped off) and the Custodian's curtain (met in its dry gap).
+## Taught in step 711: the Gloam Matriarch's mudwaves (jumped), her gloom and rot tide (walked round and out of) and her shots (`GloamShots`: a gap is
+## walked to, else the guard goes up). A volley is noticed as one thing, late, and now and then not at all.
 ## Not taught: a gate's still beam across a corridor (it walks through as it always did).
 ##
 ## The numbers in SKILLS are assumptions until they are fitted to real play. Reaction: about 0.25 s for a good gamer, 0.30 average,
@@ -41,7 +43,12 @@ const BEAM_LOOK := 1.2         # s ahead it can judge where a moving beam will b
 const BEAM_STEP := 0.04
 const CURTAIN_LOOK := 1.6     # s ahead of the coolant curtain it makes for the gap
 const JUMP_LEAD := 0.14        # s before a low beam arrives that a jump clears it
+const WAVE_EARLY := 0.08       # ... and a mudwave, as high as a knee, that much sooner
 const JUMP_HOLD := 0.35        # s the jump button stays down
+const SHOT_LOOK := 1.3         # s ahead it can judge where slow shots will be
+const SHOT_WAYS := 12
+const SHOT_SPARE := 0.18       # how far clear of a shot it means to pass, give or take SHOT_ERR
+const SHOT_ERR := 0.16
 const JUST := 0.3             # s a mark is remembered after it lands (to say why a hit got through)
 
 var skill: Dictionary
@@ -53,7 +60,7 @@ var charge := false            # ... as a charged blow
 var face_at := Vector3.INF     # what it is attacking
 var spell := -1                # a spell slot to cast
 ## What came of it: marks, blows and shots seen, and how each was answered.
-var tally := {"marks": 0, "blows": 0, "shots": 0, "missed": 0, "late": 0, "step": 0, "parry_try": 0, "guard_try": 0, "parried": 0, "guarded": 0, "waited": 0.0, "swings": 0, "casts": 0, "beams": 0, "hops": 0}
+var tally := {"marks": 0, "blows": 0, "shots": 0, "missed": 0, "late": 0, "step": 0, "parry_try": 0, "guard_try": 0, "parried": 0, "guarded": 0, "waited": 0.0, "swings": 0, "casts": 0, "beams": 0, "hops": 0, "volleys": 0, "weaved": 0}
 
 var leads: Array = []          # how long before it lands each blow could first be seen
 var _clock := 0.0
@@ -69,6 +76,10 @@ var _beams := {}               # what throws a beam -> its plan for this pass
 var _jump_until := -1.0
 var _curtain := -1             # the pass it has seen coming, and when it noticed
 var _curtain_at := INF
+var _volleys := {}             # a volley of slow shots -> its plan
+var _weave := Vector3.ZERO     # the way through them it is taking
+var _weave_until := -1.0
+var _weaving := false
 var _down := {}                # action -> the time it is let go
 var _next_swing := 0.0
 var _ready_since := -1.0
@@ -129,6 +140,7 @@ func finish(p: PlayerController, tree: SceneTree, delta: float) -> void:
 	var marks := _see_marks(p, tree)
 	var holds := _see_blows(p) + _see_winds(p, tree) + _see_shots(p)   # [press, until, lands, greedy, is a parry]
 	var out := _way_out(p, marks, holds)
+	var through := _through_the_shots(p, tree, marks, holds, out)
 	if out != Vector3.ZERO:   # guarding is a slow walk: only for a blow about to land
 		holds = holds.filter(func(h): return h[2] < 0.2 or h[4])
 	var block := _wants_guard(holds)
@@ -138,16 +150,19 @@ func finish(p: PlayerController, tree: SceneTree, delta: float) -> void:
 	else:
 		_mind_the_floor(p, tree, marks, delta)
 		_mind_the_curtain(p, tree)
+		_mind_the_gloom(p, tree)
+		if _weaving:
+			stick = through
 	if _mind_the_beams(p, tree, out == Vector3.ZERO):
 		block = false   # nobody jumps with the guard up
 	_lean(p, stick)
 	_button(p, "block", block)
 	_button(p, "jump", _clock < _jump_until)
-	if block or out != Vector3.ZERO or soon:
+	if block or out != Vector3.ZERO or soon or _weaving:
 		_let_go_attack(p)
 	else:
 		_attack(p)
-	_cast(p, block or out != Vector3.ZERO)
+	_cast(p, block or out != Vector3.ZERO or _weaving)
 
 
 func let_go(p: PlayerController) -> void:
@@ -233,6 +248,9 @@ func why(p: PlayerController, r: Dictionary) -> String:
 		return "status"
 	if r.get("guarded", false):
 		return "guarded"
+	if r.has("shot"):
+		var v: Dictionary = _volleys.get(load("res://scripts/enemies/gloam_shots.gd").last_volley, {})
+		return "shot: %s" % ("not noticed" if v.is_empty() or v.miss else ("not seen yet" if v.at > _clock - 0.02 else ("swinging" if p._swing_cd > Tuning.GUARD_CUT else "no way through")))
 	if r.get("telegraphed", false) and not r.get("guardable", false):   # a caster's bolt is both: a blow
 		var best := {}
 		for m in _marks.values():
@@ -485,6 +503,10 @@ func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> b
 			seen[e] = _zero_reaches(e, at)
 			if not e.is_array_broken and free_feet and (not e.low_turn or e.stage == SpecimenZero.Stage.FLARE):
 				_to_the_ring(p, e)
+		if e is GloamMatriarch:
+			for w in e._waves:
+				if w.node != null and not w.hit.has(p.get_instance_id()):
+					seen["wave%d" % w.node.get_instance_id()] = _wave_reaches(w, at)
 		for m in e.get("hands") if e.get("hands") is Array else []:   # the Zenith Sovereign's: a low bar that turns round her
 			for s in m.shots:
 				if s.shape == "turn" and s.low and s.state in [1, 2]:
@@ -517,6 +539,151 @@ static func _reaches(h: LaserHazard, at: Vector3) -> float:
 			return t
 		t += BEAM_STEP
 	return INF
+
+
+## The same for a mudwave, from the moment it heaps up.
+static func _wave_reaches(w: Dictionary, at: Vector3) -> float:
+	var far: float = _flat(w.c, at).length()
+	var pad := GloamMatriarch.WAVE_WIDTH * 0.5 + LaserHazard.BODY_R
+	if far > float(w.reach) + pad or far < float(w.r) - pad:
+		return INF
+	var secs := maxf(-float(w.t), 0.0) + maxf(far - pad - float(w.r), 0.0) / GloamMatriarch.WAVE_SPEED
+	return maxf(secs - WAVE_EARLY, 0.0) if secs <= BEAM_LOOK else INF
+
+
+static func _matriarch(tree: SceneTree) -> GloamMatriarch:
+	for e in tree.get_nodes_in_group("enemies"):
+		if e is GloamMatriarch and not e.is_dead():
+			return e
+	return null
+
+
+static func _wet(q: Vector3, boss: GloamMatriarch) -> bool:
+	q.y = 0.0
+	return boss != null and (is_instance_valid(boss.gloom) and boss.gloom.covers(q) or boss.in_tide(q))
+
+
+## The Matriarch's gloom and rot tide: round them on its way, and out of them unless she lies open in front of it.
+func _mind_the_gloom(p: PlayerController, tree: SceneTree) -> void:
+	var at := p.global_position
+	var boss := _matriarch(tree)
+	if boss == null or boss.stage == GloamMatriarch.Stage.FLOOD or not p.is_on_floor():
+		return
+	var wet := _wet.bind(boss)
+	var inside: bool = wet.call(at)
+	if inside and boss.is_open() and swing:
+		return   # worth a breath of it
+	var want := stick.normalized()
+	if want == Vector3.ZERO:
+		if not inside:
+			return
+		want = _flat(at, boss.center).normalized()
+	elif not inside and not wet.call(at + want * 1.0):
+		return
+	for reach in ([0.8, 1.6, 2.6, 4.0, 6.0, 8.5] if inside else [1.0]):
+		for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, PI]:
+			var way := want.rotated(Vector3.UP, turn)
+			if not wet.call(at + way * reach) and not p.test_move(p.global_transform, way * 0.6):
+				stick = way
+				return
+
+
+# --- Slow shots (step 711) --------------------------------------------------------------------------------
+
+## The shots it has noticed, as [flat place from the player, flat velocity, s until it flies, s it flies, clearance, plan].
+func _see_volleys(p: PlayerController, tree: SceneTree) -> Array:
+	var out: Array = []
+	var live := {}
+	for g in tree.get_nodes_in_group(&"gloam_shots"):
+		for s in g.seen():
+			if not live.has(s.volley):
+				live[s.volley] = true
+				if not _volleys.has(s.volley):
+					tally.volleys += 1
+					_volleys[s.volley] = {"at": _clock + _late(), "miss": dice.randf() < float(skill.slip), "spare": dice.randfn(SHOT_SPARE, SHOT_ERR),
+						"err": dice.randfn(0.0, float(skill.err)), "how": "parry" if dice.randf() < float(skill.parry) else "guard", "greedy": false}
+			var plan: Dictionary = _volleys[s.volley]
+			if plan.miss or _clock < plan.at:
+				continue
+			var at: Vector2 = s.at - Vector2(p.global_position.x, p.global_position.z)
+			if at.length() < 13.0:
+				out.append([at, s.vel, s.wait, s.left, float(g.reach_to(p)) + plan.spare, plan])
+	for v in _volleys.keys():
+		if not live.has(v) and _clock - _volleys[v].at > 3.0:
+			_volleys.erase(v)
+	return out
+
+
+## Seconds until a body walking at `vel` meets one of them (INF: not within SHOT_LOOK), and whose it is.
+static func _meets(shots: Array, vel: Vector2) -> Array:
+	var best := INF
+	var whose = null
+	for s in shots:
+		var from: float = s[2]
+		var upto := minf(SHOT_LOOK, from + s[3])
+		if from >= upto:
+			continue
+		var w: Vector2 = s[1] - vel
+		var o: Vector2 = s[0] - s[1] * from   # where it would have been now, had it flown all along
+		var a := w.length_squared()
+		var b := o.dot(w)
+		var c: float = o.length_squared() - s[4] * s[4]
+		var d := b * b - a * c
+		if a < 0.0001 or d <= 0.0:
+			continue
+		var root := sqrt(d)
+		var t := maxf((-b - root) / a, from)
+		if t <= (-b + root) / a and t <= upto and t < best:
+			best = t
+			whose = s[5]
+	return [best, whose]
+
+
+## Keeps going as it meant to while that is clear; else the nearest heading to it that is; else it stays and guards. Sets `_weaving`.
+func _through_the_shots(p: PlayerController, tree: SceneTree, marks: Array, holds: Array, out: Vector3) -> Vector3:
+	_weaving = false
+	var shots := _see_volleys(p, tree)
+	if shots.is_empty():
+		_weave_until = -1.0
+		return Vector3.ZERO
+	var pace := p.move_speed() * maxf(p.move_mult(), 0.3)
+	var want := out if out != Vector3.ZERO else stick
+	var as_is := _meets(shots, Vector2(want.x, want.z) * pace)
+	if as_is[0] == INF:
+		if _clock >= _weave_until:
+			return Vector3.ZERO
+	elif out == Vector3.ZERO and not _on_a_pad(tree) and _clock >= _weave_until:
+		_weave_until = _clock + LOOK_AGAIN
+		var best := -INF
+		var at := p.global_position
+		var boss := _matriarch(tree)
+		var steps := marks.filter(func(m): return m[0].how == "step")
+		for i in SHOT_WAYS + 1:
+			var way := Vector3.ZERO if i == SHOT_WAYS else Vector3.FORWARD.rotated(Vector3.UP, TAU * i / SHOT_WAYS)
+			var t: float = _meets(shots, Vector2(way.x, way.z) * pace)[0]
+			var score := minf(t, SHOT_LOOK) * 10.0 + (want.normalized().dot(way) if want != Vector3.ZERO else -way.length() * 0.5)
+			if steps.any(func(m): return AttackTelegraph.inside(m[0].g, at + way * pace * minf(m[1], 0.6), p.telegraph_margin() + 0.1)):
+				score -= 8.0
+			if _wet(at + way * 1.4, boss):   # not out of a shot into the gloom, if there is another way
+				score -= 4.0
+			if way != Vector3.ZERO and p.test_move(p.global_transform, way * 1.2):
+				score -= 9.0
+			if score > best:
+				best = score
+				_weave = way
+		tally.weaved += 1
+	if out == Vector3.ZERO and _clock < _weave_until:
+		_weaving = true
+		want = _weave
+	var hit := _meets(shots, Vector2(want.x, want.z) * pace)
+	if hit[0] < GUARD_EARLY + 0.1:
+		holds.append(_hold(hit[1], hit[0], hit[0]))
+	return want
+
+
+## On her lily pads nobody walks: a shot is held or parried there.
+static func _on_a_pad(tree: SceneTree) -> bool:
+	return tree.get_nodes_in_group("enemies").any(func(e): return e is GloamMatriarch and (e.stage == GloamMatriarch.Stage.FLOOD or e._flood_next))
 
 
 ## The same for a PatternMove's turning bar.

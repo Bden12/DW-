@@ -117,7 +117,7 @@ func test_boss_helpers_are_counted_from_the_data() -> void:
 	for m in Enums.Mode.values():
 		check(CompendiumPages.boss_calls("Specimen Zero", m).contains("%d Elites" % Tuning.SZ_GATE2[m]), "Specimen Zero's second call, mode %d" % m)
 		check(CompendiumPages.boss_calls("Custodian", m).contains("%d Elites" % Tuning.CUSTODIAN_GATE[m]), "the Custodian's call, mode %d" % m)
-		check(CompendiumPages.boss_calls("Sluiceguard", m).contains("Elites") == (DrownedSpire.SLUICE_ELITE_COUNT[m] > 0), "the Sluiceguard's Elites, mode %d" % m)
+		check(CompendiumPages.boss_calls("Sluiceguard", m).contains("Elite") == (DrownedSpire.SLUICE_ELITE_COUNT[m] > 0), "the Sluiceguard's Elites, mode %d" % m)
 	for kind in Tuning.BOSS_ADD_DMG:
 		check(CompendiumPages.boss_calls(kind, 0) != "", kind + " calls Elites, so its page says so")
 	var page := ""

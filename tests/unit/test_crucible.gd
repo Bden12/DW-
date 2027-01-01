@@ -198,6 +198,23 @@ func test_waves_fit_the_budget_and_the_laser_rules() -> void:
 		d.free()
 
 
+func test_the_rooms_are_full_and_share_out_their_pay() -> void:   # step 715 (owner: 25% harder)
+	var d := _crucible()
+	var second := 0
+	for r in d.rooms:
+		if r in [d.patient_room, d.custodian_room, d.zero_room]:
+			eq(r.reward, 1.0, "%s pays in full" % r.room_id)
+			continue
+		eq(r.reward, Crucible.ROOM_REWARD, "%s: more enemies, each pays less" % r.room_id)
+		var points := 0.0
+		for w in r.waves:
+			points += Encounter.wave_cost(w)
+		check(points >= 14.0, "%s: both waves together cost %.1f" % [r.room_id, points])
+		second += int(not r.reinforcements.is_empty())
+	check(second >= 5, "a second group drops into most sweep and generator rooms (%d)" % second)
+	d.free()
+
+
 func test_secrets_and_their_content() -> void:
 	var d := _crucible(Enums.Mode.HARD)
 	eq(d.secret_walls.size(), 4, "four secret walls on Hard")

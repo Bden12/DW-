@@ -3877,7 +3877,7 @@ func _hollow_phase(player: PlayerController) -> void:
 					_walk_to(player, bp.global_position + bp.plate_points[i])
 					return
 			return
-	if _flat_dist(player.global_position, wp.at) > _near():
+	if _flat_dist(player.global_position, wp.at) > (2.5 if wp.get("action", "") == "eggs" else _near()):   # its chest rises on the very spot
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -4041,7 +4041,7 @@ func _hollow_checks() -> Dictionary:
 	return {
 		"gloamfen dungeon: started inside Blightroot Hollow from the entry fixture": region_spawn_ok,
 		"gloamfen dungeon: every sealing room cleared (%d)" % d.rooms.size(): d.rooms.all(func(r): return r.is_cleared()),
-		"gloamfen dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
+		"gloamfen dungeon: every path ambush cleared, the two the valves wake and the vat's brood too (%d)" % d.triggers.size(): d.triggers.size() == 5 and d.triggers.all(func(t): return t.is_cleared()),
 		"gloamfen dungeon: both rot bulbs rotted their vine walls": d.vine_walls.values().all(func(w): return w.is_rotted),
 		"gloamfen dungeon: three valves turned, three vat stages and the north pool drained":
 			d.valves.all(func(v): return v.is_turned) and d.stages_drained() == 3 and d.pool_drained,

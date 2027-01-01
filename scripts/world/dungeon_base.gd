@@ -547,13 +547,13 @@ func _ambush(ch: String, id: StringName, waves: Array, map_kind: String = "room"
 
 
 ## An invisible drop-in ambush on a corridor: no walls, no gates. Covers the corridor's full
-## width and a cell either way along it.
-func _trigger(id: StringName, cell: Vector2i, waves: Array) -> AmbushRoom:
+## width and a cell either way along it. `grows` false: no bigger on Very Hard and up than on Normal.
+func _trigger(id: StringName, cell: Vector2i, waves: Array, grows := true) -> AmbushRoom:
 	var r := AmbushRoom.new()
 	r.room_id = id
 	var along_z := layout.is_floor(cell.x, cell.y - 1) or layout.is_floor(cell.x, cell.y + 1)
 	r.size = Vector2(8, 13) if along_z else Vector2(13, 8)
-	r.waves = _hard_mix(waves)
+	r.waves = _hard_mix(waves) if grows or mode == Enums.Mode.HARD else Encounter.add_extra(waves, extra_place)
 	r.seals = false
 	r.build_geometry = false
 	r.zone_min = zone_min
