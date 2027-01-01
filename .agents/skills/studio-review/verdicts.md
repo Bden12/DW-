@@ -5,6 +5,10 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · all four · weapons · Warhammer too weak on one enemy: plain blows up · accepted · step 708 (combo 1.2 / 1.35 / 2.0)
+2027-01-01 · all four · weapons · Double-Head Axe only pays when surrounded: +15% · accepted · step 708
+2027-01-01 · systems, combat · weapons · Rapier has top damage, reach and the dodge at once: -10% damage, dodge stays · accepted · step 708
+2027-01-01 · all four · weapons · Scattergun and Burner out-hit everything point blank · accepted ("including Scattergun and Burner") · step 708; reopens the 24 Dec "leave the six guns" for these two only
 2027-01-01 · harsh-critic · difficulty · the Leviathan kills from full health on Very Hard and Nightmare · accepted · step 702
 2027-01-01 · harsh-critic · difficulty · called Elites out-hit their bosses up to region 3 · accepted · step 703; Zero's x2.7 broke the owner's "Solarch 1.3x Zero": check such rules first
 2027-01-01 · harsh-critic · difficulty · Normal peaks at the Sluiceguard, then goes soft · accepted · step 704; no Elite alone made him too soft, so he hits harder

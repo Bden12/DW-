@@ -46,20 +46,20 @@ The slice shipped **Slash, Blunt and Shot**; step 27 added **Pierce, Crush, Blas
 | Slash | **Twinblades** | Very fast 6-hit combo, short reach, low per-hit damage |
 | Slash | **Greatblade** | Slow 3-hit combo, wide arc |
 | Pierce | **Spear** | Balanced 4-hit thrusts, 3.4 m line; a haft sweep in the combo |
-| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, reach 3.1 m, the highest crit chance, and a **passive dodge**: each hit that lands on you has a 20% chance (+4% per grade above Alpha) to miss entirely ("Dodged", its own sound; `Tuning.RAPIER_DODGE_BASE`, `RAPIER_DODGE_PER_GRADE`). A chance, never a roll or a button, so the no-dodge rule of [03](03-stats-combat.md) stands |
+| Pierce | **Rapier** | Very fast 5-hit jabs and lunges, reach 3.1 m, the highest crit chance, and a **passive dodge**: each hit that lands on you has a 20% chance (+4% per grade above Alpha) to miss entirely ("Dodged", its own sound; `Tuning.RAPIER_DODGE_BASE`, `RAPIER_DODGE_PER_GRADE`). A chance, never a roll or a button, so the no-dodge rule of [03](03-stats-combat.md) stands. Every hit ×0.9 (step 708): top damage, long reach and the dodge together were too much |
 | Pierce | **Lance** | Heavy 3-hit (0.44 s swing), 4.2 m line, hits hardest of the type; **skewers**: each enemy further down the line takes +15% (up to +45%; `Tuning.LANCE_SKEWER_*`); 20% stun; finisher charges through |
-| Blunt | **Double-Head Axe** | Two-sided swings that hit front and back |
+| Blunt | **Double-Head Axe** | Two-sided swings that hit front and back; every hit ×1.15 (step 708: it only paid when surrounded) |
 | Blunt | **Honed Axe** | Higher crit chance, bleeds |
 | Slash | **Thin Axe** | Fast for an axe, long wide reaching sweeps, less stagger; pairs with the Slash relics |
-| Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m) |
+| Crush | **Warhammer** | Very slow 3-hit, narrow arc, big impact (2.2 m); plain blows ×1.2 / 1.35 / 2.0 (step 708, were 1.0 / 1.15 / 1.8; a charged blow is unchanged) |
 | Crush | **Mace** | One-handed 4-hit, medium impact (1.5 m) |
 | Crush | **Flail** | Wide 4-hit swings (220°), small impact (1.2 m), a two-turn finisher |
 | Shot | **Handcannon** | Medium fire rate; every hit pushes a normal enemy back 0.5 m (special or charged rounds ×1.8, Elites half, bosses and mini-bosses never, never cancels a tell; `Tuning.HANDCANNON_KNOCKBACK`, `Enemy.knock`, step 163) |
 | Shot | **Rifle** | Slow, piercing shots, long range; **tell shot**: a hit on an enemy mid wind-up (`Enemy.is_telling`) is a sure crit, so read the tell and shoot (step 163). Only the Rifle's charged shot pierces now (it pierces on its own); other guns' charged shots no longer do |
-| Shot | **Scattergun** | Short-range cone |
+| Shot | **Scattergun** | Short-range cone of five pellets; every hit ×0.7 (step 708: each pellet carries all your Strength, so point blank it beat every weapon) |
 | Blast | **Launcher** | Slow rockets, 16 m, burst 3.4 m; a kill has a 40% chance to throw shrapnel (5 m, 0.6× the shot) |
 | Blast | **Lobber** | Lobbed shells that land on the target, 12 m, burst 3 m |
-| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.765 (`WeaponDef.damage_scale`; 0.85, then a further 10% off), after playtest: single-target DPS about 38% lower (Gamma, STR 40, tech 400: 920 → 566, `tools/dps_table.gd`) |
+| Blast | **Burner** | Fast short-range spray (5.5 m) of three small fire bursts (1.1 m) that burn. Step 89: one shot per 0.375 s (was 0.3) and every hit ×0.765 (`WeaponDef.damage_scale`; 0.85, then a further 10% off), after playtest: single-target DPS about 38% lower (Gamma, STR 40, tech 400: 920 → 566, `tools/dps_table.gd`). Step 708: ×0.62, another 19% off |
 | Force | **Gauntlets** | A fist in each hand, quick 5-hit boxing combo |
 | Force | **Talons** | Claws, very fast 7-hit combo, bleeds |
 | Force | **Breakers** | Heavy bunker fists, slow 3-hit, each blow bursts out (1.4 m) |
@@ -72,34 +72,35 @@ Each family has its own **crit chance** and **crit multiplier**, and impact weap
 - **Stuns belong to impact.** Only weapons that hit with weight stun: the axes (stagger, GDD Blunt), all of Crush, the Lance's momentum, launcher blasts, and fists (Gauntlets lightly, Breakers heavily). Blades, Rapier, Spear, guns, Burner and Talons don't (Talons bleed instead).
 - **No stun-locks.** A stun is rolled per unblocked hit; the chance is scaled by the hit's multiplier (finishers stun more, a charged blow at most doubles it), halved on Elites and Super Elites (`STUN_ELITE_MULT`), and bosses and mini-bosses are never stunned by weapons (only by a parry's counter). After a stun wears off the enemy can't be stunned again for 3 s (`STUN_GUARD`). Under steady attack that keeps a normal enemy stunned at most about a sixth of the time. A stun drops whatever it was winding up, so it is also defence.
 
-| Family | Crit | ×Crit | Avg. from crits | Stun | Stunned under steady attack* | Single-target damage, with crits† |
+| Family | Crit | ×Crit | Avg. from crits | Stun | Stunned under steady attack* | Damage, % of a Longblade: one enemy / five in front† |
 |---|---|---|---|---|---|---|
-| Longblade | 8% | 1.6 | +4.8% | — | — | 3.57 |
-| Twinblades | 12% | 1.4 | +4.8% | — | — | 3.44 |
-| Greatblade | 5% | 2.0 | +5.0% | — | — | 3.35 |
-| Spear | 10% | 1.6 | +6.0% | — | — | 3.38 |
-| Rapier | 18% | 1.5 | +9.0% | — | — | 3.59 |
-| Lance | 6% | 2.0 | +6.0% | 20%, 0.8 s | 10% | 3.17 |
-| Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 8% | 2.91 |
-| Honed Axe | 15% | 1.8 | +12.0% | — | — | 3.29 |
-| Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 5% | 2.93 |
-| Warhammer | 4% | 2.2 | +4.8% | 22%, 1.2 s | 18% | 2.87 |
-| Mace | 6% | 1.8 | +4.8% | 16%, 0.9 s | 14% | 3.08 |
-| Flail | 6% | 1.7 | +4.2% | 10%, 0.7 s | 9% | 2.60 |
-| Handcannon | 7% | 1.6 | +4.2% | — | — | 1.67 |
-| Rifle | 8% (100% on a tell) | 2.0 | +8.0% (more on tells) | — | — | 1.53 + tell shots |
-| Scattergun | 5% | 1.6 | +3.0% | — | — | 2.41 (all pellets) |
-| Launcher | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 1.21 (per target) |
-| Lobber | 4% | 1.8 | +3.2% | 8%, 0.6 s | 3% | 0.97 (per target) |
-| Burner | 4% | 1.75 | +3.0% | — | — | 2.25 (all bursts) |
-| Gauntlets | 9% | 1.5 | +4.5% | 6%, 0.5 s | 7% | 3.63 |
-| Talons | 14% | 1.4 | +5.6% | — | — | 3.30 |
-| Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 15% | 2.87 |
-| Staff | 5% | 1.6 | +3.0% | — | — | its spells crit with this too |
-| Wand | 8% | 1.5 | +4.0% | — | — | its spells crit with this too |
+| Longblade | 8% | 1.6 | +4.8% | — | 100 / 100 | 3.57 |
+| Twinblades | 12% | 1.4 | +4.8% | — | 116 / 119 | 3.44 |
+| Greatblade | 5% | 2.0 | +5.0% | — | 92 / 133 | 3.35 |
+| Spear | 10% | 1.6 | +6.0% | — | 97 / 84 | 3.38 |
+| Rapier | 18% | 1.5 | +9.0% | — | 129 / 116 | 3.59 |
+| Lance | 6% | 2.0 | +6.0% | 20%, 0.8 s | 84 / 95 | 3.17 |
+| Double-Head Axe | 5% | 1.7 | +3.5% | 10%, 0.7 s | 89 / 93 (385 surrounded, before the +15%) | 2.91 |
+| Honed Axe | 15% | 1.8 | +12.0% | — | 104 / 103 | 3.29 |
+| Thin Axe | 7% | 1.6 | +4.2% | 5%, 0.5 s | 92 / 104 | 2.93 |
+| Warhammer | 4% | 2.2 | +4.8% | 22%, 1.2 s | 70 / 120 | 2.87 |
+| Mace | 6% | 1.8 | +4.8% | 16%, 0.9 s | 86 / 149 | 3.08 |
+| Flail | 6% | 1.7 | +4.2% | 10%, 0.7 s | 86 / 129 | 2.60 |
+| Handcannon | 7% | 1.6 | +4.2% | — | 68 / 42 | 1.67 |
+| Rifle | 8% (100% on a tell) | 2.0 | +8.0% (more on tells) | — | 45 / 16 + tell shots | 1.53 + tell shots |
+| Scattergun | 5% | 1.6 | +3.0% | — | 70 / 29 at 4 m; 129 point blank | 2.41 (all pellets) |
+| Launcher | 4% | 1.8 | +3.2% | 8%, 0.6 s | 35 / 61 | 1.21 (per target) |
+| Lobber | 4% | 1.8 | +3.2% | 8%, 0.6 s | 27 / 50 | 0.97 (per target) |
+| Burner | 4% | 1.75 | +3.0% | — | 97 / 58 | 2.25 (all bursts) |
+| Gauntlets | 9% | 1.5 | +4.5% | 6%, 0.5 s | 127 / 126 | 3.63 |
+| Talons | 14% | 1.4 | +5.6% | — | 131 / 124 | 3.30 |
+| Breakers | 5% | 1.9 | +4.5% | 18%, 1.0 s | 82 / 128 | 2.87 |
+| Staff | 5% | 1.6 | +3.0% | — | 68 / 107; its spells crit with this too | its spells crit with this too |
+| Wand | 8% | 1.5 | +4.0% | — | 47 / 16; its spells crit with this too | its spells crit with this too |
 
 \* Share of the time a Normal enemy spends stunned while you keep comboing it.
-† × the grade's base attack per second, over a full combo, before Strength, tech, defence and your Speed. Heavy and area weapons are lower on one target because they hit several at once, and the stunners buy back time in which the enemy isn't hitting you. Not yet tuned against crowds; the bot run is the place to measure that.
+† Measured in the game for the weapon review (step 708; about ±6): tapped blows at Hard's start (STR 452), Gamma, the same kit for every family, no tree, relics, perks or Prime levels; guns stood 4-5 m off. An earlier column left out Strength,
+which is added to the weapon's ATK and by Hard is most of every hit, so it read wrong. For the same reason `atk_mod` barely moves a family: tune one with `WeaponDef.damage_scale` (every blow) or `combo` (plain blows only). Guns carry their safety in range and hold better than they tap.
 
 ### Grades and tech requirements
 | Grade | Tech req. | Base atk (×family modifier) | Typical source |
