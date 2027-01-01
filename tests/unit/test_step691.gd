@@ -85,3 +85,55 @@ func test_arrows_move_and_change_a_value() -> void:
 	GameSettings.values = before
 	GameSettings.apply()
 	GameSettings.path = path
+
+
+func _mouse(view: OptionsView, at: Vector2, button := MOUSE_BUTTON_NONE) -> void:
+	var ev: InputEventMouse
+	if button == MOUSE_BUTTON_NONE:
+		ev = InputEventMouseMotion.new()
+	else:
+		ev = InputEventMouseButton.new()
+		ev.button_index = button
+		ev.pressed = true
+	ev.position = at
+	view.handle_input(ev)
+
+
+func test_the_mouse_never_slides_a_long_list_under_itself() -> void:
+	var m := _menu()
+	var view: OptionsView = m._view
+	view.strip.pick(OptionsView.TAB_CONTROLS)
+	m._input(_key(KEY_ENTER))   # the keyboard page: longer than the window
+	view = m._view
+	check(view.count() > view.page_size(), "a list that scrolls")
+	var last := view.page_size() - 1
+	var at: Vector2 = view._rows[last].get_global_rect().get_center()
+	_mouse(view, at)
+	_mouse(view, at)
+	eq([view.focus, view._scroll_px], [last, 0.0], "hovering the bottom row leaves the list still")
+	_mouse(view, at, MOUSE_BUTTON_WHEEL_DOWN)
+	check(view._scroll_px > 0.0, "a wheel notch slides it")
+	eq(view.focus, last + 1, "and picks the row now under the cursor")
+	_mouse(view, at)
+	eq(view.focus, last + 1, "moving the mouse then keeps it")
+	_done(m)
+
+
+func test_two_clicks_on_one_spot_step_the_same_option() -> void:
+	var path := GameSettings.path
+	var before := GameSettings.values.duplicate()
+	GameSettings.path = "user://test691_settings.cfg"
+	var view := OptionsView.new(OptionsView.PAUSE, OptionsView.tab_options(-1).map(func(e): return OptionsView.option_row(e)))
+	(Engine.get_main_loop() as SceneTree).root.add_child(view)
+	view.changed.connect(func(): view.set_entries(OptionsView.tab_options(-1).map(func(e): return OptionsView.option_row(e)), view.focus))
+	var last := view.page_size() - 1
+	var at: Vector2 = view._rows[last].get_global_rect().get_center()
+	_mouse(view, at, MOUSE_BUTTON_LEFT)
+	_mouse(view, at, MOUSE_BUTTON_LEFT)
+	eq([view.focus, view._scroll_px], [last, 0.0])
+	view.get_parent().remove_child(view)
+	view.free()
+	DirAccess.remove_absolute(GameSettings.path)
+	GameSettings.values = before
+	GameSettings.apply()
+	GameSettings.path = path

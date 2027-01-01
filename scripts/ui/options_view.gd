@@ -15,7 +15,7 @@ signal back_pressed          ## the clickable Back (`back` in the layout)
 const TAB_CONTROLS := 3
 
 ## Where things sit on the 1600 x 900 canvas.
-const PAUSE := {"tabs": Vector2(58, 128), "rows": Rect2(58, 180, 1036, 632), "row_h": 62.0, "gap": 8.0,
+const PAUSE := {"tabs": Vector2(36, 128), "rows": Rect2(36, 180, 1058, 632), "row_h": 62.0, "gap": 8.0,
 	"help": Rect2(1120, 180, 424, 632), "help_fits": false, "veil": 0.9}
 const TITLE := {"heading": Vector2(46, 30), "tabs": Vector2(46, 132), "rows": Rect2(46, 204, 860, 576), "row_h": 56.0, "gap": 8.0,
 	"help": Rect2(936, 204, 440, 572), "help_fits": true, "veil": 0.0, "back": Vector2(46, 826)}
@@ -290,17 +290,20 @@ static func _row_style(on: bool, danger: bool) -> StyleBoxFlat:
 	return st
 
 
-## Lights the focused row, keeps it in view and shows its help.
-func _apply_focus() -> void:
+## Lights the focused row, keeps it in view and shows its help. `margin` (keys and pad) also keeps the next row
+## in sight; the mouse and a rebuild leave the list still unless the row is out of the window, or rows would
+## slide from under the cursor.
+func _apply_focus(margin := false) -> void:
 	var area: Rect2 = _layout.rows
 	var pitch := _pitch()
 	# The window holds whole rows; one stays visible past the focused one while there is one.
 	var fit := page_size()
 	var first := int(round(_scroll_px / pitch))
-	if focus < first + (1 if first > 0 else 0):
-		first = focus - 1
-	elif focus > first + fit - 2:
-		first = focus - fit + 2
+	var lead := 1 if margin else 0
+	if focus < first + (lead if first > 0 else 0):
+		first = focus - lead
+	elif focus > first + fit - 1 - lead:
+		first = focus - fit + 1 + lead
 	first = clampi(first, 0, maxi(_rows.size() - fit, 0))
 	_scroll_px = first * pitch
 	for i in _rows.size():
@@ -342,14 +345,14 @@ func _fit_help() -> void:
 	_help.size = Vector2(room.size.x, h)
 
 
-func move_to(i: int, sound := false) -> void:
+func move_to(i: int, sound := false, margin := true) -> void:
 	if _entries.is_empty():
 		return
 	var to := clampi(i, 0, _entries.size() - 1)
 	if to == focus:
 		return
 	focus = to
-	_apply_focus()
+	_apply_focus(margin)
 	if sound and _scroller.tick_ok(Time.get_ticks_msec()):
 		Sfx.ui("ui_move", -10.0)
 	focused.emit(focus)
@@ -445,7 +448,7 @@ func _mouse(event: InputEventMouse) -> bool:
 	if event is InputEventMouseMotion:
 		var h := _row_at(at)
 		if h >= 0:
-			move_to(h, true)
+			move_to(h, true, false)
 		return false
 	var press := event as InputEventMouseButton
 	if press == null or not press.pressed:
@@ -455,7 +458,7 @@ func _mouse(event: InputEventMouse) -> bool:
 		if _help.get_global_rect().has_point(at):
 			_help_scroll.scroll_vertical += way * MenuScroll.WHEEL_PX
 		else:
-			move_to(focus + way, true)
+			_wheel(way, at)
 		return true
 	if press.button_index != MOUSE_BUTTON_LEFT and press.button_index != MOUSE_BUTTON_RIGHT:
 		return false
@@ -471,7 +474,7 @@ func _mouse(event: InputEventMouse) -> bool:
 	var i := _row_at(at)
 	if i < 0:
 		return false
-	move_to(i)
+	move_to(i, false, false)
 	var e: Dictionary = _entries[i]
 	if not e.has("on_step"):
 		if left:
@@ -492,6 +495,26 @@ func _mouse(event: InputEventMouse) -> bool:
 		return true
 	_step(1 if left else -1)
 	return true
+
+
+## One wheel notch: a longer list slides a row and the row now under the cursor is picked; a list that all
+## shows moves the pick instead.
+func _wheel(way: int, at: Vector2) -> void:
+	var fit := page_size()
+	if _rows.size() <= fit:
+		move_to(focus + way, true)
+		return
+	var pitch := _pitch()
+	var first := clampi(int(round(_scroll_px / pitch)) + way, 0, _rows.size() - fit)
+	if first == int(round(_scroll_px / pitch)):
+		return
+	_scroll_px = first * pitch
+	var under := int(floor((at.y - _box.global_position.y - 4.0) / pitch)) if _box.get_global_rect().has_point(at) else focus - first
+	focus = first + clampi(under, 0, fit - 1)
+	_apply_focus()
+	if _scroller.tick_ok(Time.get_ticks_msec()):
+		Sfx.ui("ui_move", -10.0)
+	focused.emit(focus)
 
 
 func _process(delta: float) -> void:
