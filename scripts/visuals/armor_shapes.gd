@@ -26,7 +26,7 @@ const NODE_PREFIX := "Armor_"   ## every node `dress` adds is named with this
 const REF_SHOULDER_X := 0.28
 const REF_ARM_X := 0.21
 const REF_HIPS_Y := -0.29
-const BOARD_TILT := deg_to_rad(30.0)   ## a worn board leans its top away from the back
+const BOARD_TILT := deg_to_rad(-38.0)   ## a worn board's face leans up to the game camera: its foot stands off the back
 
 static var _meshes := {}   ## "family" -> {part: ArrayMesh}; "family/part@grade" -> ArrayMesh
 
@@ -218,11 +218,11 @@ static func _arm(model: CreatureModel, side: float) -> Node3D:
 ## form -> "core": [scale, pauldron x, y, z], "board": [scale, y, z], "belt": scale. Metres from the hips joint
 ## (docs/art/armor.md "Per-form fit").
 const FIT := {
-	&"cindrel": {"core": [0.95, 0.33, 0.29, 0.0], "board": [0.70, 0.08, 0.24], "belt": Vector3(1.0, 0.85, 1.0)},
-	&"pyrefang": {"core": [1.1, 0.42, 0.70, 0.0], "board": [1.1, 0.40, 0.27], "belt": Vector3(1.05, 1.2, 0.8)},
-	&"magmaul": {"core": [1.3, 1.00, 1.00, 0.0], "board": [1.7, 0.55, 0.66], "belt": Vector3(2.4, 1.6, 1.6)},
-	&"flarelock": {"core": [1.15, 0.46, 0.47, 0.0], "board": [1.0, 0.22, 0.31], "belt": Vector3(1.35, 1.1, 1.1)},
-	&"ashveil": {"core": [1.0, 0.30, 0.41, 0.0], "board": [0.9, 0.18, 0.22], "belt": Vector3(0.95, 1.1, 0.7)},
+	&"cindrel": {"core": [0.95, 0.33, 0.29, 0.0], "board": [1.3, 0.04, 0.42], "belt": Vector3(1.0, 0.85, 1.0)},
+	&"pyrefang": {"core": [1.1, 0.42, 0.70, 0.0], "board": [1.35, 0.30, 0.40], "belt": Vector3(1.05, 1.2, 0.8)},
+	&"magmaul": {"core": [1.3, 1.00, 1.00, 0.0], "board": [1.7, 0.55, 0.78], "belt": Vector3(2.4, 1.6, 1.6)},
+	&"flarelock": {"core": [1.15, 0.46, 0.47, 0.0], "board": [1.3, 0.14, 0.46], "belt": Vector3(1.35, 1.1, 1.1)},
+	&"ashveil": {"core": [1.0, 0.30, 0.41, 0.0], "board": [1.25, 0.10, 0.40], "belt": Vector3(0.95, 1.1, 0.7)},
 }
 
 
