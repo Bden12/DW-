@@ -104,11 +104,14 @@ func _process(delta: float) -> bool:
 		2: _at(0.6, func():
 			checks["Options opens"] = ui._heading.text == "OPTIONS" and ui._view != null and ui._view.count() == 9
 			_key(KEY_TAB)
+			Input.flush_buffered_events()   # read at once, not next frame
 			checks["Tab goes to the next tab"] = ui._view.tab == 1 and ui._view.count() == 9
 			_key(KEY_TAB)
 			_key(KEY_TAB)
+			Input.flush_buffered_events()
 			checks["the Controls tab is last"] = ui._view.tab == 3 and ui._view.texts().has("Gamepad layout")
 			_key(KEY_TAB)
+			Input.flush_buffered_events()
 			master_before = GameSettings.get_value("master")
 			_key(KEY_RIGHT))
 		3: _at(0.3, func():
