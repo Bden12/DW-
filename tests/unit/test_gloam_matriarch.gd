@@ -148,13 +148,17 @@ func test_sac_from_behind_or_open_and_its_burst() -> void:
 	e.sac_hp = 1.0
 	e.receive({"damage": 100.0}, behind)
 	check(e.sac_broken and seen.burst, "it bursts")
-	# Broken: no poison rain in the Bloom.
+	# Broken: a thin rain (step 711: bot fights always burst it first, so no rain ever fell).
 	e.phase = 2
 	e._move_index = GloamMatriarch.ROTATION[2].find("rain")
 	e.target = front
 	e._next_move()
-	check(e.stage != GloamMatriarch.Stage.RAIN, "no rain once the sac has burst")
-	eq(e.rains, 0)
+	eq(e.stage, GloamMatriarch.Stage.RAIN)
+	var ends := {}
+	for s in e.shots._shots:
+		ends[s.at] = true
+	eq(ends.size(), GloamMatriarch.RAIN_ROWS_BURST)
+	check(GloamMatriarch.RAIN_ROWS_BURST < GloamMatriarch.RAIN_ROWS[2], "fewer rows than with the sac whole")
 	_free([e, front, behind])
 
 

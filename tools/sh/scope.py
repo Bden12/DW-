@@ -75,7 +75,7 @@ RULES = [
      ["region aetherworks at custodian"], "the Crucible's mini-boss the Custodian (starts in its room)"),
     (r"thornwarden|briar_bed",
      ["region gloamfen at thornwarden"], "the Hollow's mini-boss the Thornwarden (starts in its room)"),
-    (r"gloam_matriarch|gloam_warmup",
+    (r"gloam_matriarch|gloam_shots|gloam_warmup",
      ["region gloamfen at matriarch"], "the Hollow's boss the Gloam Matriarch (starts in its room)"),
     (r"sluiceguard",
      ["region saltmere at sluiceguard"], "the Spire's mini-boss the Sluiceguard (starts in its room)"),

@@ -11,7 +11,7 @@ extends Enemy
 ## Break gauge: damage fills it (x2 while sunk or lodged), full at BREAK_SHARE of max HP and
 ## BREAK_GROWTH more each time; full, she is TOPPLED for TOPPLE_TIME s (x1.5 damage, no attacks).
 ## Venom sac: Tuning.MATRIARCH_SAC_SHARE of max HP, damaged by hits from behind her or while she is
-## open. Broken: no poison rain, her pools shrink, the brood stops (TestArena pays a second core).
+## open. Broken: her rain thins to two rows, her pools shrink, the brood stops (TestArena pays a second core).
 ## Brood (step 157): while the sac is whole, a clutch is owed for every 20% of HP lost; she drops it
 ## as she heaves out of a sink: an egg clutch that pulses (smash it) and hatches Leechlings.
 ## Phases (PHASE_HP): Lily (learn leap, flop, tongue); Bloom (a roar, the mere rises a ring along
@@ -113,7 +113,7 @@ const BLOWS := {"flop": 2.7, "lash": 1.5, "shot": 1.2, "wave": 1.3, "bite": 2.3,
 const CALL_TELL := 1.4          # the held croak before the Brood call
 const CALL_FIRST := 7.0
 const CALL_RING := 8.0          # the frogs come out this far round her, at the water's edge side
-## The move rotation by phase; "rain" is skipped once the sac is broken. Each later phase starts with two short moves: its HP can't pass its end before
+## The move rotation by phase; "rain" is thinner once the sac is broken. Each later phase starts with two short moves: its HP can't pass its end before
 ## they are done (RoyalPressure), and a strong build used to stand ten seconds before an "Unbroken" Matriarch waiting for the flood.
 const ROTATION := [[], ["leap", "rings", "tongue", "leap", "bite", "fans"],
 	["flood", "spiral", "hunt", "rain", "tongue", "leap", "rings", "bite", "rain", "hunt", "fans", "leap"],
@@ -139,6 +139,7 @@ const SPIRAL_BEAT := 0.28
 const SPIRAL_TURN := 0.55       # radians a second: 2.2 m/s where you stand to strike her, a swing's own walk
 const SPIRAL_TIME := [3.4, 3.4, 3.4, 4.8]   # the Rot Tide's turns back halfway
 const RAIN_ROWS := [3, 3, 3, 4]
+const RAIN_ROWS_BURST := 2       # with the sac burst: a thin one
 const RAIN_ROW_BEAT := 1.7
 const RAIN_SLOT := 1.75
 const RAIN_LANES := 3
@@ -357,6 +358,7 @@ var _weave_n := 0
 var _seep_t := 3.0
 var leaks := 0
 var _leak_t := LEAK_FIRST
+var _rain_t := 0.0               # s of rain still in the air: her light patterns hold meanwhile
 var _cues: Array = []     # [s from now, Callable, cast]: volleys of the pattern in hand still to come
 var _tide_out := {}       # side -> seconds until its burned-off tide is back
 var _smear_t := 0.0
@@ -786,7 +788,7 @@ func _next_move() -> void:
 		list = list + ["roots"]   # Borrowed fury: the Rot Tide's root lines, same tell
 	var move: String = list[_move_index % list.size()]
 	_move_index += 1
-	if move == "rain" and sac_broken:
+	if move == "spiral" and _rain_t > 0.0:   # never the spiral inside the rain
 		move = "leap"
 	var dist := global_position.distance_to(target.global_position)
 	# Hug her and the tongue is a bite; stand off and the bite is a tongue.
@@ -1219,6 +1221,7 @@ func _marked(p: Combatant) -> int:
 
 
 func _tick_weave(delta: float) -> void:
+	_rain_t = maxf(_rain_t - delta, 0.0)
 	for c in _cues:
 		c[0] -= delta
 	while not _cues.is_empty() and _cues[0][0] <= 0.0:
@@ -1229,18 +1232,18 @@ func _tick_weave(delta: float) -> void:
 		_leak_t -= delta * (Tuning.BOSS_TOPPLE_PACE if stage in [Stage.TOPPLED, Stage.CRUSHED] else 1.0)
 		if _leak_t <= 0.0:
 			_leak_t = SpireLeviathan.mode_gap(LEAK_CD[phase], mode)
-			if shots.alive() <= GloamShots.CAP - WEAVE_ROOM:
+			if shots.alive() <= GloamShots.CAP - WEAVE_ROOM and _rain_t <= 0.0:
 				leaks += 1
 				_ring(_at_you(RING_GAP[phase]), 0.0, shots.begin_cast())
 	else:
 		_leak_t = LEAK_FIRST
 	_weave_t -= delta
-	if _weave_t <= 0.0 and stage in [Stage.IDLE, Stage.RISE, Stage.FEAST, Stage.CALL, Stage.CROAK, Stage.ROOTS] and not _flood_next:
+	if _weave_t <= 0.0 and _rain_t <= 0.0 and stage in [Stage.IDLE, Stage.RISE, Stage.FEAST, Stage.CALL, Stage.CROAK, Stage.ROOTS] and not _flood_next:
 		_weave()
 	if phase < 2 or stage in [Stage.ROAR, Stage.FLOOD, Stage.SPEW] or _flood_next:
 		return
 	_seep_t -= delta * (Tuning.BOSS_TOPPLE_PACE if stage in [Stage.TOPPLED, Stage.CRUSHED] else 1.0)
-	if _seep_t <= 0.0:
+	if _seep_t <= 0.0 and _rain_t <= 0.0:
 		_seep_t = SpireLeviathan.mode_gap(SEEP_CD[phase], mode)
 		_seep()
 
@@ -1329,6 +1332,7 @@ func _winded() -> void:
 
 func _stop_spewing() -> void:
 	_cues.clear()
+	_rain_t = 0.0
 	if is_instance_valid(shots):
 		shots.hush()
 
@@ -1412,7 +1416,7 @@ func _drag_step(delta: float) -> void:
 # --- The Bloom: poison rain and the spore waves ------------------------------------------------
 
 ## The sac pumps (the held tell) and the venom drives in from the wall farthest from you, row after row: each has lanes, and the next row's lie a step
-## to one side. A standing pillar keeps off what comes after it. Only while the sac is whole.
+## to one side. A standing pillar keeps off what comes after it. With the sac burst only two rows come.
 func _rain() -> void:
 	rains += 1
 	pressure.move_done()
@@ -1430,7 +1434,9 @@ func _rain() -> void:
 	var first := rng.randi_range(0, n - 1)
 	var shift := RAIN_SHIFT if rng.randf() < 0.5 else -RAIN_SHIFT
 	var cast := shots.begin_cast()
-	for row in int(RAIN_ROWS[phase]):
+	var rows := RAIN_ROWS_BURST if sac_broken else int(RAIN_ROWS[phase])
+	_rain_t = RAIN_TELL + RAIN_ROW_BEAT * (rows - 1) + ARENA_HALF * 2.0 / RAIN_SPEED
+	for row in rows:
 		var from := -way * (ARENA_HALF - 0.4)
 		shots.volley(rain_slots(n, posmod(first + shift * row, n)).map(func(i):
 			var o: Vector2 = from + side * ((i - (n - 1) * 0.5 + 0.5 * (row % 2)) * RAIN_SLOT)   # half a slot over: no line is safe from every row
@@ -2331,6 +2337,7 @@ func clear_arena() -> void:
 	embers.clear()
 	_tide_out.clear()
 	_cues.clear()
+	_rain_t = 0.0
 	if is_instance_valid(shots):
 		shots.clear()
 		shots.queue_free()

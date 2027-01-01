@@ -323,7 +323,7 @@ in the Bloom ("the mere rises").
   is **stranded** (`Tuning.MATRIARCH_BEACHED` 4 s: x1.5 damage, gauge x2, sac in reach: "Stranded!"): the
   opening this move makes, so surviving the pads pays. Hard and up shorten her gaps only, never the flood's times.
 - Rotation (step 711): Lily `leap, rings, tongue, leap, bite, fans`; Bloom `flood, spiral, hunt, rain, tongue, leap, rings, bite, rain, hunt,
-  fans, leap`; Rot Tide `spiral, roots, flood, rain, leap, hunt, tongue, spiral, roots, bite, leap, rain` (rain becomes a leap once the sac is
+  fans, leap`; Rot Tide `spiral, roots, flood, rain, leap, hunt, tongue, spiral, roots, bite, leap, rain` (the rain thins to two rows once the sac is
   burst). Too close for the tongue, she bites; too far for the bite, the tongue. Gaps 0.5 / 0.5 / 0.45 s by phase (were 1.0 / 0.85 / 0.7), with a
   light pattern in them; Hard and up scale them by the Leviathan's gap scale (`SpireLeviathan.mode_gap`); the warnings never change.
 
@@ -379,8 +379,9 @@ Slow shots are threaded through everything she does. They replace the falling ra
   same on every mode). Then it flies straight and level at 4-5 m/s; you run at 6. White heart, red shell, dark rim and a ring on the floor under it. Pillars that stand and the
   arena's walls stop it. Jump it, guard it or parry it. One hit, then 0.6 s in which none can hit you, and each further hit of one pattern does three quarters of the last.
 - **Each pattern asks for something else.** *Fans* at you, five then four by turns: step half a pace, then stand. *Rings* with three gaps, the next ring's half a gap on: walk to one. The first
-  ring's gaps are never where you stand. *Spiral* (Bloom on): arms that turn: walk round with them; in the Rot Tide it has three and turns back half way. *Rain* (while the sac is whole): rows
-  driving in from the wall behind her with three lanes each, the next row's 3.5 m to one side. *Seep* (Bloom on): her own pools spit at you, so a burned floor is a quiet one.
+  ring's gaps are never where you stand. *Spiral* (Bloom on): arms that turn: walk round with them; in the Rot Tide it has three and turns back half way. *Rain* (Bloom on): rows
+  driving in from the wall behind her with three lanes each, the next row's about 4 m to one side; nothing else of hers is threaded through it, and with the sac burst only two rows come (the bot
+  always bursts it first, so the old rain never fell once). *Seep* (Bloom on): her own pools spit at you, so a burned floor is a quiet one.
 - **They grow:** fans 2 / 3 / 4 and rings 2 / 3 / 3 by phase, two arms then three, rain 3 then 4 rows, gaps 3 then 2 shots wide.
 - **Very little downtime:** a light fan or ring comes every 1.5 s or so between moves, as she croaks, calls and eats, and a ring leaks out of her while she is open (half pace in a topple or under a
   pillar). The big patterns leave her **winded** (1.6-2 s, an opening like a stuck tongue).
@@ -395,12 +396,13 @@ Slow shots are threaded through everything she does. They replace the falling ra
 | Nightmare (skilled) | 174 to 498 | 0 to 0.25 | 120 to 223 s | 30 to 29 |
 
   Every fight was won. Dead air (`matriarch_lab.gd pace`) by phase: Normal 30 / 19 / 18 to 8 / 5 / 8%, Hard 31 / 21 / 18 to 10 / 5 / 9%. HP unchanged; her blows on Normal x1.3 to x1.6, above Normal
-  x1.0 to x1.2 (`MATRIARCH_DMG_MULT`). On Nightmare over half of the damage is poison from the tide and gloom you are pushed into, not shots.
+  x1.0 to x1.2 (`MATRIARCH_DMG_MULT`). On Nightmare over half of the damage is poison from the floor (tide, flood, gloom, spore clouds); the shots carry none.
+  One whole pattern on a player who stands still is at most 2.7 shots' worth, about 47% of a bar on Normal (a shot is 17% unguarded).
 
 ### Break gauge and venom sac
-- **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).
+- **Break gauge:** 15% of max HP (10% before step 711), ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
-  anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **no poison rain**, and
+  anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **only a thin rain** (two rows), and
   her flop pools shrink to r 2.0, the brood stops (live clutches are smashed, the living brood withers), and
   the kill pays a second Prime Heart and one more `chest` roll.
 
@@ -415,8 +417,8 @@ drops for `reward_mult` 0). Her death or a knock-out retry frees them.
 ### Phases (1 / 0.65 / 0.3)
 1. **Lily:** leap, flop, tongue. Learn the loop.
 2. **Bloom** (65%): a roar (pushes you back), the mere rises, **spore blooms** open on four lily islands at a time
-   (red circle 1.6 s, then a spore cloud; the sets alternate every 11 s), and **poison rain** joins: the sac pumps
-   (held, 1.0 s), five red circles fall round you over 1.3 s, each leaving a small pool where the cap allows.
+   (red circle 1.6 s, then a spore cloud; the sets alternate every 11 s), and the spiral, the **rain** and the
+   seep join (step 711, "The venom weave").
 3. **Rot Tide** (30%, step 157): a roar, and the **rot tide** rises on all four sides: a `TOXIC` band 8 m deep
    along each wall (`TIDE_DEPTH`; it swallows the outer lily islands, the middle with the pillars and the inner
    islands stays dry). Wading in, it bubbles up first (the warning), then poisons while you stand in it.

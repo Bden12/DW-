@@ -191,6 +191,19 @@ func test_rain_rows_come_from_the_far_wall() -> void:
 	e._rain()
 	eq(e.stage, GloamMatriarch.Stage.RAIN)
 	check(e.shots._shots.all(func(s): return s.d == Vector2(0, 1) and s.o.y < -GloamMatriarch.ARENA_HALF + 1.0), "from behind her, toward you")
+	var rows := {}
+	for s in e.shots._shots:
+		rows[snappedf(fposmod(s.o.x / GloamMatriarch.RAIN_SLOT, 1.0), 0.01)] = true
+	eq(rows.size(), 2)   # staggered: no line between two shots is safe from every row
+	# Nothing else of hers is threaded through it, and the spiral waits for it to pass.
+	var n := e.shots.alive()
+	e.stage = GloamMatriarch.Stage.IDLE
+	e._weave_t = 0.0
+	e._tick_weave(0.1)
+	eq(e.shots.alive(), n)
+	e._move_index = GloamMatriarch.ROTATION[2].find("spiral")
+	e._next_move()
+	check(e.stage != GloamMatriarch.Stage.SPEW, "no spiral inside the rain")
 	_free([e, pc])
 
 
