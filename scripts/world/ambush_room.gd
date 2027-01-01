@@ -39,6 +39,7 @@ var fight_seed := 0
 var affinity_weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere
 var seals: bool = true
 var build_geometry: bool = true
+var reward := 1.0     # of each enemy's XP and shards
 ## Extra levels for this room's enemies (mini-boss / boss rooms).
 var level_bonus: int = 0
 ## A Distorted run (GDD 22): spawns roll more Elites, gain the pack trait and, with Elite vanguard,
@@ -252,6 +253,7 @@ func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0, own_
 	var e := SliceContent.make_enemy(kind)
 	e.overload = OverloadLadder.of(self)
 	e.setup(kind, lv, v, own_seed if own_seed != 0 else rng.randi() | 1, mode, aff)
+	e.reward_mult *= reward
 	e.add_to_group(group_name())
 	e.can_leash = not seals   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)

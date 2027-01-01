@@ -441,7 +441,7 @@ const SLUICE_RETINUE := {"underling": Vector3(0, 0, -3), "elite": Vector3(-2.2, 
 ## Spire regulars the retinue is drawn from: a front-line Elite and a Rare that hangs back.
 ## Step 704 (owner's yes to the critic): how many of the guards bring their Elite, by Enums.Mode. None on Normal: the room is the
 ## parry lesson, and the Elite did more damage in it than the teacher. From Very Hard on the third guard comes without one.
-const SLUICE_ELITE_COUNT := [0, 2, 2, 2]
+const SLUICE_ELITE_COUNT := [1, 2, 2, 2]
 const SLUICE_ELITES := ["Rustcarapace", "Gristlehop", "Siltmaw"]
 const SLUICE_RARES := ["Stormwing", "Gullrake", "Hexlantern", "Mirebulb"]
 ## Geyser vents in room S (offsets from its centre), a beat apart: the far corners and the south
