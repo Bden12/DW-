@@ -385,7 +385,17 @@ Slow shots are threaded through everything she does. They replace the falling ra
 - **Very little downtime:** a light fan or ring comes every 1.5 s or so between moves, as she croaks, calls and eats, and a ring leaks out of her while she is open (half pace in a topple or under a
   pillar). The big patterns leave her **winded** (1.6-2 s, an opening like a stuck tongue).
 - **Kept:** the pillar haul, the Bog Flood, the gloom, the sac and the break gauge. **Cut:** the glob, its small wave, the rain's drops, one of the flood's three beats.
-<<NUMBERS>>
+- **Measured** on the same main, the same seeds and the same bot hands (taught to see mudwaves, gloom and shots), 8 fights on Normal, 4 on the others; damage is % of max HP a fight:
+
+| Mode (hands) | Damage | Falls | Fight | Hardest plain blow |
+|---|---|---|---|---|
+| Normal (average) | 169 to 440 | 0 to 1.0 | 85 to 128 s | 31 to 39 (a crit 54) |
+| Hard (skilled) | 104 to 318 | 0 to 0.75 | 86 to 164 s | 24 to 28 |
+| Very Hard (skilled) | 117 to 500 | 0 to 1.0 | 95 to 227 s | 19 to 28 |
+| Nightmare (skilled) | 174 to 498 | 0 to 0.25 | 120 to 223 s | 30 to 29 |
+
+  Every fight was won. Dead air (`matriarch_lab.gd pace`) by phase: Normal 30 / 19 / 18 to 8 / 5 / 8%, Hard 31 / 21 / 18 to 10 / 5 / 9%. HP unchanged; her blows on Normal x1.3 to x1.6, above Normal
+  x1.0 to x1.2 (`MATRIARCH_DMG_MULT`). On Nightmare over half of the damage is poison from the tide and gloom you are pushed into, not shots.
 
 ### Break gauge and venom sac
 - **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).

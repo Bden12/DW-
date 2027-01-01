@@ -1591,6 +1591,10 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 - **Missed** (fall goals, dropped since in step 712): the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
 - **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
 
+### The Gloam Matriarch's overhaul (step 711)
+Owner: "much harder". Normal 169 to 440% of max HP a fight, Hard 104 to 318, Very Hard 117 to 500, Nightmare 174 to 498; all won. The table is in GDD 18 "The venom weave".
+`tools/balance_targets.json` `gloamfen_boss` is set again around it.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less

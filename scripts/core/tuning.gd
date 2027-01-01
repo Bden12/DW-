@@ -182,7 +182,7 @@ const MATRIARCH_CRUSH_MULT := 2.0
 const MATRIARCH_FROG_HEAL := 0.025
 const MATRIARCH_HP_MULT := 1.6
 ## Step 704 (owner's yes to the critic): her blows by Enums.Mode, not her brood's. On Normal she was the softest boss met so far, after the hardest.
-const MATRIARCH_DMG_MULT := [1.5, 1.2, 1.2, 1.2]   # step 711: was 1.3, 1, 1, 1; many of them are slow shots now
+const MATRIARCH_DMG_MULT := [1.6, 1.2, 1.2, 1.2]   # step 711: was 1.3, 1, 1, 1; many of them are slow shots now
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
 ## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. The frogs pay nothing.
