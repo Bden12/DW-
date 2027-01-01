@@ -55,8 +55,8 @@ def shots(line, cap, *rows):
 shots("open-1", "", ("sovereign", 0.3, 3, -30), ("sovereign", 4.0, 2, -30))
 shots("open-2", "", ("b_stair", 0.3, 1, -36), ("e_gate", 1.0, 1, -36))
 shots("siege-1", "WIN THE SIEGE TO OPEN THE DUNGEON", ("s_wave", 0.0, 1, -32), ("siege", 2.0, 1, -32))
-shots("siege-2", "WARDS  ·  LANES  ·  THE HEART'S BARE SIDE", ("s_wave", 3.6, 1, -32), ("s_heart", 2.7, 2, -30))
-shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 3, -38), ("s_heart", 5.6, 2, -30))
+shots("siege-2", "WARDS  ·  LANES  ·  THE HEART'S BARE SIDE", ("s_wave", 3.6, 1, -32), ("s_heart", 3.4, 2, -30))
+shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 3, -38), ("s_heart", 0.2, 2, -30))
 shots("modes-1", "NORMAL  ·  HARD  ·  VERY HARD  ·  NIGHTMARE", ("m_stone", 1.8, 1, -38))
 shots("modes-2", "BOSSES LEARN A NEW ATTACK, UP TO THREE IN A ROW", ("m_rings", 0.6, 3, -29), ("m_wedge", 0.8, 2, -29))
 shots("modes-3", "BETTER GEAR GRADES IN EVERY MODE", ("v_fight", 0.3, 1, -30), ("f_astrarch", 1.6, 1, -30))
@@ -226,7 +226,7 @@ def subtitles(ln, height, bar, k, font):
     size, count = 25, sum(len(p.split()) for p in parts)
     for i, p in enumerate(parts):
         end = t + ln["secs"] * len(p.split()) / count + (0.3 if i + 1 == len(parts) else 0.0)
-        rows = textwrap.wrap(p, 72)
+        rows = [p] if len(p) <= 72 else textwrap.wrap(p, len(p) // 2 + 9)   # two even rows
         for j, row in enumerate(rows):
             y = height - bar / 2 + (j - len(rows) / 2) * size * 1.3 * k + size * 0.18 * k
             out += text(row.replace("'", "\u2019"), size, "(w-text_w)/2", f"{y:.0f}", t, end, k, font, False)

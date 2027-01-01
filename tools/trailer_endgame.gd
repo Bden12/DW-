@@ -452,37 +452,76 @@ func s_s_heart() -> void:
 	var pc := await _siege_field(OS.get_environment("REGION") if OS.get_environment("REGION") != "" else "gloamfen", "pyrefang", "Double-Head Axe")
 	arena.field.siege.set_process(false)
 	arena.field.siege.set_physics_process(false)
-	var at: Vector3 = arena.field.siege.heart_spot()
+	var at := _open_ground(pc, arena.field.siege.heart_spot())
 	var h := RotHeart.new()
 	h.blight = arena.field is GloamfenField
 	h.core = arena.field is AetherworksField
 	h.setup(at, 8, Enums.Mode.NORMAL, 5)
 	arena.add_child(h)
-	_put(pc, at + Vector3(0, 0, 5.5), at)
+	h.max_hp *= 15.0   # or one blow is a quarter of it, and the side turns at once
+	h.hp = h.max_hp
+	h.side = 1   # the left one: it turns to the camera while the hero is on it, and he goes round after it
+	h.side_next = 0
+	var a := h.side_angle(1)
+	_put(pc, at + Vector3(cos(a), 0, sin(a)) * 5.5, at)
 	await _until(func(): return h.stage != RotHeart.Stage.RISING)
-	await _frames(60)
+	h._side_t = 30.0
+	await _frames(40)
 	_rec(func(tc: float, delta: float):
 		if not is_instance_valid(h):
 			return
+		if not _did.has("turn"):
+			_did["turn"] = true
+			h._side_t = 4.2
+		h._side_taken = 0.0
 		h.hp = maxf(h.hp, h.max_hp * 0.55)
 		_round_heart(pc, h, at)
 		_ride(tc, delta, at.lerp(pc.global_position, 0.45), [-34, 24, 15.0, 42, 1.6], [6, 21, 12.5, 40, 1.6]))
 
 
+## The nearest place to `near` with nothing solid within 7.5 m and floor all round it (the real spot can lie against a bog's edge).
+func _open_ground(pc: PlayerController, near: Vector3) -> Vector3:
+	var space := pc.get_world_3d().direct_space_state
+	var ball := SphereShape3D.new()
+	ball.radius = 0.7
+	var spots: Array[Vector3] = []
+	for x in range(-20, 21):
+		for z in range(-20, 21):
+			spots.append(near + Vector3(x, 0, z) * 2.0)
+	spots.sort_custom(func(a: Vector3, b: Vector3): return a.distance_squared_to(near) < b.distance_squared_to(near))
+	for s in spots:
+		var ok := true
+		for i: int in 25:
+			var p: Vector3 = s + Vector3(cos(i * TAU / 12.0), 0, sin(i * TAU / 12.0)) * [0.0, 4.5, 7.5][(i + 11) / 12]
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = ball
+			q.transform = Transform3D(Basis(), p + Vector3(0, 1.0, 0))
+			q.exclude = [pc.get_rid()]
+			var down := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p + Vector3(0, -0.4, 0))
+			if not space.intersect_shape(q, 1).is_empty() or space.intersect_ray(down).is_empty():
+				ok = false
+				break
+		if ok:
+			print("OPEN ", s, " ", snappedf(s.distance_to(near), 0.1), " m off")
+			return s
+	return near
+
+
 ## Round the heart to its bare side, then into it.
 func _round_heart(pc: PlayerController, h: RotHeart, at: Vector3) -> void:
 	var from := pc.global_position - at
+	from.y = 0.0
 	var mine := atan2(from.z, from.x)
 	var off := wrapf(h.side_angle(h.side) - mine, -PI, PI)
-	var ang := mine + clampf(off, -0.5, 0.5)
-	var to := at + Vector3(cos(ang), 0, sin(ang)) * (4.4 if absf(off) > 0.35 else 3.2) - pc.global_position
-	to.y = 0.0
-	if to.length() > 0.5:
+	if absf(off) > 0.3:
+		var ang := mine + clampf(off, -0.45, 0.45)
+		var to := at + Vector3(cos(ang), 0, sin(ang)) * 4.8 - pc.global_position
+		to.y = 0.0
 		_steer(pc, to)
 		return
-	_steer(pc, Vector3.ZERO)
+	_steer(pc, -from if from.length() > 3.9 else Vector3.ZERO)
 	_look_at(pc, at)
-	if pc._swing_cd <= 0.0:
+	if from.length() < 4.7 and pc._swing_cd <= 0.0:
 		pc.attack_once()
 
 
@@ -568,6 +607,9 @@ func _under(key: String, form: String, family: String) -> PlayerController:
 func s_b_stair() -> void:
 	var pc := await _under("saltmere", "cindrel", "Lance")
 	_clear_enemies(pc.global_position, 400.0)
+	arena.dungeon.rooms[4].process_mode = Node.PROCESS_MODE_DISABLED
+	if _leviathan() != null:
+		_leviathan().free()   # it has fallen: under the water it is no "enemy", so the line above misses it
 	var s := UnderTrip.open_stair(arena)
 	await _frames(20)
 	_put(pc, s.global_position + Vector3(4.6, 0, 6.5), s.global_position)
