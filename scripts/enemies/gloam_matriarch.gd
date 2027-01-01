@@ -1433,7 +1433,7 @@ func _rain() -> void:
 	for row in int(RAIN_ROWS[phase]):
 		var from := -way * (ARENA_HALF - 0.4)
 		shots.volley(rain_slots(n, posmod(first + shift * row, n)).map(func(i):
-			var o: Vector2 = from + side * ((i - (n - 1) * 0.5) * RAIN_SLOT)
+			var o: Vector2 = from + side * ((i - (n - 1) * 0.5 + 0.5 * (row % 2)) * RAIN_SLOT)   # half a slot over: no line is safe from every row
 			return [center + Vector3(o.x, 0.0, o.y), way]), RAIN_SPEED, RAIN_TELL, RAIN_ROW_BEAT * row, cast)
 
 
