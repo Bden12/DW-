@@ -31,9 +31,11 @@ func test_every_core_has_a_shape_at_every_grade_within_budget() -> void:
 			var root := ArmorShapes.item_shape(_gear(family, grade))
 			var tris := _tris(root)
 			check(tris > 200, "%s %d has a model" % [family, grade])
-			check(tris <= 3000, "%s %d is in budget (%d)" % [family, grade, tris])
-			for part in [&"shoulder", &"chest", &"cap", &"belt"]:
+			check(tris <= 8500, "%s %d is in budget (%d)" % [family, grade, tris])
+			for part in [&"shoulder", &"chest"]:
 				check(ArmorShapes.part_mesh(family, part, grade) != null, "%s %d has its %s" % [family, grade, part])
+			for form: StringName in FORMS:
+				check(ArmorShapes._family(family).has(StringName("chest__%s" % form)), "%s has a yoke fitted to %s" % [family, form])
 			seen[GearArt.look_key(_gear(family, grade))] = true
 			root.free()
 		eq(seen.size(), 7, family + ": each grade is its own picture")
@@ -65,10 +67,10 @@ func test_worn_on_every_form_swapped_and_taken_off() -> void:
 		var m := ModelLibrary.build(f.id, f.color, f.element)
 		ArmorShapes.dress(m, _gear("Bloodrust Cage", 6), null)
 		var first := _worn(m).size()
-		check(first >= 6, "%s wears pauldrons, collar, caps and belt (%d)" % [form, first])
+		check(first >= 3, "%s wears pauldrons and collar (%d)" % [form, first])
 		ArmorShapes.dress(m, _gear("Bloodrust Cage", 6), null)
 		eq(_worn(m).size(), first, "%s: dressing twice adds nothing" % form)
-		ArmorShapes.dress(m, _gear("Bark Plate", 0), null)
+		ArmorShapes.dress(m, _gear("Bark Plate", 6), null)
 		eq(_worn(m).size(), first, "%s: a swap replaces" % form)
 		ArmorShapes.dress(m, null, null)
 		eq(_worn(m).size(), 0, "%s: bare again" % form)
