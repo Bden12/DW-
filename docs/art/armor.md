@@ -129,6 +129,8 @@ half-width from the centre line.
 
 ### Boards (half-width of the whole board)
 
+Picture sheet: `docs/art/armor_boards.png` (every board at every grade, and worn).
+
 **As built (step 698, after the art director's look at the renders):** the half-widths are a ladder of 0.23, 0.26, 0.29,
 0.33, 0.36, 0.40, 0.46 (Alpha to Omega), so the lowest grades show past the tail; heights stay. Where a number below is
 smaller, the builder widens the grade (`spread`). Longsight's rail is 0.52 to 0.90. Bulwark's top lame is the widest at
