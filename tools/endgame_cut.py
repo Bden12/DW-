@@ -4,7 +4,7 @@
     python3 tools/endgame_cut.py <clip dir> <project> <out.mp4> [--only siege,fault] [--draft]
 
 <clip dir>: the shots of tools/sh/trailer_endgame.sh. <project>: script.json, and once the voice is recorded (skill `patch-video`,
-narrate.py build) narration.wav + timing.json. Without them the same cut is made on its captions and music, each line held for as long as
+narrate.py build) narration.wav + timing.json. Without them the same cut is made on music, with the words as subtitles, each line held for as long as
 it would take to say: record the voice later and run this again, nothing else changes.
 Every line has its own shots (SHOTS), so a picture lands on its words; every cut lands on a beat of the music (117.5 BPM), and a chapter is
 whole bars. CHAPTERS says which stretch of the track a chapter plays. Picture finish, sound softening and sizes are trailer_cut.py's.
@@ -14,8 +14,10 @@ import argparse
 import json
 import math
 import os
+import re
 import subprocess
 import sys
+import textwrap
 
 import numpy as np
 
@@ -200,6 +202,26 @@ def text(words, size, x, y, t0, t1, k, font, spaced=True):
             f"alpha='{alpha}':enable='between(t,{t0:.3f},{t1:.3f})',")
 
 
+def subtitles(ln, height, bar, k, font):
+    """The line's words in the lower bar, a sentence or two at a time, each for its share of the line."""
+    parts = []
+    for s in re.findall(r".+?[.?!:]+(?:\s|$)", ln["say"]):
+        if parts and len(parts[-1]) + len(s) < 72:
+            parts[-1] += " " + s.strip()
+        else:
+            parts.append(s.strip())
+    t, out = ln["at"] * BEAT + LEAD, ""
+    size, count = 25, sum(len(p.split()) for p in parts)
+    for i, p in enumerate(parts):
+        end = t + ln["secs"] * len(p.split()) / count + (0.3 if i + 1 == len(parts) else 0.0)
+        rows = textwrap.wrap(p, 72)
+        for j, row in enumerate(rows):
+            y = height - bar / 2 + (j - len(rows) / 2) * size * 1.3 * k + size * 0.18 * k
+            out += text(row.replace("'", "\u2019"), size, "(w-text_w)/2", f"{y:.0f}", t, end, k, font, False)
+        t = end
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("clips")
@@ -208,6 +230,7 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--shots", action="store_true")
+    ap.add_argument("--subs", action="store_true", help="the spoken words in the lower bar; always on while there is no voice")
     a = ap.parse_args()
     lines = lines_of(a.project, set(filter(None, a.only.split(","))))
     total = lay_out(lines) * BEAT
@@ -249,8 +272,11 @@ def main():
         parts.append(part)
     with open(os.path.join(work, "parts.txt"), "w") as f:
         f.writelines(f"file '{os.path.basename(p)}'\n" for p in parts)
-    words = ""
+    words = subs = ""
+    said = any(ln["voice"] for ln in lines)
     for ln in lines:
+        if a.subs or not said:
+            subs += subtitles(ln, height, bar, k, font)
         t0, t1 = ln["at"] * BEAT + 0.15, (ln["at"] + ln["beats"]) * BEAT - 0.1
         title, sub = CHAPTERS[ln["ch"]][:2]
         if ln["first"] and title:
@@ -264,7 +290,7 @@ def main():
     pic = ("[0:v]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
            f"[g1]scale=iw/4:ih/4:flags=area,gblur=sigma={3 * k:.2f},scale={width}:{height}:flags=bicubic,eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
            f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/7,scale={TV},format=yuv420p,{words}"
-           f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill[pic];")
+           f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill{',' + subs.rstrip(',') if subs else ''}[pic];")
     head = ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(work, "parts.txt"), "-i", track]
     if logo:
         t = logo[0]["at"] * BEAT + 0.15
@@ -277,8 +303,7 @@ def main():
     subprocess.run(head + ["-filter_complex", pic, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast" if a.draft else "slow", "-crf", "30" if a.draft else "18",
                            "-maxrate", "16M", "-bufsize", "24M", "-x264-params", "aq-mode=3:aq-strength=0.9", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
                            "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", a.out], check=True)
-    said = any(ln["voice"] for ln in lines)
-    print(f"{a.out}: {total:.1f} s, {os.path.getsize(a.out) / 1e6:.1f} MB, {tc.loudness(a.out)} LUFS, {'with the voice' if said else 'NO VOICE YET (captions and music)'}{', shots too short' if short else ''}")
+    print(f"{a.out}: {total:.1f} s, {os.path.getsize(a.out) / 1e6:.1f} MB, {tc.loudness(a.out)} LUFS, {'with the voice' if said else 'NO VOICE YET (subtitles and music)'}{', shots too short' if short else ''}")
     for ln in lines:
         print(f"  {ln['at'] * BEAT:6.1f}s {ln['id']:12s} " + ", ".join(f"{c[0]} {c[4] * BEAT:.1f}" for c in ln["cuts"]))
 

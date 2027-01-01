@@ -59,7 +59,7 @@ look and track, narrated by the patch-notes voice (`tools/patch_video/narrate.py
 - **Shots**: `tools/trailer_endgame.gd`, one `s_<name>()` each: it builds the real screen, room or boss through the game's own calls, then a pilot plays it. `s_` shots are the
   siege, `m_` the modes, `b_` bosses and second floors, `d_` Distorted, `e_` the Deep, `w_` the Wager, `v_` Overload, `f_` Faults, `c_` Challenge Runs.
 - **Cut**: `tools/endgame_cut.py`. `shots(line, caption, (clip, start, share, dB) ...)` gives every line its own pictures, `CHAPTERS` its title, unlock line and place in the track.
-  Lines last as long as they are spoken, so the cut re-times itself once the voice exists; without it the length is a guess and the film is captions and music only.
+  Lines last as long as they are spoken, so the cut re-times itself once the voice exists; without it the length is a guess and the words are subtitles in the lower bar (`--subs` keeps them with the voice).
 ```
 . tools/sh/env.sh; mkdir -p proj; cp docs/trailer/endgame_script.json proj/script.json
 $PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py takes proj         # on the PC (skill patch-video): four takes a line
