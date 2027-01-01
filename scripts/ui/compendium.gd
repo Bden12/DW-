@@ -488,6 +488,7 @@ static func damage_entries(c: Dictionary) -> Array:
 		["Rare / Elite / Super Elite", " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].dmg * Difficulty.elite_dmg_mult(i, c.mode))))],
 		["%s, regular enemies and Elites, rising from Lv %d to Lv %d" % [Enums.MODE_NAMES[c.mode], Tuning.BLOW_FROM[0], Tuning.BLOW_FROM[1]], "blows up to %s, red specials up to %s" % [B.mult(Tuning.BLOW_PLAIN[c.mode]), B.mult(Tuning.BLOW_RED[c.mode])]],
 		["The same from Lv %d" % Tuning.BLOW_LATE_FROM[1], "blows %s, red specials %s" % [B.mult(Tuning.BLOW_PLAIN_LATE[c.mode]), B.mult(Tuning.BLOW_RED_LATE[c.mode])]],
+		["The most one blow is raised to by the two rows above, on Normal", "%s of your max HP" % B.pct(Tuning.BLOW_CAP)],
 		["Guard (you hold block)", "takes %s" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 		["Auto-block", "takes %s" % B.pct(Tuning.BLOCKED_DAMAGE_MULT)],
 		["Glass chips and perks you wear", "× (1 + their downsides added together); yours: %s" % B.mult(1.0 + (c.p as PlayerProgress).equipment.glass_taken())]])
@@ -665,10 +666,26 @@ static func status_entries(c: Dictionary) -> Array:
 			b += B.table(["Status", "Reaction", "Damage", "Leaves"], with.map(func(w): return [Enums.STATUS_NAMES[w[0]], Reactions.title(w[1]),
 				B.mult(Tuning.REACTIONS[w[1]].mult), ", ".join(Reactions.LEAVES[w[1]].map(func(l): return Enums.STATUS_NAMES[l]))]))
 		b += B.h("Where it comes from") + B.p(text.get("from", ""))
+		var mine := _weapons_with(st)
+		if mine != "":
+			b += B.p("Your weapons that leave it: %s." % mine)
 		b += B.h("How to cure it") + B.p(text.get("cure", ""))
 		out.append(entry(name, UiIcon.status_kind(st), b, "ENEMY BUFF" if buff else "DEBUFF", {"tag": B.secs(cfg.duration)}))
 	out.append_array(grouped("Reactions", reaction_entries()))
 	return out
+
+
+## The weapon families whose blows apply `st`, with their chance, and the Element chip that does (step 713).
+static func _weapons_with(st: int) -> String:
+	var out: Array = []
+	for f in SliceContent.FAMILIES:
+		var w := SliceContent.weapon(f)
+		if w.status == st:
+			out.append("%s (%s%s)" % [f, B.pct(w.status_chance), " of crits" if w.status_on_crit else ""])
+	for el in Tuning.ELEMENT_STATUS:
+		if Tuning.ELEMENT_STATUS[el] == st:
+			out.append("any weapon with a %s Element chip (%s)" % [ChipDef.ELEMENT_NAMES[el], B.pct(Tuning.ELEMENT_STATUS_CHANCE)])
+	return ", ".join(out)
 
 
 ## Step 150 (GDD 22): the reactions, after the statuses. Numbers come from Tuning.REACTIONS.
