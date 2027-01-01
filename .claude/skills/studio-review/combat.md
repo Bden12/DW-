@@ -18,7 +18,7 @@ Camera: 14 m out at 55°, player on screen centre. Everything is judged from the
 2. **Bosses** (GDD 18 "Rules for every EvoShard boss"): own opening of 2.5-5 s, break gauge with a topple, a breakable part that weakens a **named** move, three phases that change the arena, the dungeon's hazards combined, no padding.
 3. **Crowds** (GDD 17 H): 3 melee, 2 ranged, 2 special tokens (`EnemyProfiles`); at most 2 red shapes on you; those waiting have jobs that can be spoiled.
 4. **Difficulty adds pressure, not blindness:** Hard up shortens gaps (`BOSS_GAP`) and adds a move (`HARD_MOVE_*`); tells keep their length.
-5. **Targets:** weak fodder dies in 2+ hits, other regulars 3+, Elites 8+; `expected` build kills a regular in 0.6-2.5 s (GDD 22 "Build progression"). Normal's accepted baseline is GDD 09 "Accepted baseline (step 235)" plus later passes; read the latest one.
+5. **Targets:** weak fodder dies in 2+ hits, other regulars 3+, Elites 8+; `expected` build kills a regular in 0.6-2.5 s (GDD 22 "Build progression"). Normal: read GDD 09's latest pass, not the step 235 baseline (the owner has asked for harder since). No number of falls is a target (step 712).
 
 ## Craft: the questions to ask
 - **What is its question, in one sentence?** ("Will you leave my front?") No sentence means no identity. Two enemies with the same sentence means one is redundant.

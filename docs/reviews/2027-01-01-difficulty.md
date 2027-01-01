@@ -1,6 +1,7 @@
 # The critic on difficulty (1 January 2027, step 700)
 
 Report by `harsh-critic` (skill `studio-review`, `critic.md`), his first. The owner picked findings 1, 2 and 3; built in steps 702-704 (results: GDD 09 "The critic's first three"). 4, 5, 6 and the sacred cows are not judged yet.
+**Since step 712 (owner) no number of falls is a goal:** read every "falls N times or fewer" below, and its stopping point, as information only.
 A "fall" is a knock-out. "% of max HP" above 100 means healed damage counts too. The fights were played by the balance bot, not a person.
 
 ## Checked afterwards, by the session that asked

@@ -26,7 +26,7 @@ const GUARD_DAMAGE_MULT := 0.3   # your guard takes 70% off
 ## An enemy's guard (a claw block; `guard_mult` in its profile overrides it).
 const ENEMY_GUARD_MULT := 0.2
 const GUARD_MOVE_MULT := 0.4       # a slow guarded step while blocking (was planted: too stiff)
-const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard
+const GUARD_CUT := 0.12            # a swing's last 0.12 s can be cut short by raising the guard (a heavy one at any time once it has landed, step 709)
 const WEAPON_DRAW_TIME := 0.3         # drawing a favourite weapon (C2): no swing for this long
 const DODGE_CAP := 0.5             # step 241: passive dodge never passes this, whatever stacks (weapon + tree)
 const PARRY_WINDOW := 0.28         # seconds after the press in which a hit is parried

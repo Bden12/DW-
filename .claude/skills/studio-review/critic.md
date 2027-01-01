@@ -50,6 +50,7 @@ Difficulty is not "how big are the numbers". Take it apart in this order; most f
 10. **Do we know?** Which of these numbers come from a person? Say how far the whole verdict leans on a bot.
 
 Diagnose before prescribing: a fix for the wrong cause (more damage where the cause is free healing) makes two problems. Prefer, in order: remove what cancels the threat → make the existing threat land → change what is asked → raise a number. Never ask for shorter tells, and no bodies added as padding.
+**Falls are evidence, never a goal** (step 712, owner): don't write "falls N times or fewer" as the proof of a fix, or "about one a dungeon" as the place to stop.
 **One lever at a time**, and say what you would measure between two of them.
 
 Traps, on top of `systems.md` and `combat.md`:

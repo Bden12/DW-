@@ -41,6 +41,12 @@ func test_levers_targets_and_sets_know_each_other() -> void:
 			check(t.sets.has(s), "%s: set %s" % [lever.id, s])
 
 
+## Step 712 (owner): how often someone falls is never a target, so it can't hold a fight back. The card only prints it.
+func test_no_target_counts_falls() -> void:
+	for x in _data("balance_targets.json").targets:
+		check(not String(x.get("measure", "")).begins_with("falls"), "%s: falls are information, not a goal or a limit" % x.id)
+
+
 ## The Leviathan's own share of a mode's damage reaches its blows and stops there: its pups don't take it over.
 func test_the_leviathans_share_is_not_its_pups() -> void:
 	for m in Enums.Mode.values():

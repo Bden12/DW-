@@ -16,7 +16,7 @@ Copy their shape; don't re-read them whole.
      parallel, and a **hot files** list: files that several items edit, with only one running session per file
      (from playtest 1: `game_menus.gd`, `player_controller.gd`, `test_arena.gd`, `tuning.gd`, `enemy.gd`,
      `slice_content.gd`);
-   - **Your decisions:** every choice the notes leave open, each with the default the prompt uses;
+   - **Your decisions:** every choice the notes leave open, each with the default the prompt uses. Every limit you add to what they asked ("no longer than", "no blow over", "don't add bodies") goes here too, never only in a prompt, and no number of deaths as a goal (step 712);
    - a **note → prompt index**, so every note is visibly covered (quote the note);
    - one section per item with an id (T, B, W, E, S, M, H, C, D, P, X + number) and a fenced prompt.
 3. **Each prompt stands alone** for a fresh Sonnet session: start with "lean-session and session-sync", the

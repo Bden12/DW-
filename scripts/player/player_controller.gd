@@ -54,6 +54,9 @@ var _shot := {}
 ## Pitch of the next blow's hit sound (step 50: a combo climbs, the finisher drops; SfxHits.combo_pitch).
 var _hit_pitch := 1.0
 var _swing_cd: float = 0.0
+## Step 709: which swing this is, and whether it was a heavy one that has landed: from then on the guard can cut in (can_guard).
+var _swing_no := 0
+var _heavy_landed := false
 var _combo_idle: float = 0.0
 var _hold: float = 0.0
 ## Step 528: the spell slot asked for while a staff's hold still fills (-1: none). It goes off charged once the hold is full.
@@ -678,7 +681,7 @@ func swap_favourite() -> bool:
 		return false
 	if not equip_weapon(g):
 		return false
-	_swing_cd = Tuning.WEAPON_DRAW_TIME
+	_start_swing(Tuning.WEAPON_DRAW_TIME)
 	Sfx.play("whoosh", WorldPos.of(self) + Vector3(0, 1.0, 0), -10.0, 1.25, true)   # the draw
 	return true
 
@@ -1705,6 +1708,20 @@ func attack_once() -> void:
 
 # --- Melee -------------------------------------------------------------------------
 
+## Every blow, shot and draw starts here: nothing else for `seconds`. Returns the swing's number, for _land_heavy.
+func _start_swing(seconds: float) -> int:
+	_swing_cd = seconds
+	_swing_no += 1
+	_heavy_landed = false
+	return _swing_no
+
+
+## Step 709: a finisher, a heavy weapon's blow or a charged blow has landed (hit or miss). A late one never frees the swing after it.
+func _land_heavy(swing_no: int) -> void:
+	if swing_no == _swing_no:
+		_heavy_landed = true
+
+
 ## The blow lands on the swing's contact frame (CreatureModel.CONTACT), a few frames after the
 ## press: a short anticipation, then the hit, the hitstop and the sparks all at once.
 func swing() -> void:
@@ -1720,7 +1737,7 @@ func swing() -> void:
 	_combo_index = (_combo_index + 1) % weapon.combo.size()
 	if capped and _combo_index >= cap:
 		_combo_index = 0
-	_swing_cd = weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0) / attack_speed()
+	var swing_no := _start_swing(weapon.swing_time * (1.6 if finisher else 1.0) / (1.0 + stats.speed / 2000.0) / attack_speed())
 	_combo_idle = 0.0
 	# Long enough for the key poses to hold a few frames and read; the next press cuts it short.
 	var length := MoveSets.length(action, _swing_cd)
@@ -1733,6 +1750,8 @@ func swing() -> void:
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return   # gone, or a jolt cut the swing short
+	if finisher or weapon.weight() == 2:
+		_land_heavy(swing_no)
 	if weapon.ranged:   # step 535: a wand throws the blow
 		Latch.shake(self, 2 if finisher else 1)
 		build.fire(BuildEvents.ATTACK, {"finisher": finisher})
@@ -2290,7 +2309,7 @@ func _in_arc(target: Node3D, reach: float, arc: float) -> bool:
 
 func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	Latch.shake(self, 2 if mult > 1.0 else 1)   # leeches on you lose their grip (step 127)
-	_swing_cd = weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed()
+	_start_swing(weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed())
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {}}   # before the specials below change mult
@@ -2602,7 +2621,7 @@ func charge_attack() -> void:
 	if charged_cast(0):   # step 528: a staff lets your first spell go instead, if it can
 		return
 	_combo_index = 0
-	_swing_cd = weapon.swing_time * 1.8 / attack_speed()
+	var swing_no := _start_swing(weapon.swing_time * 1.8 / attack_speed())
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged and not weapon.uses_wisdom():
 		_pay_for_charge()
@@ -2617,6 +2636,7 @@ func charge_attack() -> void:
 	var serial := _swing_serial
 	if not await _until_contact(action, length) or serial != _swing_serial:
 		return
+	_land_heavy(swing_no)
 	if weapon.ranged:   # step 535: a wand's volley
 		Latch.shake(self, 2)
 		_pay_for_charge()
@@ -2845,7 +2865,7 @@ func charged_cast(i: int) -> bool:
 	if not can_charge_spell(s) or not cast(s, true):
 		return false
 	_combo_index = 0
-	_swing_cd = weapon.swing_time * 1.2 / attack_speed()
+	_start_swing(weapon.swing_time * 1.2 / attack_speed())
 	return true
 
 
@@ -3289,7 +3309,7 @@ func _update_guard(delta: float) -> void:
 	if Input.is_action_just_pressed(act):
 		_press_age = 0.0
 	var held := Input.is_action_pressed(act) and not _aim_on   # a gun's Aim wins a shared button
-	if held and not guarding and _cast_lock <= 0.0 and _swing_cd <= Tuning.GUARD_CUT:
+	if held and not guarding and can_guard():
 		guard_up()
 	elif not held and guarding:
 		guard_down()
@@ -3297,11 +3317,19 @@ func _update_guard(delta: float) -> void:
 		animate("guard", 60.0)
 
 
-## Raises the shield. A fresh press (not one held through a swing) opens a parry window, unless
+## Whether the guard can come up now: not in a cast, nor in a swing before its last GUARD_CUT seconds, unless the swing was a heavy
+## one that has landed (step 709): you commit to the blow, not to standing open after it.
+func can_guard() -> bool:
+	return _cast_lock <= 0.0 and (_swing_cd <= Tuning.GUARD_CUT or _heavy_landed)
+
+
+## Raises the shield. What is left of a heavy swing still holds back your next blow, so a tap of the guard is no faster way to
+## attack. A fresh press (not one held through a swing) opens a parry window, unless
 ## one that caught nothing opened moments ago.
 func guard_up() -> void:
 	guarding = true
-	_swing_cd = 0.0
+	if _swing_cd <= Tuning.GUARD_CUT:
+		_swing_cd = 0.0
 	if _press_age <= 0.15 and _window_age >= Tuning.PARRY_COOLDOWN:
 		_parry_t = Tuning.PARRY_WINDOW * maxf(0.2, 1.0 + build.mod(BuildEvents.MOD_PARRY))   # step 241: Wide Window
 		_window_age = 0.0

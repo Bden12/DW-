@@ -10,6 +10,7 @@ ON     the mean is inside the target
 HIGH / LOW     outside it, and so is the whole 90% range: real
 high? / low?   outside it, but the range reaches in: more seeds would tell
 "drift" lines are how the game stood when they were written down, not goals (targets file, `from`).
+Falls are printed under each part and never judged (step 712, owner): a count can show a fault, it can't say how hard a fight should be.
 """
 import json, os, re, statistics as st, subprocess, sys
 
@@ -150,6 +151,11 @@ def show(rows, targets, results, hands):
             print(f"  {r['verdict']:8}{r['title'][:43]:44}{r['mean']:9.1f}   {rng:17}{band(r['want']):16}{FROM[r['from']]}")
             if r["verdict"] in ("HIGH", "high?") and r["causes"]:
                 print(" " * 12 + "most of it: " + "; ".join(f"{w} {v:.0f}%" for w, v in r["causes"]))
+        s = targets["sets"].get(part)
+        runs = [r for r in results.get((s["args"], hands), {}).values() if not r["broken"]] if s else []
+        if runs:
+            falls = [measure(r, "falls") for r in runs]
+            print(f"  {'':8}{'Falls a run (no target)':44}{st.mean(falls):9.1f}   {min(falls):.0f} to {max(falls):.0f} a run")
     n = {v: sum(r["verdict"] == v for r in rows) for v in order}
     print(f"\n{n['ON']} on target, {n['HIGH'] + n['LOW']} off, {n['high?'] + n['low?']} unclear")
 
