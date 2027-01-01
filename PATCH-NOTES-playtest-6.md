@@ -64,6 +64,8 @@ Solarch already had one.) Knock the boss down and the room slows down. Every haz
   opens the full card.
 - **The Evolution Shrine** shows the form you are looking at huge, with your own small beside it.
 - **Ascendancy trees fill the screen**, one look for each form: tails of fire, cracks of lava, paths of shots, candle smoke. The old list is still there under List view.
+- **Options are in tabs with wide rows,** on the pause menu and on the title screen.
+- **The Compendium has the new look:** big creature models, a wide page to read and tabs.
 
 ## Fixes
 - Mud, toxic pools and sand no longer slow you in the air.
