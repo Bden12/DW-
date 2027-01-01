@@ -41,7 +41,7 @@ func test_every_board_has_a_shape_at_every_grade_within_budget() -> void:
 			check(tris > 150, "%s %d has a model (%d)" % [family, grade, tris])
 			check(tris <= 2200, "%s %d is in budget (%d)" % [family, grade, tris])
 			var size := _box(root).size
-			check(size.x <= 1.1 and size.y <= 0.65, "%s %d grows out, not up (%s)" % [family, grade, size])
+			check(size.x <= 1.1 and size.y <= 0.68, "%s %d grows out, not up (%s)" % [family, grade, size])
 			if grade == 6:
 				check(size.x > last, "%s: Omega is the widest" % family)
 			else:

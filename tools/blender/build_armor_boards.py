@@ -110,9 +110,9 @@ def scout_board(a):
         if g >= 2:
             with w.shape(g):        # a second, detached chevron below
                 y = -0.10 if g < 3 else -0.11
-                lower = whole([(0.0, y), (0.11, y - 0.07), (0.14, y - 0.125), (0.075, y - 0.095), (0.0, y - 0.06)])
+                lower = whole([(0.0, y), (0.15, y - 0.07), (0.19, y - 0.125), (0.10, y - 0.095), (0.0, y - 0.06)])
                 slab(w, lower, z=0.015, t=0.018, rim=0.018)
-                trim2(w, [(0.0, y - 0.018), (0.105, y - 0.082)], 0.035, 0.009)
+                trim2(w, [(0.0, y - 0.018), (0.142, y - 0.082)], 0.035, 0.009)
     for g, tipx in ((3, 0.31), ):
         with w.shape(g):            # one swept wing a side
             wing = [(0.11, 0.075), (0.22, 0.04), (tipx, -0.14), (tipx - 0.08, -0.085), (0.13, -0.02)]
@@ -284,36 +284,35 @@ def bulwark_board(a):
                                  (s * 0.012, -0.14)], 0.025, 0.012)
                 if g == 3:
                     flat(w, [(-0.028, -0.125), (0.028, -0.125), (0.038, 0.12), (0.0, TOP), (-0.038, 0.12)], 0.042, 0.018)
-            elif g == 4:            # a turtle shell of three lames
-                lames = [(0.25, TOP, 0.055, -0.01), (0.34, 0.07, -0.065, 0.012), (0.29, -0.05, -0.19, 0.034)]
+            elif g == 4:            # a turtle shell of three lames, the top one widest
+                lames = [(0.36, TOP, 0.055, -0.01), (0.33, 0.07, -0.065, 0.012), (0.28, -0.05, -0.19, 0.034)]
                 for half, y1, y0, z in lames:
-                    right = [(0.0, y1), (half * 0.6, y1 - 0.008), (half, y1 - 0.05), (half, y0), (half * 0.6, y0 - 0.012),
-                             (0.07, y0 - 0.012), (0.05, y0 + (0.025 if y0 < -0.1 else -0.012)),
-                             (0.0, y0 + (0.025 if y0 < -0.1 else -0.012))]
-                    p = whole(right)
-                    slab(w, p, z=z, t=0.024, k=0.022)
-                    trim2(w, [(0.08, y0 + 0.01), (half * 0.6, y0 + 0.01), (half - 0.025, y0 + 0.028),
-                              (half - 0.022, y1 - 0.055)], z + 0.028, 0.011)
+                    foot = y0 + (0.025 if y0 < -0.1 else -0.012)
+                    right = [(0.0, y1), (half - 0.05, y1), (half - 0.015, y1 - 0.015), (half, y1 - 0.05), (half, y0 + 0.05),
+                             (half - 0.015, y0 + 0.015), (half - 0.05, y0), (0.07, y0), (0.05, foot), (0.0, foot)]
+                    slab(w, whole(right), z=z, t=0.024, k=0.022)
+                    trim2(w, [(0.08, y0 + 0.02), (half - 0.055, y0 + 0.02), (half - 0.026, y0 + 0.05),
+                              (half - 0.026, y1 - 0.05)], z + 0.028, 0.011)
                 w.tube([(0, TOP - 0.02, 0.02), (0, 0.02, 0.05), (0, -0.14, 0.065)], 0.02, "edge", segs=4, smooth=False)
-            elif g == 5:            # corner bastions and a notched outline
-                p = whole([(0.0, TOP - 0.03), (0.13, TOP - 0.03), (0.17, TOP), (0.29, TOP), (0.29, 0.075), (0.345, 0.05),
-                           (0.345, -0.065), (0.29, -0.09), (0.29, -0.18), (0.17, -0.18), (0.13, -0.15), (0.075, -0.15),
-                           (0.055, -0.115), (0.0, -0.115)])
+            elif g == 5:            # corner bastions standing out sideways, the edges straight between them
+                p = whole([(0.0, TOP), (0.31, TOP), (0.31, -0.18), (0.075, -0.18), (0.055, -0.145), (0.0, -0.145)])
                 slab(w, p, t=0.028, k=0.024)
                 trim(w, grow(p, -0.032), 0.032, 0.014, True)
-                for cx, cy in ((0.30, 0.145), (0.30, -0.15)):
+                for cy in (0.095, -0.11):
                     for s in (-1, 1):
-                        block = [(s * cx + u, cy + v) for u, v in
-                                 ((-0.035, -0.065), (0.035, -0.065), (0.065, -0.035), (0.065, 0.035), (0.035, 0.065),
-                                  (-0.035, 0.065), (-0.065, 0.035), (-0.065, -0.035))]
+                        block = [(s * 0.335 + u, cy + v) for u, v in
+                                 ((-0.035, -0.07), (0.035, -0.07), (0.065, -0.04), (0.065, 0.04), (0.035, 0.07),
+                                  (-0.035, 0.07), (-0.065, 0.04), (-0.065, -0.04))]
                         slab(w, block, z=0.036, t=0.04, rim=0.02, k=0.022)
-                        w.gem((s * cx, cy, 0.09), 0.036, 0.03, "dark", segs=4, d=(0, 0, 1))
+                        w.gem((s * 0.335, cy, 0.09), 0.036, 0.03, "dark", segs=4, d=(0, 0, 1))
                 flat(w, [(-0.035, -0.08), (0.035, -0.08), (0.045, 0.08), (0.0, 0.12), (-0.045, 0.08)], 0.044, 0.018)
-            else:                   # the fortress: a scalloped outer shield under a second rim
-                outer = whole([(0.0, TOP + 0.015), (0.08, TOP - 0.01), (0.17, TOP + 0.02), (0.26, TOP - 0.015),
-                               (0.37, TOP + 0.015), (0.39, 0.085), (0.445, 0.04), (0.40, -0.005), (0.44, -0.07),
-                               (0.37, -0.11), (0.36, -0.20), (0.27, -0.175), (0.19, -0.225), (0.075, -0.195),
-                               (0.055, -0.15), (0.0, -0.15)])
+            else:                   # the fortress: three round scallops a side under a second rim
+                side = []
+                for i in range(3):
+                    mid = 0.11 - 0.12 * i
+                    side += [(0.41 + 0.05 * math.sin(math.pi * k / 4), mid + 0.06 - 0.03 * k) for k in range(5 if i == 2 else 4)]
+                outer = whole([(0.0, TOP + 0.015), (0.37, TOP + 0.015)] + side +
+                              [(0.33, -0.205), (0.075, -0.20), (0.055, -0.155), (0.0, -0.155)])
                 slab(w, outer, z=-0.012, t=0.022, k=0.022)
                 trim(w, grow(outer, -0.026), 0.014, 0.014, True)
                 inner = whole(_wall(0.25, -0.14, 0.05, 0.05))
@@ -321,7 +320,7 @@ def bulwark_board(a):
                 slab(w, inner, z=0.04, t=0.024, rim=0.028, k=0.022)
                 trim(w, grow(inner, -0.03), 0.068, 0.016, True)
                 flat(w, [(-0.04, -0.09), (0.04, -0.09), (0.055, 0.07), (0.0, 0.125), (-0.055, 0.07)], 0.07, 0.022)
-                _rivets(w, [(0.31, 0.105), (0.32, -0.09), (0.16, 0.085)], 0.06)
+                _rivets(w, [(0.33, 0.11), (0.33, -0.13), (0.16, 0.085)], 0.02)
     m = a.part("mark")              # Duskward: a dark crescent brow over the top
     line = [(math.sin(math.radians(ang)) * 0.15, TOP - 0.05 + math.cos(math.radians(ang)) * 0.11, 0.055) for ang in
             range(-75, 76, 15)]
@@ -374,10 +373,10 @@ def catalyst_board(a):
                 _plate_back(w, 0.17, 0.10)
                 _can(w, 0.0, 0.01, 0, 0.27, 0.062)
             elif g in (1, 2):
-                _plate_back(w, 0.15 if g == 1 else 0.16)
+                _plate_back(w, 0.20)
                 _can(w, 0.0, 0.085, 0, 0.18, 0.058)
                 for s in (-1, 1):
-                    _can(w, s * 0.115, -0.065, s * 58, 0.15, 0.054)
+                    _can(w, s * 0.195, -0.065, s * 58, 0.15, 0.054)
                 if g == 2:
                     _pipe(w, [(0.09, 0.085, 0.03), (0.20, 0.11, 0.035), (0.265, 0.05, 0.04), (0.26, -0.03, 0.04),
                               (0.17, -0.07, 0.04)], 0.021)
@@ -396,33 +395,28 @@ def catalyst_board(a):
                 _pipe(w, [(0.07, 0.06, 0.04), (0.13, 0.115, 0.04), (0.18, 0.08, 0.04)])
                 _pipe(w, [(0.08, -0.03, 0.04), (0.15, -0.075, 0.04), (0.20, -0.08, 0.04)])
                 _pipe(w, [(0.24, 0.07, 0.03), (0.31, 0.0, 0.03), (0.27, -0.07, 0.03)])
-            elif g == 5:            # a coiled ring of pipe round the sphere
+            elif g == 5:            # a thick eight-sided pipe round the sphere
                 _plate_back(w, 0.15, 0.10, -0.03)
                 _sphere(w, (0.0, 0.0, 0.06), 0.10)
-                coil = []
-                for i in range(73):
-                    t = 2 * math.pi * i / 72
-                    tube = t * 12
-                    rr = 0.255 + math.cos(tube) * 0.034
-                    coil.append((math.cos(t) * rr * 1.18, math.sin(t) * rr * 0.72, 0.015 + math.sin(tube) * 0.034))
-                w.tube(coil[:-1], 0.017, "edge", segs=4, closed=True, smooth=False)
+                ring = [(math.cos(t) * 0.33, math.sin(t) * 0.20, 0.015) for t in
+                        [math.pi / 8 + math.pi / 4 * i for i in range(8)]]
+                w.tube(ring, 0.035, "edge", segs=6, closed=True, smooth=False)
                 for s in (-1, 1):
-                    _can(w, s * 0.335, 0.0, 90, 0.17, 0.052, z=0.02)
-                    _pipe(w, [(0.08, 0.04, 0.05), (0.18, 0.12, 0.03)], 0.015, "grip")
-                    _pipe(w, [(0.08, -0.04, 0.05), (0.18, -0.12, 0.03)], 0.015, "grip")
+                    _can(w, s * 0.33, 0.0, 90, 0.21, 0.07, z=0.03)
+                    _pipe(w, [(0.08, 0.04, 0.05), (0.18, 0.15, 0.03)], 0.026, "grip")
+                    _pipe(w, [(0.08, -0.04, 0.05), (0.18, -0.15, 0.03)], 0.026, "grip")
             else:                   # an orrery: two rings and six flasks
                 _sphere(w, (0.0, 0.0, 0.07), 0.095)
                 for rx, ry, z in ((0.20, 0.15, 0.045), (0.29, 0.105, 0.015)):
-                    w.tube([(x, y, z) for x, y in ellipse(0, 0, rx, ry, 0, 342, 19)], 0.015, "dark", segs=4, closed=True,
+                    w.tube([(x, y, z) for x, y in ellipse(0, 0, rx, ry, 0, 342, 19)], 0.024, "dark", segs=4, closed=True,
                            smooth=False)
-                for i, ang in enumerate((0, 42, 138, 180, 222, 318)):
+                for ang in (0, 42, 138, 180, 222, 318):
                     c, s = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-                    rx, ry = 0.385, 0.25
-                    cx, cy = c * rx, s * ry
+                    cx, cy = c * 0.365, s * 0.25
                     dirn = math.degrees(math.atan2(cy, cx))
-                    _can(w, cx, cy, dirn, 0.11, 0.052, z=0.0, band=False)
-                    w.gem((cx + c * 0.088, cy + s * 0.07, 0.0), 0.026, 0.04, "dark", segs=5, d=(c, s, 0))
-                    bar(w, (c * 0.08, s * 0.06, 0.03), (c * 0.32, s * 0.205, 0.0), 0.017, "edge", 5)
+                    _can(w, cx, cy, dirn, 0.11, 0.065, z=0.0, band=False)
+                    w.gem((cx + c * 0.088, cy + s * 0.07, 0.0), 0.028, 0.04, "dark", segs=5, d=(c, s, 0))
+                    bar(w, (c * 0.08, s * 0.06, 0.03), (c * 0.31, s * 0.205, 0.0), 0.028, "edge", 5)
 
 
 # --- Siege Board: anvil with side rams -----------------------------------------------------------
@@ -495,17 +489,15 @@ def siege_board(a):
             else:                   # two great hammers out sideways on an anvil spine
                 _anvil(w, 0.21, 0.155, -0.18, 0.11)
                 for s in (-1, 1):
-                    bar(w, (s * 0.09, 0.0, -0.005), (s * 0.31, 0.0, -0.005), 0.042, "grip", 6)
-                    for x in (0.17, 0.24):
-                        w.lathe([(0.0, 0.056), (0.022, 0.056)], "dark", segs=6, at=(s * x, 0.0, -0.005), d=(s, 0, 0),
-                                smooth=False)
-                    head = [(s * 0.30, 0.10), (s * 0.34, 0.15), (s * 0.45, 0.15), (s * 0.47, 0.11), (s * 0.47, -0.17),
-                            (s * 0.45, -0.21), (s * 0.34, -0.21), (s * 0.30, -0.16)]
-                    slab(w, head, z=0.0, t=0.055, rim=0.022, k=0.026)
-                    trim(w, [(s * 0.335, 0.12), (s * 0.44, 0.12), (s * 0.44, -0.18), (s * 0.335, -0.18),
-                             (s * 0.335, 0.12)], 0.06, 0.014)
-                    w.gem((s * 0.388, -0.03, 0.062), 0.045, 0.03, "dark", segs=4, d=(0, 0, 1))
-                    _ram(w, -0.12, 0.25, 0.028)
+                    bar(w, (s * 0.09, -0.02, -0.005), (s * 0.34, -0.02, -0.005), 0.065, "grip", 6)
+                    w.lathe([(0.0, 0.078), (0.03, 0.078)], "dark", segs=6, at=(s * 0.21, -0.02, -0.005), d=(s, 0, 0),
+                            smooth=False)
+                    head = [(s * x, y) for x, y in
+                            ((0.28, 0.17), (0.49, 0.17), (0.49, 0.10), (0.45, 0.04), (0.45, -0.09), (0.49, -0.15),
+                             (0.49, -0.22), (0.28, -0.22), (0.28, -0.15), (0.32, -0.09), (0.32, 0.04), (0.28, 0.10))]
+                    slab(w, head, z=0.0, t=0.055, rim=0.022, k=0.024)
+                    for y in (0.115, -0.165):       # two cross bands
+                        trim(w, [(s * 0.295, y), (s * 0.475, y)], 0.062, 0.022)
                 flat(w, [(-0.03, -0.12), (0.03, -0.12), (0.04, 0.08), (0.0, 0.13), (-0.04, 0.08)], 0.062, 0.018)
 
 
@@ -552,7 +544,7 @@ def _bipod(w, x, spread=0.16):
 def longsight_board(a):
     w = a.part("back")
     post(w, -0.02)
-    lengths = [0.40, 0.44, 0.52, 0.55, 0.66, 0.76, 0.90]
+    lengths = [0.52, 0.58, 0.64, 0.70, 0.76, 0.82, 0.90]
     for g in GRADES:
         h = lengths[g] / 2
         with w.shape(g):
@@ -594,7 +586,38 @@ def longsight_board(a):
                         w.gem((x, 0, -0.016), 0.048, 0.045, "dark", segs=4, d=(1, 0, 0))
 
 
-BUILDERS = {f.__name__: f for f in (scout_board, sage_board, bulwark_board, catalyst_board, siege_board, longsight_board)}
+# The half-width each grade must reach, Alpha to Omega, so that it shows past the tail; and what each is modelled at.
+# The Longsight's rail lengths carry its own ladder.
+LADDER = [0.23, 0.26, 0.29, 0.33, 0.36, 0.40, 0.46]
+MODELLED = {
+    "scout_board": [0.17, 0.22, 0.22, 0.31, 0.34, 0.42, 0.48],
+    "sage_board": [0.17, 0.19, 0.25, 0.29, 0.39, 0.41, 0.46],
+    "bulwark_board": [0.17, 0.22, 0.28, 0.32, 0.36, 0.40, 0.46],
+    "catalyst_board": [0.17, 0.27, 0.28, 0.31, 0.33, 0.40, 0.46],
+    "siege_board": [0.18, 0.235, 0.27, 0.32, 0.33, 0.40, 0.49],
+}
+
+
+def spread(builder):
+    """Widens (never narrows, never heightens) each grade's silhouette to the ladder."""
+    def build(a):
+        builder(a)
+        w = a.part("back")
+        scale = [max(1.0, want / have) for want, have in zip(LADDER, MODELLED[builder.__name__])]
+        done = set()
+        for f in w.bm.faces:
+            _, lo, hi = bw.slot_tag(bw.SLOTS[f.material_index])
+            if lo == hi:
+                for v in f.verts:
+                    if v not in done:
+                        done.add(v)
+                        v.co.x *= scale[lo]
+    build.__name__ = builder.__name__
+    return build
+
+
+BUILDERS = {f.__name__: f for f in (spread(scout_board), spread(sage_board), spread(bulwark_board), spread(catalyst_board),
+                                    spread(siege_board), longsight_board)}
 
 
 if __name__ == "__main__":
