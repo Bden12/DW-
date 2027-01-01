@@ -11,6 +11,7 @@ extends SceneTree
 ## that player at Hard's start (Lv 16, Hard band). Columns: hits with the weakest combo swing / the
 ## strongest combo swing / a crit on the strongest, no block. The minimum is checked on the strongest
 ## swing without a crit (a lucky crit may still save a hit).
+## weapon=Double-Head_Axe puts another family in the same hands (step 708; the family's damage_scale counts since then).
 ## Below each stage (step 512): casts to kill a normal-rank enemy with each of the form's damage spells, plain / crit, same minimum.
 
 const KINDS := ["Gullrake", "Gristlehop", "Siltmaw", "Stormwing", "Reedlash", "Mirebulb", "Hexlantern",
@@ -77,6 +78,10 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int, band: Vector2i
 	var pc := PlayerController.new()
 	pc.setup(p, SliceContent.form(p.form_id))
 	pc.recompute_stats(true)
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("weapon="):   # the same player with another family in hand: weapon=Double-Head_Axe
+			pc.weapon = SliceContent.weapon(a.substr(7).replace("_", " "), pc.weapon.grade)
+			pc.weapon_item.weapon = pc.weapon
 	var w: WeaponDef = pc.weapon
 	var tech: float = p.tech.get_tech(w.type)
 	var combo: Array = w.combo
@@ -95,7 +100,7 @@ func _stage(label: String, p: PlayerProgress, lv: int, mode: int, band: Vector2i
 			var elv := Difficulty.enemy_level(band.x, band.y, lv, mode)
 			e.setup(kind, elv, v, 7, mode)
 			var hit := func(m: float) -> float:
-				return DamageCalc.physical(pc.weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, pc.stats.strength, tech, m * (1.0 + elem[1]),
+				return DamageCalc.physical(pc.weapon_item.atk() * Tuning.WEAPON_DAMAGE_MULT, pc.stats.strength, tech, m * w.damage_scale * (1.0 + elem[1]),
 					e.stats.defense, e.stats.get_res(elem[0])) * Tuning.VARIANCE_MAX
 			var hp: float = e.max_hp + e.shield
 			if v == Enums.Variant.NORMAL:   # what the enemy deals back: its blow's base before mitigation

@@ -1554,6 +1554,16 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - **Found by the unit sweep (`TEST_SWEEP=1`), fixed in step 695:** the Thornwarden opening in a corner while an earlier briar still ran had 19% of his edge safe, where the standard wants a third.
 - The wide run, 48 jobs: 45 passed at once, the Aetherworks and Gloamfen fields and the Spire on a second go (a stuck bot, 3 jump links missed, a Leviathan felled before her lightning).
 
+### Five weapons moved (step 708)
+Warhammer and Double-Head Axe up, Rapier, Scattergun and Burner down ([04](04-weapons-tech.md) Families). Live packs of five, 12 fights each, seconds to clear, before to after (about ±0.6 in the Spire, ±1 on Hard); a Longblade takes 8.7 and 9.8:
+
+| | Warhammer | Double-Head Axe | Rapier | Scattergun | Burner |
+|---|---|---|---|---|---|
+| Spire, Normal | 10.0 to 9.2 | 10.5 to 8.9 | 8.3 to 8.9 | 3.7 to 6.0 | 6.0 to 6.8 |
+| Hard, built | 13.6 to 13.2 | 15.1 to 12.3 | 8.5 to 9.3 | 5.2 to 7.1 | 6.7 to 7.5 |
+
+The axe is a starter weapon, so Normal was played too (`balance_batch.py`, skilled hands, 3 seeds, after only: no set from before to compare): Sluiceguard 37 s, Leviathan 85 s, 0.3 falls a run, no stalls. `hits_table.gd` now counts `damage_scale` and takes `weapon=`.
+
 ### The critic's first three (steps 702-704)
 Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficulty.md). One boss alone, same seeds before and after, damage in % of max HP over the fight, falls a fight. Skilled hands from Hard up, average on Normal (6 runs Normal and the Thornwarden's last two modes, else 3).
 
