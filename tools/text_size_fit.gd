@@ -45,7 +45,7 @@ func _setup() -> void:
 	for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
 		for gr in Tuning.CHIP_GRADES:
 			inv.add_chip(ChipDef.make(f, gr))
-	Sapstones.add(p, 0, 3)
+	Sapstones.add(p, 3)
 	LootFilterPage._at = 0
 	GameSettings.set_value("loot_rules", [LootRules.fresh(LootRules.Action.RECOLOR).merged({"families": ["Double-Head Axe", "Bark Plate"], "bonuses": ["Thunder resistance", "HP"], "slots": 2}, true),
 		LootRules.fresh(LootRules.Action.DISMANTLE)])   # not saved
@@ -95,7 +95,7 @@ func _setup() -> void:
 		["chipslots", func(): bag.call(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))],
 		["chippick", func(): bag.call("Slot 1", func(): return GameMenus._chip_pick_page(m, player, w, 0))],
 		["quick", func(): bag.call("Quick slots", func(): return GameMenus._quick_page(m, player))],
-		["components", func(): bag.call("Components", func(): return GameMenus._component_page(player))],
+		["materials", func(): bag.call("Materials", func(): return GameMenus._materials_page(m, player))],
 		["shop", func(): GameMenus.open_shop(m, player, arena.shops[&"armory"])],
 		["buy", func():
 			GameMenus.open_shop(m, player, arena.shops[&"armory"])

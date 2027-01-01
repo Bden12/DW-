@@ -484,10 +484,10 @@ static func equipment_page(menu: MenuScreen, player: PlayerController, scene: No
 	out.append({"text": "Loot filter", "icon": "bag", "tag": LootFilter.summary(),
 		"desc": "Rules for the gear you find: dismantle it as you pick it up, or give it a colour of your own on the ground, by weapon type, core or board, rarity, grade, chip slots and bonuses. Never relics, Primes, chips, keys or quest items.",
 		"action": func(): menu.push("Loot filter", func(): return LootFilterPage.root(menu, player))})
-	var comps := _component_total(p)
-	out.append({"text": "Components", "icon": "material", "tag": "x%d" % comps, "color": UiStyle.AQUA,
-		"desc": "Upgrade parts from dismantled weapons, one kind per weapon family. They take no bag slots and are spent at the Forge.",
-		"action": func(): menu.push("Components", func(): return _component_page(player))})
+	var parts := Materials.count(p, Materials.PARTS)
+	out.append({"text": "Materials", "icon": "material", "tag": "%d Parts" % parts, "color": UiStyle.AQUA,
+		"desc": "Everything you upgrade with: how much you have, what it is for and where more comes from. None of it takes bag space.",
+		"action": func(): menu.push("Materials", func(): return _materials_page(menu, player), "", false, Callable(), PAPER)})
 	out.append({"text": "Passive trees", "icon": "stats", "tag": "VIEW · %d shards" % Shardkeeper.total(p), "tag_color": UiStyle.AQUA,
 		"desc": "Look at the trees you have bought into and what each node does. %s" % TREES_AT_CAMP,
 		"action": func(): menu.push("Passive trees", func(): return _trees_view_page(menu, player))})
@@ -923,7 +923,7 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var dis_text := _marks.dismantle_text(p)
 	var pick := PlayerInput.prompt_text("ENTER", "A")
 	out.append({"text": "%d marked" % n if n > 0 else "Nothing marked", "icon": "bag", "tag_color": UiStyle.GOLD,
-		"tag": "%d gold · %d shards" % [_marks.sell_gold(p), _marks.dismantle_preview(p).shards] if n > 0 else "",
+		"tag": "%d gold or %d Parts" % [_marks.sell_gold(p), _marks.dismantle_preview(p).parts] if n > 0 else "",
 		"desc": "Press %s on an item to mark or unmark it.\n\nSell: %d items for %d gold.\nDismantle: %d weapons for %s." % [pick, sell_n, _marks.sell_gold(p), dis_n, dis_text],
 		"disabled": true})
 	out.append({"text": "After marking: %s" % ("move down" if mark_moves_down else "stay"), "icon": "bag",
@@ -960,7 +960,7 @@ static func _mark_page(menu: MenuScreen, player: PlayerController) -> Array:
 			continue
 		var why := BulkMark.mark_blocker(p, g)
 		var on := _marks.is_marked(g)
-		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.row_name(), "tag": why.to_upper() if why != "" else "%d gold" % g.sell_price(),
+		var e := gear_entry(player, g, {"text": ("[X] " if on else "[  ] ") + g.row_name(), "tag": why.to_upper() if why != "" else ("%d gold" % g.sell_price() + (" · %d Parts" % Dismantle.gains(g).parts if Dismantle.blocker(p, g) == "" else "")),
 			"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
 			"on_sort": BagSort.cycle, "sort_name": BagSort.mode_name()})
 		e.erase("compare")
@@ -989,11 +989,7 @@ static func _ask_bulk(menu: MenuScreen, sell: bool, p: PlayerProgress) -> void:
 	if sell:
 		body = "You get %d gold." % _marks.sell_gold(p)
 	else:
-		var pv := _marks.dismantle_preview(p)
-		var parts: Array = []
-		for nm in pv.components:
-			parts.append("%d %s" % [pv.components[nm], nm])
-		body = "You get %d gold, %d shards%s." % [pv.gold, pv.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+		body = "You get %s." % _marks.dismantle_text(p)
 	var chips := _marks.chips_back(list)
 	if chips > 0:
 		body += " %d chips return to your bag." % chips
@@ -1008,37 +1004,35 @@ static func _ask_bulk(menu: MenuScreen, sell: bool, p: PlayerProgress) -> void:
 			menu.flash("Sold %d items for %d gold.%s" % [r.count, r.gold, " Skipped %d." % r.skipped if r.skipped > 0 else ""])
 		else:
 			var r := _marks.dismantle_all(p)
-			menu.flash("Dismantled %d weapons: %d gold, %d shards, %d components.%s" % [r.count, r.gold, r.shards, r.components, " Skipped %d." % r.skipped if r.skipped > 0 else ""]))
+			menu.flash("Dismantled %d weapons: %s.%s" % [r.count, Dismantle.text(r), " Skipped %d." % r.skipped if r.skipped > 0 else ""]))
 
 
-static func _component_total(p: PlayerProgress) -> int:
-	var n := 0
-	for fam in SliceContent.FAMILY_COMPONENT:
-		n += Dismantle.count(p, fam)
-	return n
-
-
-## Every component the player holds: icon of the family's weapon type, the name and the count.
-static func _component_page(player: PlayerController) -> Array:
+## Step 706: every material you have met, by where it is spent: what it does, where more comes from, and what is next.
+static func _materials_page(menu: MenuScreen, player: PlayerController) -> Array:
 	var out: Array = []
 	var p := player.progress
-	var by_type := {}   # weapon type -> families held, so each type gets a header
-	for fam in SliceContent.FAMILIES:
-		if Dismantle.count(p, fam) > 0:
-			by_type.get_or_add(int(SliceContent.weapon(fam).type), []).append(fam)
-	for t in Enums.WEAPON_TYPE_NAMES.size():
-		if by_type.has(t):
-			out.append(header_row("%s weapon parts" % Enums.WEAPON_TYPE_NAMES[t], by_type[t].size(), WEAPON_ICONS[t]))
-			out.append_array(by_type[t].map(func(f): return _component_entry(p, f)))
-	if out.is_empty():
-		out.append({"text": "(no components yet)", "icon": "lock", "desc": "Dismantle a spare weapon from the bag to get its family's components."})
+	var at := ""
+	for e in Materials.all(p):
+		if not e.met:
+			continue
+		if e.group != at:
+			at = e.group
+			var g: String = at
+			out.append(header_row("Spent at " + at if at != "The Lantern Deep" else at, Materials.all(p).filter(func(x): return x.met and x.group == g).size(), "material"))
+		out.append(_material_row(menu, player, e))
 	return out
 
 
-static func _component_entry(p: PlayerProgress, fam: String) -> Dictionary:
-	return {"text": SliceContent.component_name(fam), "tag": "x%d" % Dismantle.count(p, fam), "icon": WEAPON_ICONS[SliceContent.weapon(fam).type],
-		"color": UiStyle.AQUA, "subtitle": "%s weapons" % fam,
-		"desc": "Spent at the Forge to raise a %s Prime weapon. Dismantle spare %ss to get more." % [fam, fam]}
+static func _material_row(menu: MenuScreen, _player: PlayerController, e: Dictionary) -> Dictionary:
+	var lines := ["It %s." % e.use if not e.has("kinds") else "They %s." % e.use, "More from: %s." % e.from]
+	if e.get("next", "") != "":
+		lines.append("Next: %s." % e.next)
+	var row := {"text": e.name, "tag": "×%d" % e.n, "tag_color": UiStyle.GOLD if int(e.n) > 0 else UiStyle.DIM, "icon": "material", "color": UiStyle.AQUA,
+		"subtitle": "Next: %s" % e.next if e.get("next", "") != "" else String(e.from).left(1).to_upper() + String(e.from).substr(1), "desc": "\n\n".join(lines)}
+	if e.has("kinds"):
+		var kinds: Array = e.kinds
+		row["action"] = func(): menu.push(e.name, func(): return kinds.map(func(k): return _material_row(menu, _player, k)))
+	return row
 
 
 ## Step 154: the mastery picker. One row per perk (per slot when the weapon has two): its tech gate,
@@ -1069,13 +1063,13 @@ static func _bag_item_page(menu: MenuScreen, player: PlayerController, g: GearIt
 	var why := Dismantle.blocker(p, g)
 	var gain := ""
 	if g.is_weapon():
-		gain = "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
+		gain = Dismantle.text(Dismantle.gains(g))
 	var out: Array = []
 	var d := gear_entry(player, g)
 	d.erase("compare")
 	out.append(d)
 	out.append({"text": "Unlock" if g.locked else "Lock", "icon": "lock", "tag": "LOCKED" if g.locked else "",
-		"desc": "A locked item can't be sold, dismantled, destroyed or used as forge fodder. Use it to keep a favourite safe.",
+		"desc": "A locked item can't be sold, dismantled or destroyed. Use it to keep a favourite safe.",
 		"action": func():
 			g.locked = not g.locked
 			menu.flash("%s is now %s." % [g.full_name(), "locked" if g.locked else "unlocked"])})
@@ -1111,7 +1105,7 @@ static func _ask_destroy(menu: MenuScreen, player: PlayerController, g: GearItem
 
 
 static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearItem) -> void:
-	var gain := "%d gold, %d shards, %d %s" % [Dismantle.gold(g), Dismantle.shards(g), Dismantle.components(g), Dismantle.component_name(g)]
+	var gain := Dismantle.text(Dismantle.gains(g))
 	var finish := func():
 		var r := Dismantle.dismantle(player.progress, g)
 		if not r.is_empty():
@@ -1122,7 +1116,7 @@ static func _ask_dismantle(menu: MenuScreen, player: PlayerController, g: GearIt
 			var disks := ""
 			if not r.disks.is_empty():
 				disks = " Bonus: " + ", ".join(r.disks.map(func(id): return SliceContent.disk(id).display_name)) + "."
-			menu.flash("Dismantled %s: %d gold, %d shards, %d %s.%s" % [g.full_name(), r.gold, r.shards, r.components, Dismantle.component_name(g), disks])
+			menu.flash("Dismantled %s: %s.%s" % [g.full_name(), Dismantle.text(r), disks])
 	var first := func():
 		if Dismantle.needs_warning(g):
 			menu.ask("Really dismantle %s?" % g.full_name(),
@@ -1487,8 +1481,7 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				var c: ChipDef = e.make.call()
 				row.merge({"icon": "chip", "color": UiStyle.AQUA, "pips": c.grade + 1, "subtitle": "Chip", "desc": ChipHelp.tooltip(c)})
 			"material":
-				row.merge({"icon": "upgrade", "subtitle": "%s  ·  you have %d" % [
-					"Sapstone" if e.mat == "stone" else "Component", Shop.owned(player.progress, e)]})
+				row.merge({"icon": "upgrade", "subtitle": "You have %d" % Shop.owned(player.progress, e)})
 		out.append(row)
 	return out
 
@@ -2222,8 +2215,7 @@ static func open_corruption(menu: MenuScreen, player: PlayerController, scene: N
 	menu.footer = func():
 		var p := player.progress
 		var out := [["gold", str(p.gold)]]
-		for g in Sapstones.GRADE_NAMES.size():
-			out.append(["upgrade", "%d %s" % [Sapstones.count(p, g), Sapstones.GRADE_NAMES[g]]])
+		out.append(["upgrade", Materials.amount(Sapstones.ID, Sapstones.count(p))])
 		out.append(["corrupt", "%d seeds" % BlightSeeds.total(p)])
 		return out
 	menu.open("Blightwell", func(): return _well_root(menu, player, scene), "Two gambles. One never breaks the item. The other can.")
@@ -2234,7 +2226,7 @@ static func _well_root(menu: MenuScreen, player: PlayerController, scene: Node =
 	var p := player.progress
 	return [
 		{"text": "Stir an item", "icon": "corrupt", "tag": "never breaks it", "tag_color": UiStyle.AQUA,
-			"desc": "Once per item, for gold and a Sapstone: a perk or affix rerolls, the perk twists into GLASS (big upside, you take more damage), or nothing happens. It never breaks the item.",
+			"desc": "Once per item, for gold and Sapstones: a perk or affix rerolls, the perk twists into GLASS (big upside, you take more damage), or nothing happens. It never breaks the item.",
 			"action": func(): menu.push("Stir an item", func(): return _corrupt_items(menu, player))},
 		{"text": "Corrupt with a Blightseed", "icon": "corrupt", "tag": "can SHATTER it", "tag_color": UiStyle.loss(),
 			"desc": "%s or better, unequipped. One seed a try. It may ASCEND: a new power, a new name, and its shape is final. It may SHATTER and be gone. Anything else leaves it open to another seed." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY],
@@ -2339,7 +2331,7 @@ static func _corrupt_items(menu: MenuScreen, player: PlayerController) -> Array:
 		var why := Corruption.blocker(p, item)
 		var fe := gear_entry(player, item, {"tag": why if why != "" else "%d gold" % Corruption.gold_cost(item)})
 		if why.begins_with("needs "):   # LOCKED is the player's own lock; the row says what is missing (step 705)
-			fe["tag"] = "no gold" if why.ends_with("gold") else "no Sapstone"
+			fe["tag"] = "no gold" if why.ends_with("gold") else "%d / %d Sapstones" % [Sapstones.count(p), Sapstones.cost(item)]
 		fe.erase("compare")
 		fe["disabled"] = why != ""
 		fe["action"] = func(): menu.push("Stir %s?" % item.base_name(), func(): return _corrupt_confirm(menu, player, item))
@@ -2356,9 +2348,9 @@ static func _corrupt_confirm(menu: MenuScreen, player: PlayerController, g: Gear
 	var odds := "Odds: reroll %d%%, glass twist %d%%, nothing %d%%. It never destroys the item." % [
 		roundi(Tuning.CORRUPT_ODDS.reroll * 100), roundi(Tuning.CORRUPT_ODDS.twist * 100), roundi(Tuning.CORRUPT_ODDS.none * 100)]
 	return [
-		{"text": "Stir for %d gold + a %s" % [Corruption.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g))], "icon": "corrupt",
+		{"text": "Stir for %d gold + %s" % [Corruption.gold_cost(g), Sapstones.words(Sapstones.cost(g))], "icon": "corrupt",
 			"tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "%s\n\n%s\n%s" % [odds, Materials.price_line("Gold", p.gold, Corruption.gold_cost(g)), Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1)],
+			"desc": "%s\n\n%s\n%s" % [odds, Materials.price_line("Gold", p.gold, Corruption.gold_cost(g)), Materials.cost_line(p, Sapstones.ID, Sapstones.cost(g))],
 			"action": func():
 				if not Corruption.pay(p, g):
 					menu.flash("Not yet: %s." % why)
@@ -2379,10 +2371,11 @@ static func open_forge(menu: MenuScreen, player: PlayerController) -> void:
 	menu.hero = player
 	menu.footer = func():
 		return [["gold", str(player.progress.gold)],   # step 705: most of the Forge's work costs gold
-			["material", "%d Spire Core%s" % [Materials.count(player.progress, Tuning.PRIME_MATERIAL), "" if Materials.count(player.progress, Tuning.PRIME_MATERIAL) == 1 else "s"]],
+			["material", "%d Parts" % Materials.count(player.progress, Materials.PARTS)],
+			["material", Materials.amount(Materials.HEART, Materials.count(player.progress, Materials.HEART))],
 			["bag", "%d / %d" % [player.progress.inventory.gear.size(), player.progress.inventory.capacity]]]
 	menu.open("Forge", func(): return _forge_root(menu, player),
-		"\"Feed it steel and it remembers every edge.\"  Upgrades never fail.")
+		"\"Bring it steel and it remembers every edge.\"  Upgrades never fail.")
 	menu.dress(PAPER_FORGE)
 
 
@@ -2393,34 +2386,29 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 	for g in player.progress.inventory.weapons():
 		if not g.prime:
 			continue
-		var fe := gear_entry(player, g, {"tag": "%d / %d pts" % [roundi(g.prime_points), PrimeUpgrade.fodder_needed(g.prime_level + 1)]
+		var fe := gear_entry(player, g, {"tag": "%d / %d Parts" % [Materials.count(sp, Materials.PARTS), PrimeUpgrade.parts_needed(g.prime_level + 1)]
 			if g.prime_level < Tuning.PRIME_MAX_LEVEL else "max"})
 		fe.erase("compare")
-		fe["action"] = func():
-				var picked: Array = PrimeUpgrade.auto_pick(g, player.progress)
-				menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g, picked), "", false, Callable(),
-					{"paper": 2, "slots": false, "hold": g})
+		fe["action"] = func(): menu.push("Upgrade %s" % g.display_name(), func(): return _forge_item(menu, player, g), "", false, Callable(),
+				{"paper": 2, "slots": false, "hold": g})
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "Raise a Prime weapon", "icon": "lock", "tag": "none in the bag", "disabled": true,
-			"desc": "A Prime weapon can be raised to +%d, and learns an effect at +%s. The Spire Leviathan gives a Prime Longblade on your first clear; after that they are rare drops (%s%% of weapons on Normal, more on harder modes)." % [
+			"desc": "A Prime weapon can be raised to +%d, and learns an effect at +%s. The Spire Leviathan gives you one on your first clear, of the kind of weapon in your hands; after that they are rare drops (%s%% of weapons on Normal, more on harder modes)." % [
 				Tuning.PRIME_MAX_LEVEL, ", +".join(Tuning.PRIME_EFFECT_LEVELS.map(func(v): return str(v))), str(snappedf(Tuning.PRIME_CHANCE[0] * 100.0, 0.1))]})
-	out.append({"text": "Sapstones", "icon": "upgrade", "tag": "%d held" % Sapstones.total(sp),
-		"desc": "Won from Gate Sieges, or bought from the Forge stock. They pay for rerolls, stirring at the Blightwell, and Masterwork Mk %s. Here: combine three into the next grade, or graft one onto a chip." % " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v))),
-		"action": func(): menu.push("Sapstones", func(): return _forge_sapstones(menu, player))})
 	# Step 165 (B10): reroll one perk or affix; targeted chests from goals.
 	out.append({"text": "Reroll a perk or affix", "icon": "upgrade",
-		"desc": "Change ONE perk or ONE affix on a worn or bagged item; everything else on it stays. Costs a Sapstone of its tier (or a weapon's components) and gold, more each time.",
+		"desc": "Change ONE perk or ONE affix on a worn or bagged item; everything else on it stays. Costs Sapstones and gold, more gold each time.",
 		"action": func(): menu.push("Reroll: choose an item", func(): return _forge_reroll_items(menu, player))})
-	# Step 205 (grind pass): masterwork any piece; buy Sapstones and components for gold.
+	# Step 205 (grind pass): masterwork any piece; buy Sapstones for gold.
 	out.append({"text": "Masterwork", "icon": "upgrade",
-		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold, more each Mk, and a Sapstone at Mk %s. Lost if you sell or dismantle the piece." % [
-			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))],
+		"desc": "Raise a worn or bagged piece one Mk at a time, up to Mk %d: each adds %d%% to its own ATK or armor stats. Gold only, more each Mk. Lost if you sell or dismantle the piece; a Prime Imprint can carry it to another weapon." % [
+			Tuning.MASTERWORK_MAX, roundi(Tuning.MASTERWORK_PER_LEVEL * 100)],
 		"action": func(): menu.push("Masterwork: choose an item", func(): return _forge_masterwork_items(menu, player))})
 	# Step 420: move a Prime onto another weapon of its type.
 	var primes := sp.inventory.weapons().filter(func(g): return g.prime).size()
 	out.append({"text": "Prime Imprint", "icon": "upgrade", "disabled": primes < 1, "tag": "%d Prime in the bag" % primes,
-		"desc": "Use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over; the first weapon is gone." % Tuning.PRIME_IMPRINT_CORES,
+		"desc": "Use up a Prime weapon to lift another of the same type, for %s: one that isn't Prime, or a Prime of a lower level. Its level and effect picks move over, and its Masterwork if you pay the gold; the first weapon is gone." % Materials.amount(Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS),
 		"action": func(): menu.push("Imprint: the Prime to use up", func(): return _forge_imprint_from(menu, player))})
 	# Step 410: the Fault's chase layers.
 	if sp.overload_open:
@@ -2445,7 +2433,7 @@ static func _forge_root(menu: MenuScreen, player: PlayerController) -> Array:
 				Tuning.SCHEMATIC_COST.scrap, Tuning.SCHEMATIC_COST.shards],
 			"action": func(): menu.push("Schematics", func(): return _forge_schematics(menu, player))})
 	var stock := Shop.forge_stock()
-	out.append({"text": "Forge stock", "icon": "gold", "desc": stock.greeting + " Sapstones and weapon components, for gold.",
+	out.append({"text": "Forge stock", "icon": "gold", "desc": stock.greeting,
 		"action": func(): menu.push("Forge stock", func(): return _buy_page(menu, player, stock), stock.greeting)})
 	var nchest := BuildTargets.chests(sp)
 	out.append({"text": "Targeted chests", "icon": "bag", "tag": "%d held" % nchest, "disabled": nchest < 1,
@@ -2481,8 +2469,7 @@ static func _forge_masterwork_confirm(menu: MenuScreen, player: PlayerController
 	var why := Masterwork.blocker(p, g)
 	return [
 		{"text": Masterwork.next_text(g), "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
-			"desc": "To Mk %d from here: %d gold in all. You have %d gold.%s" % [Tuning.MASTERWORK_MAX, Masterwork.cost_to_max(g), p.gold,
-				"\n" + Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1) if Masterwork.needs_stone(g) and g.masterwork < Tuning.MASTERWORK_MAX else ""],
+			"desc": "To Mk %d from here: %d gold in all. You have %d gold." % [Tuning.MASTERWORK_MAX, Masterwork.cost_to_max(g), p.gold],
 			"action": func():
 				if not Masterwork.upgrade(p, g):
 					menu.flash("Not yet: %s." % Masterwork.blocker(p, g))
@@ -2508,7 +2495,7 @@ static func _forge_imprint_from(menu: MenuScreen, player: PlayerController) -> A
 		var fe := gear_entry(player, from, {"tag": why if why != "" else "%d %s to pick" % [n, Enums.WEAPON_TYPE_NAMES[from.weapon.type]]})
 		fe.erase("compare")
 		fe["disabled"] = why != "" or n < 1
-		fe["action"] = func(): menu.push("Imprint: the weapon to make Prime", func(): return _forge_imprint_to(menu, player, from))
+		fe["action"] = func(): menu.push("Imprint: the weapon to lift", func(): return _forge_imprint_to(menu, player, from))
 		out.append(fe)
 	if out.is_empty():
 		out.append({"text": "(no Prime weapon in the bag)", "icon": "lock", "disabled": true, "desc": "A worn Prime has to come off first."})
@@ -2522,27 +2509,45 @@ static func _forge_imprint_to(menu: MenuScreen, player: PlayerController, from: 
 	for g in PrimeUpgrade.imprint_targets(p, from):
 		var to: GearItem = g
 		var why := PrimeUpgrade.imprint_blocker(p, from, to)
-		var atk := roundi(to.shown_atk() * PrimeUpgrade.atk_mult(from.prime_level))
-		var fe := gear_entry(player, to, {"tag": "no Spire Core" if why != "" else "ATK %d → %d" % [roundi(to.shown_atk()), atk]})
+		var atk := roundi(to.shown_atk() * PrimeUpgrade.atk_mult(from.prime_level) / (PrimeUpgrade.atk_mult(to.prime_level) if to.prime else 1.0))
+		var fe := gear_entry(player, to, {"tag": "no Prime Heart" if why != "" else "ATK %d → %d" % [roundi(to.shown_atk()), atk]})
 		fe.erase("compare")
 		fe["disabled"] = why != ""
 		fe["action"] = func():
-			var lost := ""
-			if from.masterwork > 0 or not from.layers().is_empty():
-				lost = "Lost with it: %s." % ", ".join((["Mk %d" % from.masterwork] if from.masterwork > 0 else []) + from.layers())
-			menu.ask("Make %s Prime?" % to.base_name(), _sentences(["Your %s is used up for good." % from.row_name(), lost, Shop.chips_line(from),
-				"%s becomes Prime +%d, for %d Spire Core." % [to.base_name(), from.prime_level, Tuning.PRIME_IMPRINT_CORES], Loadouts.note(p, from)]),
-				"Yes, imprint it", "No, keep both", func():
-					if not PrimeUpgrade.imprint(p, from, to):
-						return
-					player.recompute_stats()
-					menu.play_forge("reroll")
-					menu.flash("%s is Prime +%d." % [to.base_name(), to.prime_level])
-					menu.back()
-					menu.back())
+			if from.masterwork > to.masterwork:   # step 706: its Mks can come too, for the gold between the two weapons
+				menu.push("%s → %s" % [from.base_name(), to.base_name()], func(): return [true, false].map(func(c): return _imprint_row(menu, player, from, to, c)))
+			else:
+				_ask_imprint(menu, player, from, to, false, 2)
 		out.append(fe)
 	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
+
+
+static func _imprint_row(menu: MenuScreen, player: PlayerController, from: GearItem, to: GearItem, carry: bool) -> Dictionary:
+	var p := player.progress
+	var why := PrimeUpgrade.imprint_blocker(p, from, to, carry)
+	var fee := PrimeUpgrade.carry_gold(from, to)
+	return {"text": "Imprint, and bring Mk %d" % from.masterwork if carry else "Imprint without it", "icon": "upgrade",
+		"tag": why if why != "" else ("%d gold" % fee if carry else "Mk %d is lost" % from.masterwork), "tag_color": UiStyle.loss() if why != "" or not carry else UiStyle.GOLD, "disabled": why != "",
+		"desc": "%s\n%s" % [Materials.cost_line(p, Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS), Materials.price_line("Gold", p.gold, fee) + " It is what Mk %d costs on the new weapon, less what it cost on the old one." % from.masterwork
+			if carry else "%s keeps its own Mk %d." % [to.base_name(), to.masterwork]],
+		"action": func(): _ask_imprint(menu, player, from, to, carry, 3)}
+
+
+static func _ask_imprint(menu: MenuScreen, player: PlayerController, from: GearItem, to: GearItem, carry: bool, backs: int) -> void:
+	var p := player.progress
+	var gone: Array = (["Mk %d" % from.masterwork] if from.masterwork > 0 and not carry else []) + from.layers()
+	var price := Materials.amount(Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS) + (" and %d gold" % PrimeUpgrade.carry_gold(from, to) if carry else "")
+	menu.ask("Imprint %s?" % to.base_name(), _sentences(["Your %s is used up for good." % from.row_name(), "Lost with it: %s." % ", ".join(gone) if not gone.is_empty() else "", Shop.chips_line(from),
+		"%s becomes Prime +%d%s, for %s." % [to.base_name(), from.prime_level, " at Mk %d" % from.masterwork if carry else "", price], Loadouts.note(p, from)]),
+		"Yes, imprint it", "No, keep both", func():
+			if not PrimeUpgrade.imprint(p, from, to, carry):
+				return
+			player.recompute_stats()
+			menu.play_forge("reroll")
+			menu.flash("%s is Prime +%d%s." % [to.base_name(), to.prime_level, ", Mk %d" % to.masterwork if carry else ""])
+			for i in backs:
+				menu.back())
 
 
 ## Steps 410, 418: the Forge's two Mythic layers, Aetherforge (Faultglass) and Pure Cut (`pure`). Every Mythic it can still
@@ -2651,10 +2656,7 @@ static func _forge_reroll_targets(menu: MenuScreen, player: PlayerController, g:
 
 
 static func _reroll_cost_text(p: PlayerProgress, g: GearItem) -> String:
-	var s := "Cost: %d gold + a %s (you have %d)" % [Reroll.gold_cost(g), Sapstones.name_of(Reroll.stone_grade(g)),
-		Sapstones.count(p, Reroll.stone_grade(g))]
-	if g.is_weapon():
-		s += ", or %d %s (you have %d)" % [Reroll.parts_cost(g), Dismantle.component_name(g), p.inventory.materials.get(Dismantle.component_id(g), 0)]
+	var s := "Cost: %d gold + %s (you have %d)" % [Reroll.gold_cost(g), Sapstones.words(Sapstones.cost(g)), Sapstones.count(p)]
 	return s + ". Rerolled %d× so far." % g.rerolls
 
 
@@ -2685,19 +2687,13 @@ static func _forge_reroll_pay(menu: MenuScreen, player: PlayerController, g: Gea
 				menu.back()
 				menu.back()})
 		return out
-	for method in [Reroll.STONE, Reroll.PARTS]:
-		var m: String = method
-		if m == Reroll.PARTS and not g.is_weapon():
-			continue
-		var why := Reroll.blocker(p, g, t, m)
-		var label := "Pay a %s + %d gold" % [Sapstones.name_of(Reroll.stone_grade(g)), Reroll.gold_cost(g)] if m == Reroll.STONE \
-			else "Pay %d %s + %d gold" % [Reroll.parts_cost(g), Dismantle.component_name(g), Reroll.gold_cost(g)]
-		out.append({"text": label, "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
+	var why := Reroll.blocker(p, g, t)
+	out.append({"text": "Pay %s + %d gold" % [Sapstones.words(Sapstones.cost(g)), Reroll.gold_cost(g)], "icon": "upgrade", "tag": why, "tag_color": UiStyle.loss(), "disabled": why != "",
 			"desc": "Rolls %s anew. You see the result before you choose.\n\n%s\n%s" % [Reroll.target_name(g, t), Materials.price_line("Gold", p.gold, Reroll.gold_cost(g)),
-				Materials.cost_line(p, Sapstones.item_id(Reroll.stone_grade(g)), 1) if m == Reroll.STONE else Materials.cost_line(p, Dismantle.component_id(g), Reroll.parts_cost(g))],
+				Materials.cost_line(p, Sapstones.ID, Sapstones.cost(g))],
 			"action": func():
 				state.old = Reroll.current(g, t)
-				if Reroll.pay(p, g, t, m):
+				if Reroll.pay(p, g, t):
 					var rng := RandomNumberGenerator.new()
 					Sim.reseed(rng)
 					state.result = Reroll.roll_new(rng, g, t)
@@ -2744,106 +2740,33 @@ static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, them
 	return out
 
 
-## Sapstones (GDD 19, step 10): combine three of a grade into the next, or graft one onto a chip.
-static func _forge_sapstones(menu: MenuScreen, player: PlayerController) -> Array:
-	var p := player.progress
-	var out: Array = []
-	for g in 3:
-		out.append({"text": "%s  ×%d" % [Sapstones.name_of(g), Sapstones.count(p, g)], "icon": "material",
-			"desc": "Worth %d sap when the siege ended." % Sapstones.SAP_VALUE[g], "disabled": true})
-	for g in 2:
-		var grade: int = g
-		out.append({"text": "Combine 3 %s into 1 %s" % [Sapstones.name_of(grade), Sapstones.name_of(grade + 1)],
-			"icon": "upgrade", "disabled": not Sapstones.can_combine(p, grade),
-			"desc": "Three of a grade make one of the next.",
-			"action": func():
-				if Sapstones.combine(p, grade):
-					menu.flash("Made a %s." % Sapstones.name_of(grade + 1))
-					menu.refresh()})
-	out.append({"text": "Graft a chip…", "icon": "chip",
-		"desc": "One small passive per chip. Uses up a sapstone and a loose chip from the bag.",
-		"action": func(): menu.push("Graft: choose a chip", func(): return _forge_graft_chips(menu, player))})
-	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
-	return out
-
-
-static func _forge_graft_chips(menu: MenuScreen, player: PlayerController) -> Array:
-	var inv := player.progress.inventory
-	var out: Array = []
-	for c in chips_with_headers(inv.chip_ids().map(func(i): return inv.chip_defs[i]).filter(func(d): return d.graft == &"")):
-		if c is Dictionary:
-			out.append(c)
-			continue
-		var cid: StringName = c.id()
-		out.append({"text": c.display_name(), "tag": "×%d" % inv.chip_count(cid), "icon": "chip", "desc": ChipHelp.tooltip(c),
-			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
-			"action": func(): menu.push("Graft onto %s" % c.display_name(), func(): return _forge_graft_pick(menu, player, cid))})
-	if out.is_empty():
-		out.append({"text": "(no plain chips in the bag)", "icon": "lock",
-			"desc": "Unsocket a chip first; a chip that already carries a graft can't take another.", "disabled": true})
-	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
-	return out
-
-
-static func _forge_graft_pick(menu: MenuScreen, player: PlayerController, chip_id: StringName) -> Array:
-	var p := player.progress
-	var out: Array = []
-	for g in 3:
-		for gr in Sapstones.ORDER:
-			var grade: int = g
-			var graft: StringName = gr
-			var why := Sapstones.graft_blocker(p, chip_id, graft, grade)
-			out.append({"text": "%s · %s" % [Sapstones.graft_name(graft), Sapstones.name_of(grade)],
-				"tag": why if why != "" else Sapstones.graft_text(graft, grade),
-				"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "icon": "chip",
-				"disabled": why != "",
-				"desc": "Grafts %s onto the chip." % Sapstones.graft_text(graft, grade),
-				"action": func():
-					var made := Sapstones.graft_chip(p, chip_id, graft, grade)
-					if made:
-						player.recompute_stats()
-						menu.flash("Grafted: %s." % made.display_name())
-						menu.back()
-						menu.refresh()})
-	out.append({"text": "Back", "icon": "back", "desc": "", "action": func(): menu.back()})
-	return out
-
-
-## `picked` is shared by the page's actions, so toggles persist while the page is open.
-static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem, picked: Array) -> Array:
+## A Prime weapon's page: the next level with its whole price (step 706: Weapon Parts, and a Prime Heart at four of them).
+static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
 	var p := player.progress
 	var out: Array = []
 	var next := g.prime_level + 1
-	var total := g.prime_points
-	for f in picked:
-		total += PrimeUpgrade.item_value(f)
-	var why := PrimeUpgrade.blocker(g, picked, p)
-	var short := PrimeUpgrade.shortages(g, picked, p)
-	if short.size() > 1:   # step 705: every shortage at once, not one after another
-		why = "short of " + " + ".join(short)
-	var head := "Upgrade to +%d" % next
+	var why := PrimeUpgrade.blocker(g, p)
 	var info: Array[String] = []
 	if next <= Tuning.PRIME_MAX_LEVEL:
-		info.append("Fodder %d / %d points (%d carried over, %d selected)." % [roundi(total),
-			PrimeUpgrade.fodder_needed(next), roundi(g.prime_points), picked.size()])
+		var need := PrimeUpgrade.parts_needed(next)
 		info.append("ATK %d → %d." % [roundi(g.shown_atk()), roundi(g.shown_atk() * PrimeUpgrade.atk_mult(next) / PrimeUpgrade.atk_mult(g.prime_level))])
+		info.append(Materials.cost_line(p, Materials.PARTS, need))
 		if PrimeUpgrade.needs_material(next):
-			info.append(Materials.cost_line(p, Tuning.PRIME_MATERIAL, 1))
-		info.append(Materials.cost_line(p, Dismantle.component_id(g), Dismantle.upgrade_cost(next)))
+			info.append(Materials.cost_line(p, Materials.HEART, 1))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
 			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
-		info.append("Extra points carry over to the next level.")
-	out.append({"text": head, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
+		var have := Materials.count(p, Materials.PARTS)
+		out.append({"header": true, "disabled": true, "text": "Weapon Parts %d / %d" % [have, need] + ("  ·  Prime Heart %d / 1" % Materials.count(p, Materials.HEART) if PrimeUpgrade.needs_material(next) else ""),
+			"tag": "", "desc": "", "meter": [have, need]})
+	out.append({"text": "Upgrade to +%d" % next if next <= Tuning.PRIME_MAX_LEVEL else "Prime +%d" % g.prime_level, "tag": why, "tag_color": UiStyle.loss(), "icon": "upgrade", "color": UiStyle.GOLD, "desc": "\n".join(info),
 		"disabled": why != "", "span": true,
 		"action": func():
-			if PrimeUpgrade.upgrade(g, picked, p):
-				picked.clear()
-				picked.append_array(PrimeUpgrade.auto_pick(g, p))
+			if PrimeUpgrade.upgrade(g, p):
 				player.recompute_stats()
 				menu.flash("%s is now +%d!" % [g.display_name().split(" +")[0], g.prime_level])
 			else:
-				menu.flash("Not yet: %s." % why)})
+				menu.flash("Not yet: %s." % PrimeUpgrade.blocker(g, p))})
 	# Step 160 (B9): each unlocked tier offers two effects; the first pick is free, a switch costs gold.
 	for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 		if not PrimeEffects.unlocked(g, tier):
@@ -2864,30 +2787,16 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem,
 					menu.refresh()
 				else:
 					menu.flash("Not yet: %s." % why2)})
-	out.append({"text": "Auto-select (cheapest first)", "icon": "stats", "desc": "Picks your least valuable spare weapons until the next level is covered.",
-		"action": func():
-			picked.clear()
-			picked.append_array(PrimeUpgrade.auto_pick(g, p))})
-	out.append({"text": "Clear selection", "icon": "back", "desc": "", "action": func(): picked.clear()})
 	if next <= Tuning.PRIME_MAX_LEVEL:
-		var need := PrimeUpgrade.fodder_needed(next)
-		out.append({"header": true, "disabled": true, "text": "FODDER %d / %d  ·  %d CHOSEN" % [roundi(total), need, picked.size()],
-			"tag": "", "desc": "", "meter": [total, need]})
-	for f in PrimeUpgrade.fodder_candidates(g, p):
-		var on := picked.has(f)
-		var fo := gear_entry(player, f, {"text": f.full_name(), "tag": "%s%d pts" % ["✓ " if on else "", roundi(PrimeUpgrade.item_value(f))],
-			"tag_color": UiStyle.GOLD if on else UiStyle.DIM, "picked": on, "desc": "Fodder is destroyed."})
-		fo.erase("compare")
-		if Loadouts.badge(p, f) != "":
-			fo["badge"] = Loadouts.badge(p, f)
-		fo["action"] = func():
-				if picked.has(f):
-					picked.erase(f)
-				else:
-					picked.append(f)
-		out.append(fo)
+		var spare := PrimeUpgrade.spares(p)
+		out.append({"text": "Dismantle spare weapons", "icon": "bag", "span": true, "disabled": p.inventory.weapons().is_empty(),
+			"tag": "%d plain ones: %d Parts" % [spare.size(), spare.reduce(func(a, w): return a + Dismantle.parts(w), 0)], "tag_color": UiStyle.AQUA,
+			"desc": "Opens your bag's marking page with the plain spare weapons marked: not worn, locked, in a loadout, Prime, Epic or better, or Delta or better. Look them over, then dismantle them all at once. Nothing happens until you say so.",
+			"action": func():
+				_marks.clear()
+				_marks.marked.append_array(spare)
+				menu.push("Mark to sell or dismantle", func(): return _mark_page(menu, player))})
 	return out
-
 
 
 # --- Mode Stone (GDD 10) ------------------------------------------------------------------

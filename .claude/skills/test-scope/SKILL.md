@@ -99,7 +99,7 @@ timing (step 242): 324 s wall against 822 s for `--full`; unit 182 s, smoke 308 
 one alone. A parallel `--full` once hung (`more.md`); if a `--split` part hangs, note it here.
 
 ## --late: the phases after the Spire
-`check.sh --late` loads the Spire entry fixture, seeds its first clear and a Spire Core, and plays only
+`check.sh --late` loads the Spire entry fixture, seeds its first clear and a Prime Heart, and plays only
 disks, lightning tiles, floor hazards, KO, ward / summon / volatile, guard and parry, statuses,
 arsenal, shots, forge, evolution, save and Hard (the hidden room). It reports `LATE_CHECKS` only
 (not the clear's own checks, which it seeds). About 2 minutes of bot time.

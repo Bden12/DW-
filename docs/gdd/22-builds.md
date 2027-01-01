@@ -303,7 +303,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
   the +3 effect" needs that effect, so taking the +3 alternative moves +10 to its alternative too (and blocks picking the old one).
 
 ### Crafting and targeting
-- **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones or components, plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
+- **Forge reroll** (**settled**, step 165, B10): reroll one perk or affix on an item (Sapstones plus gold, rising per reroll); the rest locks; pay, see old vs new, keep either. See GDD 06.
 - **Early corruption** (**settled**, step 169, B11; GDD 06 `Corruption`): a lighter gamble, once per item: reroll or twist into a glass perk, **never shatter**. Full corruption
   (GDD 11) is endgame: see the next point.
 - **Top-tier layers** (**settled**, steps 405-420, GDD 11 and 06): an ascended piece's **implicit** and a Mythic's **unique** (half strength) are rules in this page's shared
@@ -531,13 +531,13 @@ it only check the path). Refunds return what was paid, so old saves gain nothing
 Hard selling haul fell to about 20,600-24,500 gold a clear (**1.5x** the ~14,000 picked up; under step 198's 2x).
 **Normal selling fell too** (5,274 to 2,564-4,023 a clear: total gold ~9.5k to ~7.2k), against step 198's "Normal stays near
 today's". **Owner's call (Dec 18 2026): keep it** (the grind wins over playtest 1's "+50% sell").
-Dismantle shards, components and Prime fodder fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
+Dismantle shards and Weapon Parts fall with rarity too, on purpose. The `_early` preset (3 arm nodes) now costs ~936.
 
 **Gold sink (step 205).** After step 203 a Normal clear brings ~7,000 gold (pickups + selling) and a Hard clear ~35,000.
 Target: **Mk 10 on one Gamma piece costs about 2-3 Hard clears; the first Mks fit a Normal clear.** Masterwork (GDD 06): +2% own
 stats a Mk (+20% at Mk 10, under one grade step, so grade still sets the size of the numbers), gold 0.6 x grade price x 1.5^Mk:
 Alpha 6,800, Beta 27,000, Gamma 81,600, Delta 204,000 to Mk 10 for a weapon; three worn pieces at Gamma about 250,000 (7 Hard
-clears). The Forge also sells Sapstones and components for gold. The bot never masterworks, so balance runs can't see it.
+clears). The Forge also sells Sapstones for gold (Weapon Parts never: step 706). The bot never masterworks, so balance runs can't see it.
 
 **Gold pass (step 261).** Owner: "you still generate too much gold on a run". Gold income had drifted above step 205's targets
 (a Normal clear ~7,000, a Hard clear ~35,000; pickups + selling every dropped piece). Measured (3 `--full` runs, medians) and after:

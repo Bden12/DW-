@@ -17,7 +17,7 @@ extends SceneTree
 ##   statuses — a Chill field on the bot, a Rallied field on a foe (gold marks), a Shock jolt, a Purge
 ##   arsenal  — a Spear, Warhammer, Launcher, Lobber and Gauntlets used on real enemies: each hits
 ##              by its type (a line, an impact, a burst, a lobbed shell, a fist in each hand)
-##   forge    — the first clear's Prime Longblade is fed to +3 at the Forge; its slash wave fires
+##   forge    — the first clear's Prime is raised to +3 at the Forge; its slash wave fires
 ##   evolve   — the hint, the dungeon shrine's evolution page, and Cindrel → Pyrefang
 ##   save     — autosaves happened; the save round-trips; a fresh scene loads it
 ##   hard     — Hard unlocks, the Spire rebuilds for Hard, the cracked wall breaks, the hidden
@@ -1235,7 +1235,7 @@ func _dungeon_phase(player: PlayerController) -> void:
 		dungeon_rebuilt = not is_instance_valid(arena.dungeon) and not is_instance_valid(arena.field) \
 			and arena.camp.is_inside_tree() and player.global_position.distance_to(arena.CAMP_SPAWN) < 1.0
 		run_record = arena.last_result
-		core_found = player.progress.inventory.materials.get(&"spire_core", 0) > 0
+		core_found = player.progress.inventory.materials.get(Tuning.PRIME_MATERIAL, 0) > 0
 		items_picked = player.progress.inventory.gear.size()
 		waves_in_run = arena.wave
 		# The map should fill in over the run, not all at once: several distinct, rising samples
@@ -2304,7 +2304,7 @@ func _shots_phase(player: PlayerController) -> void:
 var shots_ok := false
 
 
-# --- Forge: feed the Prime Longblade to +3 and see its slash wave --------------------------------
+# --- Forge: raise the Prime to +3 and see its slash wave --------------------------------
 
 func _forge_phase(player: PlayerController) -> void:
 	var p := player.progress
@@ -2316,12 +2316,12 @@ func _forge_phase(player: PlayerController) -> void:
 		for g in inv.weapons():
 			if g.prime:
 				_prime = g
-		prime_dropped = _prime != null and _prime.weapon.family == "Longblade"
+		prime_dropped = _prime != null
 		if _prime == null:   # SMOKE_START skipped the dungeon
 			_prime = SliceContent.prime_longblade()
 			inv.add_gear(_prime)
 			inv.add_material(Tuning.PRIME_MATERIAL)
-		# Real drops won't cover +3 in one run, so top up the fodder (making room in the bag first:
+		# Real drops won't cover +3 in one run, so top up with spare weapons to dismantle (making room in the bag first:
 		# drop the cheapest spare gear, as a player would sell it).
 		while inv.gear.size() > Tuning.BAG_SIZE - 4:
 			var junk: GearItem = null
@@ -2335,18 +2335,14 @@ func _forge_phase(player: PlayerController) -> void:
 			inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.GAMMA), Enums.Rarity.LEGENDARY))
 		GameMenus.open_forge(arena.menu, player)
 		var root_page: Array = GameMenus._forge_root(arena.menu, player)
-		var picked: Array = PrimeUpgrade.auto_pick(_prime, p)
-		var item_page: Array = GameMenus._forge_item(arena.menu, player, _prime, picked)
+		var item_page: Array = GameMenus._forge_item(arena.menu, player, _prime)
 		forge_menu_ok = arena.menu.is_open() and root_page.size() >= 2 and item_page.size() >= 3
 		arena.menu.close()
 		var cores_before: int = inv.materials.get(Tuning.PRIME_MATERIAL, 0)
-		# Components come from dismantling a spare Longblade (the real path); top up to cover +1..+3.
-		var spare := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.RARE)
-		inv.add_gear(spare)
-		var got := Dismantle.dismantle(p, spare)
-		inv.add_material(Dismantle.component_id(_prime), 3)
+		for g in PrimeUpgrade.spares(p) + inv.weapons().filter(func(w): return w.rarity == Enums.Rarity.LEGENDARY and not w.prime):
+			Dismantle.dismantle(p, g)   # the real path: 4 x 32 Parts for 10 + 30 + 58
 		for i in 3:
-			PrimeUpgrade.upgrade(_prime, PrimeUpgrade.auto_pick(_prime, p), p)
+			PrimeUpgrade.upgrade(_prime, p)
 		prime_to_3 = _prime.prime_level == 3
 		core_spent = inv.materials.get(Tuning.PRIME_MATERIAL, 0) == cores_before - 1
 		LevelGeometry.floor_rect(arena, c, Vector2(20, 20))
@@ -2642,7 +2638,7 @@ func _report() -> void:
 		"key from Sluiceguard opened the door": door_opened,
 		"leviathan reached phase 3": max_boss_phase == 3,
 		"leviathan cast lightning": boss_lightning,
-		"spire core picked up": core_found,
+		"prime heart picked up": core_found,
 		"minimap revealed most of the spire": explored >= 0.8,
 		"shards picked up from the floor": shards_from_pickups,
 		"dropped items picked up": items_picked > 3,
@@ -2678,10 +2674,10 @@ func _report() -> void:
 			and _heard_any(["hit_force", "hit_gauntlets", "hit_talons", "hit_breakers"]) \
 			and _heard_any(["blast", "blast_launcher", "blast_lobber"]),   # step 50: a blast per gun family
 		"shots: a wall stops a shot, a shots-pass wall doesn't": shots_ok,
-		"first clear dropped the Prime Longblade": prime_dropped,
+		"first clear dropped a Prime": prime_dropped,
 		"forge menus built": forge_menu_ok,
 		"forge took the Prime to +3": prime_to_3,
-		"+3 used a Spire Core": core_spent,
+		"+3 used a Prime Heart": core_spent,
 		"prime slash wave hit at range": prime_effect_fired,
 		"evolution-ready hint shown": evo_hinted,
 		"dungeon shrine opens the evolution page": shrine_evo_page,
@@ -2891,7 +2887,7 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 	"treasure trap sprang its Siltmaw; the key door's Brinecrab beaten", "shrine set the checkpoint",
 	"second shrine moved the checkpoint", "floodgate lever raised the floodgate",
 	"shortcut lever raised the shortcut gate", "key from Sluiceguard opened the door",
-	"leviathan reached phase 3", "leviathan cast lightning", "spire core picked up",
+	"leviathan reached phase 3", "leviathan cast lightning", "prime heart picked up",
 	"minimap revealed most of the spire", "enemies dealt damage", "map started mostly dark",
 	"map uncovered step by step", "shards picked up from the floor", "dropped items picked up",
 	"weapons, charge and spells used", "the bot waded through mire",
@@ -2900,7 +2896,7 @@ const SPIRE_CHECKS := ["run finished through the portal", "first clear recorded"
 ## Checks only a --full run can answer (they need the field or Spire and a later phase in one run).
 ## Every key of the report's `checks` belongs to QUICK_CHECKS, SPIRE_CHECKS, LATE_CHECKS or this list:
 ## `tools/sh/scope.py --test` fails otherwise, so no check silently drops out of every narrow run.
-const FULL_ONLY_CHECKS := ["all 11 kinds + both bosses met", "first clear dropped the Prime Longblade",
+const FULL_ONLY_CHECKS := ["all 11 kinds + both bosses met", "first clear dropped a Prime",
 	"field: fresh on the next trip"]
 
 ## The checks a --late run (the phases after the Spire) can answer. Not "first clear dropped the Prime
@@ -2918,7 +2914,7 @@ const LATE_CHECKS := ["HP disk healed", "gate disk returned to camp", "gate port
 	"statuses: three Shocks jolted the bot; a Purge Disk took one Poison stack",
 	"sounds: field arming, chill, jolt and cleanse heard", "sounds: stab, crunch, punch and blast heard",
 	"shots: a wall stops a shot, a shots-pass wall doesn't", "forge menus built", "forge took the Prime to +3",
-	"+3 used a Spire Core", "prime slash wave hit at range", "evolution-ready hint shown",
+	"+3 used a Prime Heart", "prime slash wave hit at range", "evolution-ready hint shown",
 	"dungeon shrine opens the evolution page", "evolved into Pyrefang", "Magmaul closed for good",
 	"new form's stats and spells applied", "autosaved on the way", "save round-trips exactly",
 	"a fresh scene loads the save", "the Spire's clear leaves Hard shut (mode chain)",
@@ -3497,9 +3493,9 @@ func _zero_phase(player: PlayerController) -> void:
 	if d.zero_room and d.zero_room.is_cleared() and d.portal != null:
 		zero_stats.fell = true
 		for n in arena.get_children():
-			if n is Pickup and n.loot.get("type", "") == "material" and n.loot.get("item", &"") == Tuning.ZERO_CORE:
+			if n is Pickup and n.loot.get("type", "") == "material" and n.loot.get("item", &"") == Tuning.PRIME_MATERIAL:
 				zero_stats.core = true
-		zero_stats.core = zero_stats.core or player.progress.inventory.materials.get(Tuning.ZERO_CORE, 0) > 0
+		zero_stats.core = zero_stats.core or player.progress.inventory.materials.get(Tuning.PRIME_MATERIAL, 0) > 0
 		next_phase("done")
 		return
 	_prism_cd -= _last_delta

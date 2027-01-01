@@ -147,7 +147,7 @@ var rot_heart: RotHeart
 var wins_before := 0
 var gate_open := false
 ## Leaks by lane this run, the caches grown at the maws on a win, and what the win paid:
-## {stones: [rough, clear, radiant], first: bool, clean: Array[bool], leaks: int}.
+## {stones: how many Sapstones, first: bool, clean: Array[bool], leaks: int}.
 var lane_leaks: Array[int] = []
 ## The lane behind the latest `heart_leaked` (-1: not a lane's doing, e.g. the heart's root). For the alert.
 var last_leak_lane := -1
@@ -1077,15 +1077,15 @@ func _win() -> void:
 
 
 ## What a win pays (GDD 19): leftover sap as sapstones (the first win always gives one, a replay at
-## least `wins_before` Rough ones), and a rot cache grown at each maw: richer where that lane never
+## least `wins_before` of them), and a rot cache grown at each maw: richer where that lane never
 ## leaked. The scene hands the stones out and rolls the caches' loot.
 func _pay_out() -> void:
 	var stones := Sapstones.from_sap(sap)
 	var first := wins_before == 0
-	if first and stones[0] + stones[1] + stones[2] == 0:
-		stones[0] = 1
-	if not first:
-		stones[0] += mini(wins_before, MAX_REPLAY_WAVES)
+	if first:
+		stones = maxi(stones, 1)
+	else:
+		stones += mini(wins_before, MAX_REPLAY_WAVES)
 	var clean: Array = []
 	for i in lanes.size():
 		clean.append((i < lane_leaks.size() and lane_leaks[i] == 0) or bounty_lanes.has(i) or offers.has(&"golden_lanes"))

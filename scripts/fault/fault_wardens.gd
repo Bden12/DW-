@@ -1,7 +1,7 @@
 class_name FaultWardens
 ## Who can end an Aether Fault (step 426; GDD 11, docs/PLAN-faults-2.md section 3): one row a boss, by the dungeon it rules, so a
 ## Fault only brings bosses you have beaten. `FaultMap.make` draws one, `FaultDungeon` builds its hall, `TestArena` pays it.
-## A Warden pays its core, its part's second core, its uniques and its Blightseeds; never a seal, a story flag, a first
+## A Warden pays its Prime Heart, its part's second one, its uniques and its Blightseeds; never a seal, a story flag, a first
 ## clear or a dungeon record.
 ##   kind, title   what it is; hall: its arena in cells (x, z), its own dungeon's size; door: the hall's column the way in
 ##   opens on (clear of what the boss builds on the south wall); start: where it waits, from the hall's middle (its own START)
@@ -10,28 +10,29 @@ class_name FaultWardens
 ##   twists        the boss twists it takes (`twist`, GDD 22)
 ##   core          the material it drops; part: the field that says its part broke; counter: the kill counter for that
 
+const HEART := {"item": Tuning.PRIME_MATERIAL, "name": "Prime Heart", "color": Color(0.4, 0.9, 1.0)}   # every main boss's (step 706)
 const BELL_SHARD := {"item": &"bell_shard"}   # a Knellborn's "core": UnderTrip.shard makes it, on the Warden's level
 
 const DATA := {
 	&"drowned_spire": {"kind": "Spire Leviathan", "title": "Spire Leviathan", "hall": Vector2i(6, 6), "door": 3, "start": Vector3.ZERO,
 		"hp": 1.0, "gauges": [], "twists": [&"phase2", &"borrow"], "light": Color(0.45, 0.6, 1.0),
-		"core": {"item": &"spire_core", "name": "Spire Core", "color": Color(0.4, 0.9, 1.0)},
+		"core": HEART,
 		"part": "crown_broken", "counter": &"crown_broken", "falls": "The Spire Leviathan sinks into the dark water."},
 	&"blightroot_hollow": {"kind": "Gloam Matriarch", "title": "Gloam Matriarch", "hall": Vector2i(7, 7), "door": 4, "start": GloamMatriarch.START,
 		"hp": 0.78, "gauges": ["break_max", "sac_max", "sac_hp"], "twists": [&"phase2", &"borrow"], "light": Color(0.6, 0.85, 0.45),
-		"core": {"item": Tuning.GLOAM_CORE, "name": "Gloam Core", "color": Color(0.55, 0.9, 0.35)},
+		"core": HEART,
 		"part": "sac_broken", "counter": &"sac_burst", "falls": "The Gloam Matriarch sinks into the mud."},
 	&"crucible": {"kind": "Specimen Zero", "title": "Specimen Zero", "hall": Vector2i(7, 6), "door": 4, "start": SpecimenZero.START,
 		"hp": 0.88, "gauges": ["break_max", "array_max", "array_hp"], "twists": [&"phase2"], "light": Color(0.45, 0.6, 1.0),
-		"core": {"item": Tuning.ZERO_CORE, "name": "Zero Core", "color": Color(0.45, 0.75, 1.0)},
+		"core": HEART,
 		"part": "is_array_broken", "counter": &"array_broken", "falls": "Specimen Zero collapses in its harness."},
 	&"dawn_sanctum": {"kind": "Solarch", "title": "Solarch", "hall": Vector2i(9, 9), "door": 3, "start": Solarch.START,
 		"hp": 0.33, "gauges": ["break_max", "mane_max", "mane_hp"], "twists": [&"phase2"], "light": Color(1.0, 0.92, 0.7),
-		"core": {"item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)},
+		"core": HEART,
 		"part": "is_mane_broken", "counter": &"mane_broken", "falls": "The Solarch's corona gutters out."},
 	&"starfall_sanctum": {"kind": "Astrarch", "title": "Astrarch", "hall": Vector2i(9, 8), "door": 4, "start": Astrarch.START,
 		"hp": 0.28, "gauges": ["break_max", "crown_max", "crown_hp"], "twists": [&"phase2"], "light": Color(0.7, 0.72, 1.0),
-		"core": {"item": Tuning.STAR_CORE, "name": "Star Core", "color": Color(1.0, 0.85, 0.5)},
+		"core": HEART,
 		"part": "crown_broken", "counter": &"astrarch_crown", "falls": "The Astrarch falls, and its stars go out."},
 	# Step 452 (PLAN-knellborn row K5): the four of the second floors, once felled there (`felled`). Each carries its own arena.
 	&"sunken_belfry": {"kind": "Tolmarrow", "title": "Tolmarrow", "hall": Vector2i(6, 6), "door": 3, "start": Vector3(0, 0, -6),

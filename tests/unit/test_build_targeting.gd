@@ -43,30 +43,28 @@ func test_reroll_costs_pay_and_climb() -> void:
 	var g := _drop(rng, "Spear")
 	var p := PlayerProgress.new()
 	var t := {"kind": "perk"}
-	check(Reroll.blocker(p, g, t, Reroll.STONE) != "", "no gold, no stone: refused")
+	check(Reroll.blocker(p, g, t) != "", "no gold, no stone: refused")
 	p.gold = 10000
-	check(Reroll.blocker(p, g, t, Reroll.STONE).contains("Rough"), "asks for a Rough Sapstone")
-	check(not Reroll.pay(p, g, t, Reroll.STONE), "can't pay without a stone")
+	check(Reroll.blocker(p, g, t) == "needs a Sapstone", "asks for one on an Alpha")
+	check(not Reroll.pay(p, g, t), "can't pay without a stone")
 	eq(p.gold, 10000, "a refused payment takes nothing")
-	Sapstones.add(p, 0, 2)
+	Sapstones.add(p, 2)
 	var c0 := Reroll.gold_cost(g)
-	check(Reroll.pay(p, g, t, Reroll.STONE), "paid with a stone")
+	check(Reroll.pay(p, g, t), "paid with a stone")
 	eq(p.gold, 10000 - c0)
-	eq(Sapstones.count(p, 0), 1)
+	eq(Sapstones.count(p), 1)
 	eq(g.rerolls, 1)
 	check(Reroll.gold_cost(g) > c0, "the next reroll costs more")
-	# Components, weapons only.
-	var comp := Dismantle.component_id(g)
-	p.inventory.materials[comp] = Reroll.parts_cost(g)
-	check(Reroll.pay(p, g, t, Reroll.PARTS), "paid with the family's components")
-	eq(int(p.inventory.materials[comp]), 0)
-	var arm := _drop(rng, "Tide Mail", Enums.Grade.ALPHA, false)
-	check(Reroll.blocker(p, arm, t, Reroll.PARTS).contains("Sapstones"), "armor can't pay with components")
 	# The climb stops at the cap.
 	g.rerolls = 100
 	eq(Reroll.multiplier(g), Tuning.REROLL_MAX_MULT)
-	# A Beta piece asks for a Clear.
-	check(Reroll.stone_grade(_drop(rng, "Spear", Enums.Grade.BETA)) == 1, "Beta asks a Clear")
+	eq([0, 1, 2, 6].map(func(gr): return Sapstones.cost(_drop(rng, "Spear", gr))), [1, 3, 9, 9], "more Sapstones for a higher grade")
+	g.rerolls = 0
+	var beta := _drop(rng, "Spear", Enums.Grade.BETA)
+	p.gold = 10000
+	p.inventory.materials[Sapstones.ID] = 4
+	check(Reroll.pay(p, beta, t), "paid")
+	eq(Sapstones.count(p), 1, "three of them")
 
 
 func test_perkless_gear_has_no_perk_target() -> void:
@@ -177,7 +175,7 @@ func test_worn_gear_can_be_rerolled() -> void:
 	var g := _drop(rng, "Longblade")
 	p.equipment.weapon = g
 	p.gold = 10000
-	Sapstones.add(p, 0, 1)
+	Sapstones.add(p, 1)
 	var t := {"kind": "perk"}
-	check(p.equipment.is_equipped(g) and Reroll.blocker(p, g, t, Reroll.STONE) == "", "no unequip needed")
-	check(Reroll.pay(p, g, t, Reroll.STONE), "paid on a worn weapon")
+	check(p.equipment.is_equipped(g) and Reroll.blocker(p, g, t) == "", "no unequip needed")
+	check(Reroll.pay(p, g, t), "paid on a worn weapon")

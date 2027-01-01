@@ -94,9 +94,6 @@ func test_blockers_names_save_shatter() -> void:
 	eq(PureCut.blocker(p, g), "already Pure-cut")
 	check(g.full_name().begins_with("Mythic Pure-cut Aetherforged Longblade Omega"), g.full_name())
 	eq(g.row_name(), row, "rows stay short")
-	var prime := _make(2)
-	prime.prime = true
-	check(not PrimeUpgrade.fodder_candidates(prime, p).has(g), "never fodder")
 	var d := SaveService.to_dict(p)
 	var h: GearItem = SaveService.from_dict(d).inventory.gear[0]
 	check(h.pure and _pure(h), "kept by a save")

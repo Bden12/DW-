@@ -1011,7 +1011,7 @@ The Hollow's own (the lab's six are the same kinds in lab dress plus the racks a
 | Event | What happens (telegraph) | Reward |
 |---|---|---|
 | **Hatching clutch** | 3 egg clusters pulse (`EggCluster`); smash all within 20 s or the Leechlings hatch as a swarm | shards; a chest if none hatched |
-| **Rot bloom** | a giant fungus opens; hold its blue ring 25 s (it fills): red closing circles mark each spore pulse 1.6 s before it bursts, two waves | shards and a Bog Spore material |
+| **Rot bloom** | a giant fungus opens; hold its blue ring 25 s (it fills): red closing circles mark each spore pulse 1.6 s before it bursts, two waves | shards |
 | **Cocooned delver** | a pack guards someone wound in roots; clear them, then cut them free (they step out and cheer) | 2 Cure disks, gold, a line of lore |
 | **Rising tide** | the floor's exact square turns red for 2.5 s, then a pool for 30 s and a wave; three crates put you above it (`FloorHazard.safe_above`) | a chest on the top crate |
 | **Stump circle** | a shell game: the gold shows under one of three stumps, they trade places faster and faster (5 swaps, one more a mode), and you pick | the cache; a Hollowstump if you pick its stump |
@@ -1166,10 +1166,10 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
 | Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
 | Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
-| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 1.9 / 1.7 / 1.5 s apart by phase (step 47), then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Spire Core and an extra roll |
+| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 1.9 / 1.7 / 1.5 s apart by phase (step 47), then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Prime Heart and an extra roll |
 | Storm (Storm phase+) | 5×5 grid of 6 m tiles (never the pylon's or a well's), 4 safe tiles (8 once the crown is broken), 3.4 s warning, STR×4 damage; every 18 s |
 | Drowning (below 30%) | the water rises: a 3 m band of mire along all four walls; double lunge; no adds |
-| First clear | one boss drop is raised to at least Epic, plus a Spire Core (boss material) |
+| First clear | one boss drop is raised to at least Epic, plus a Prime Heart |
 | KO | lose carried shards (as in camp), respawn after 2.5 s at the last shrine you rested at (unfinished rooms reset) or at camp (dungeon resets, run abandoned) |
 | Portal | opens 9 m south of the obelisk; it arms once nobody is standing in it. Stepping in picks up everything still lying in the Spire (so you can't lose the boss's drops by leaving early; the first clear's Prime drops only once); gear that doesn't fit a full bag is named in a message and left behind |
 

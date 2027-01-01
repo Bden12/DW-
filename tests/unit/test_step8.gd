@@ -93,37 +93,15 @@ func _weapon(family: String, grade: Enums.Grade, rarity: Enums.Rarity) -> GearIt
 	return GearItem.of_weapon(SliceContent.weapon(family, grade), rarity)
 
 
-func test_forge_auto_pick_and_upgrade() -> void:
+func test_forge_upgrade() -> void:
 	var p := PlayerProgress.new()
-	SliceContent.starter_kit(p)
 	var prime := SliceContent.prime_longblade()
 	p.inventory.add_gear(prime)
-	# Starter kit: 3 Common Alpha weapons (10 pts each), one of them equipped.
-	var cands := PrimeUpgrade.fodder_candidates(prime, p)
-	eq(cands.size(), 2, "equipped weapon and the Prime itself are not fodder")
-	var big := _weapon("Greatblade", Enums.Grade.GAMMA, Enums.Rarity.RARE)   # 40 × 2 = 80
-	var mid := _weapon("Honed Axe", Enums.Grade.BETA, Enums.Rarity.RARE)     # 20 × 2 = 40
-	p.inventory.add_gear(big)
-	p.inventory.add_gear(mid)
-	var other_prime := _weapon("Handcannon", Enums.Grade.ALPHA, Enums.Rarity.COMMON)
-	other_prime.prime = true
-	p.inventory.add_gear(other_prime)
-	near(PrimeUpgrade.item_value(big), 80.0)
-	var pick := PrimeUpgrade.auto_pick(prime, p)
-	var total := 0.0
-	for g in pick:
-		total += PrimeUpgrade.item_value(g)
-	check(total >= 100.0, "auto pick covers +1 (100 pts)")
-	check(not pick.has(other_prime), "never feeds another Prime")
-	eq(pick[0].rarity, Enums.Rarity.COMMON, "cheapest first")
-	eq(PrimeUpgrade.blocker(prime, [], p), "needs 100 more fodder points")
 	var atk0 := prime.atk()
-	var bag0 := p.inventory.gear.size()
-	p.inventory.add_material(Dismantle.component_id(prime), 1)   # +1 costs 1 Blade Fragment
-	check(PrimeUpgrade.upgrade(prime, pick, p), "upgrades")
+	eq(PrimeUpgrade.blocker(prime, p), "short of 10 Weapon Parts")
+	p.inventory.add_material(Materials.PARTS, 10)
+	check(PrimeUpgrade.upgrade(prime, p), "upgrades")
 	eq(prime.prime_level, 1)
-	near(prime.prime_points, total - 100.0, 0.001, "overflow carries over")
-	eq(p.inventory.gear.size(), bag0 - pick.size(), "fodder destroyed")
 	near(prime.atk() / atk0, 1.06, 0.001, "+6% ATK per level")
 	check(prime.display_name().ends_with("+1"), "name shows the level")
 
@@ -133,19 +111,13 @@ func test_forge_material_gate_and_effects() -> void:
 	var prime := SliceContent.prime_longblade()
 	p.inventory.add_gear(prime)
 	prime.prime_level = 2
-	var fodder: Array = []
-	for i in 3:
-		var g := _weapon("Greatblade", Enums.Grade.GAMMA, Enums.Rarity.LEGENDARY)   # 40 × 8 = 320
-		p.inventory.add_gear(g)
-		fodder.append(g)
-	eq(PrimeUpgrade.blocker(prime, fodder, p), "needs a Spire Core", "+3 needs a boss material")
-	check(not PrimeUpgrade.upgrade(prime, fodder, p), "blocked")
-	eq(p.inventory.gear.size(), 4, "nothing consumed when blocked")
+	p.inventory.add_material(Materials.PARTS, 100)
+	eq(PrimeUpgrade.blocker(prime, p), "short of 1 Prime Heart", "+3 needs a boss's Heart")
+	check(not PrimeUpgrade.upgrade(prime, p), "blocked")
+	eq(Materials.count(p, Materials.PARTS), 100, "nothing consumed when blocked")
 	p.inventory.add_material(Tuning.PRIME_MATERIAL)
-	eq(PrimeUpgrade.blocker(prime, fodder, p).substr(0, 7), "needs 1", "components are checked too")
-	p.inventory.add_material(Dismantle.component_id(prime), 1)
-	check(PrimeUpgrade.upgrade(prime, fodder, p), "+3 with a core")
-	eq(p.inventory.materials[Tuning.PRIME_MATERIAL], 0, "core used")
+	check(PrimeUpgrade.upgrade(prime, p), "+3 with a Heart")
+	eq(p.inventory.materials[Tuning.PRIME_MATERIAL], 0, "Heart used")
 	eq(PrimeUpgrade.effects_unlocked(prime.prime_level), 1)
 	near(PrimeUpgrade.crit_dmg_bonus(prime), 0.0, 0.0001, "no crit bonus before +6")
 	prime.prime_level = 6
@@ -153,7 +125,7 @@ func test_forge_material_gate_and_effects() -> void:
 	check(prime.describe().contains("Prime +3: Every 4th swing releases a slash wave"), "effect listed as active")
 	check(prime.describe().contains("(locked) +10"), "+10 still locked")
 	prime.prime_level = Tuning.PRIME_MAX_LEVEL
-	eq(PrimeUpgrade.blocker(prime, [], p), "already +10")
+	eq(PrimeUpgrade.blocker(prime, p), "already +10")
 	eq(PrimeUpgrade.effect_texts(Enums.WeaponType.BLUNT).size(), 3)
 
 

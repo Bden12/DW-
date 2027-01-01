@@ -238,7 +238,7 @@ and warns for less as the boss weakens (`storm_progress`, `STORM_CD`, `STORM_WAR
 - **Crown:** dark and safe in the Tide; the Storm's roar lights it (step 604), and from then on hits while Stranded or Toppled
   damage it (12% of max HP). Broken: a burst of
   shards, "The crown shatters!", the crown mesh goes, the storm grid gets 8 safe tiles, chain
-  lightning stops, and the kill drops a second Spire Core and one more loot roll.
+  lightning stops, and the kill drops a second Prime Heart and one more loot roll.
 
 ### After the combat review (step 604)
 The first `studio-review` found that most builds broke the crown in the Tide and could skip a phase in one topple.
@@ -373,7 +373,7 @@ toxic pool as before (half speed, a 0.5 s warning, poison).
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
   anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **no poison rain**, and
   her flop pools shrink to r 2.0, the brood stops (live clutches are smashed, the living brood withers), and
-  the kill pays a second Gloam Core and one more `chest` roll.
+  the kill pays a second Prime Heart and one more `chest` roll.
 
 ### The brood (step 157; "no padding adds")
 The brood is the price of a whole sac, as the Spout Pups are the Leviathan's: a clutch is owed for every 20% of
@@ -407,8 +407,8 @@ rain and mudwave 1.3×, blob and blaze 1.2×. No new blow is above the flop. The
 return portal in the arena.
 
 ### Rewards, records, goals (step 157, as the Leviathan)
-- **Drops:** her `boss` table, bumped to Epic or better on the Hollow's first clear; a **Gloam Core**
-  (`Tuning.GLOAM_CORE`, a boss material held for evolutions); a burst sac adds a second core and one `chest` roll.
+- **Drops:** her `boss` table, bumped to Epic or better on the Hollow's first clear; a **Prime Heart**
+  (`Tuning.PRIME_MATERIAL`); a burst sac adds a second and one `chest` roll.
 - **Counters:** `gloam_matriarch` (the kill), `sac_burst`. **Records:** the Hollow's clear time and mode
   (`records_id` blightroot_hollow, as every dungeon); ranks in `Records.TIMES` (S 10:00, A 14:00, B 19:00, C 26:00,
   provisional until row 139).
@@ -483,7 +483,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
 - **Emitter array:** 12% of max HP (`SZ_ARRAY_SHARE`), hit from behind (a 140° arc) or while open. Broken: no full
   sweeps (a short low arc toward you, 110°, 14 m, then the same vent), the Breach's puzzle runs on the south
-  wall's emitter, no more repair drones come (live ones leave), and the kill pays a second Zero Core and one more `chest` roll.
+  wall's emitter, no more repair drones come (live ones leave), and the kill pays a second Prime Heart and one more `chest` roll.
 
 ### Repair drones (step 258)
 While the array is whole, **two Repair Drones** fly in from the arena's corners at each 20% of max HP lost (four calls
@@ -561,11 +561,11 @@ Owner: "at 75% health he should summon 2 elites and then at 25% hp he should sum
 | Opening its move creates | stuck half out of a tank after a missed pipe run | open back after its Lockdown vent | break gauge, then the emitter array |
 | Phases | 2 (graft surge below half); Elite gates at 75% and 25% (step 664) | 2 (below half: Static rain and an elite gate, 3-6 Elites by mode) | 3 (1 / 0.65 / 0.3), Meltdown last; elite gates at 75% (heals) and 25% (stunned), HP ×2.5 |
 | Bot fight | ~67 s (step 664) | ~77 s | ~61 s (R3-19, player Lv 52; the Matriarch 70-90 s) |
-| Drop | Override Key | its unique | Zero Core, Epic or better first clear |
+| Drop | Override Key | its unique | Prime Heart, Epic or better first clear |
 
 ### Rewards, records, goals (step 258, as the Matriarch)
-- **Drops:** its `boss` table, bumped to Epic or better on the Crucible's first clear; a **Zero Core**
-  (`Tuning.ZERO_CORE`, a boss material held for evolutions); a broken array adds a second core and one `chest` roll.
+- **Drops:** its `boss` table, bumped to Epic or better on the Crucible's first clear; a **Prime Heart**
+  (`Tuning.PRIME_MATERIAL`); a broken array adds a second and one `chest` roll.
   Its two unique relics roll as every boss's (step 206's rule; the Custodian has its own).
 - **Counters:** `specimen_zero`, `array_broken`. **Records:** the Crucible's clear (`records_id` crucible); ranks in
   `Records.TIMES` (S 12:00, A 17:00, B 23:00, C 31:00, provisional until R3-19).

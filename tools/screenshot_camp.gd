@@ -10,7 +10,7 @@ extends SceneTree
 ##   evolve — the Evolution Shrine page (step 8)
 ##   evoform / evotree — one branch's page and its read-only tree map (step 350)
 ##   reroll — the Forge reroll page: old and new perk side by side (step 165)
-##   forge  — the Forge upgrade page for the Prime Longblade (step 8)
+##   forge  — the Forge upgrade page for a Prime Longblade (step 8)
 ##   imprint — a Prime Imprint: the weapons it can move to (step 420)
 ##   aetherforge — the Forge's Mythics: one Aetherforged, one with the Faultglass for it (step 410)
 ##   forms  — Cindrel, Pyrefang, Flarelock and Magmaul side by side in camp (step 8)
@@ -215,7 +215,7 @@ func _process(_delta: float) -> bool:
 					m.push(w.full_name(), func(): return GameMenus._chip_slot_page(m, player, w))
 				if view == "socketpick":
 					m.push("Slot 1 of %s" % w.display_name(), func(): return GameMenus._chip_pick_page(m, player, w, 0))
-			"root", "bag", "bagcard", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "lootrule", "loottypes", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
+			"root", "materials", "bag", "bagcard", "weapons", "masteries", "baglist", "bagtype", "bagchips", "dismantle", "marklist", "lootfilter", "lootrule", "loottypes", "options", "loadouts", "spellpick":   # root: the pause menu's first page (step 354)
 				var inv := p.inventory
 				p.level = 6
 				var w := GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.BETA), Enums.Rarity.RARE, 2, 1.04)
@@ -264,8 +264,15 @@ func _process(_delta: float) -> bool:
 				if view == "baglist" or view == "bagtype":   # a full 60 bag: the cursor starts on the last row (scrolling)
 					while not inv.is_full():
 						inv.add_gear(GearItem.of_weapon(SliceContent.weapon(SliceContent.FAMILIES[inv.gear.size() % 21], inv.gear.size() % 4), inv.gear.size() % 5, 1))
-					inv.add_material(SliceContent.component_id("Longblade"), 7)
+					inv.add_material(Materials.PARTS, 7)
 					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena), "", false, Callable(), GameMenus.PAPER)
+				if view == "materials":   # step 706: what each material is for, and what you need it for next
+					inv.add_material(Materials.PARTS, 38)
+					inv.add_material(Tuning.PRIME_MATERIAL, 1)
+					inv.add_material(Tuning.LAB_SCRAP, 4)
+					Sapstones.add(p, 2)
+					p.unlock_mode(Enums.Mode.HARD)
+					m.push("Materials", func(): return GameMenus._materials_page(m, player), "", false, Callable(), GameMenus.PAPER)
 				if view == "marklist":   # step 194: mark mode with two items marked
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Mace", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Spear", Enums.Grade.ALPHA), Enums.Rarity.COMMON, 1, 1.0))
@@ -299,8 +306,7 @@ func _process(_delta: float) -> bool:
 					m.push("Loadouts", func(): return GameMenus._loadouts_page(m, player))
 				if view == "dismantle":
 					var dg: GearItem = inv.gear[2]
-					inv.add_material(SliceContent.component_id("Longblade"), 7)
-					inv.add_material(SliceContent.component_id("Greatblade"), 2)
+					inv.add_material(Materials.PARTS, 7)
 					m.push("Bag", func(): return GameMenus._bag_list(m, player, arena), "", false, Callable(), GameMenus.PAPER)
 					m.push(dg.full_name(), func(): return GameMenus._bag_item_page(m, player, dg, arena))
 			"away":   # step 485: the pause when the window or the pad goes away
@@ -454,26 +460,27 @@ func _process(_delta: float) -> bool:
 				var inv := p.inventory
 				var prime := SliceContent.prime_longblade()
 				prime.prime_level = 2
-				prime.prime_points = 35.0
+				inv.add_material(Materials.PARTS, 38)
+				p.gold = 2400
 				inv.add_gear(prime)
 				inv.add_material(Tuning.PRIME_MATERIAL)
 				for fam in ["Greatblade", "Honed Axe", "Rifle", "Twinblades"]:
 					inv.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.BETA), Enums.Rarity.EPIC))
 				var m: MenuScreen = arena.menu
 				GameMenus.open_forge(m, player)
-				var picked: Array = PrimeUpgrade.auto_pick(prime, p)
-				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime, picked), "", false, Callable(),
+				m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime), "", false, Callable(),
 					{"paper": 2, "slots": false, "hold": prime})
 			"imprint":
 				var old := SliceContent.prime_longblade()
 				old.prime_level = 7
+				old.masterwork = 4
 				p.inventory.add_gear(old)
 				p.inventory.add_material(Tuning.PRIME_MATERIAL)
 				for fam in ["Greatblade", "Twinblades"]:
 					p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.OMEGA), Enums.Rarity.MYTHIC))
 				var im: MenuScreen = arena.menu
 				GameMenus.open_forge(im, player)
-				im.push("Imprint: the weapon to make Prime", func(): return GameMenus._forge_imprint_to(im, player, old))
+				im.push("Imprint: the weapon to lift", func(): return GameMenus._forge_imprint_to(im, player, old))
 			"aetherforge":
 				p.overload_open = true
 				p.inventory.add_material(Aetherforge.GLASS, 2 * Tuning.AETHERFORGE_COST)
@@ -491,7 +498,7 @@ func _process(_delta: float) -> bool:
 				player.rotation.y = -PI / 2
 				if view == "corrupt":
 					p.gold = 2400
-					Sapstones.add(p, 0, 2)
+					Sapstones.add(p, 2)
 					for fam in ["Greatblade", "Honed Axe", "Rifle"]:
 						p.inventory.add_gear(GearItem.of_weapon(SliceContent.weapon(fam, Enums.Grade.ALPHA), Enums.Rarity.EPIC))
 					GameMenus.open_corruption(arena.menu, player)
@@ -519,7 +526,7 @@ func _process(_delta: float) -> bool:
 				piece.rerolls = 1
 				p.inventory.add_gear(piece)
 				p.gold = 2400
-				Sapstones.add(p, 0, 2)
+				Sapstones.add(p, 2)
 				var t := {"kind": "perk"}
 				var state := {"old": Reroll.current(piece, t), "result": Reroll.roll_new(r, piece, t)}
 				var m: MenuScreen = arena.menu

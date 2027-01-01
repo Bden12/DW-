@@ -19,7 +19,6 @@ const RECIPES := {&"bloom": ["fen_pass", "fen_skirmish"], &"cocoon": "fen_cocoon
 const CLUTCH_CLUSTERS := 3
 const CLUTCH_SHARDS := 45
 const BLOOM_SHARDS := 80
-const BLOOM_MATERIAL := &"bog_spore"
 const COCOON_DISKS := 2
 const COCOON_GOLD := 70
 const STUMP_SHARDS := 50
@@ -255,9 +254,6 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 				h.say("Not one hatched. A chest lay under the clutch.")
 		&"bloom":
 			h.event_reward.emit(h.scaled(BLOOM_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
-			if p:
-				p.progress.inventory.add_material(BLOOM_MATERIAL, 1)
-			ev["material"] = BLOOM_MATERIAL
 			_clear_bloom(ev)
 			EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 			h.say("The bloom settles, heavy with spores.")

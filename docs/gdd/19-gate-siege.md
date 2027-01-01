@@ -156,14 +156,14 @@ now fights the siege, not just the player (GDD 18 rules):
 - **Rewards.** A win grows a rot cache (`RotCache`, a chest) at each maw: lane that never leaked =
   `hidden_chest` table, otherwise `chest`. The first win also drops a boss-table loot drop, about an ambush
   room's XP and shards (50 XP and 80 + 12 shards per enemy level). Leftover sap turns into **sapstones**
-  (`Sapstones`: Rough 15 sap, Clear 45, Radiant 135, biggest first; the first win always gives at least one).
-  Counts live in `items_held` (`sapstone_0..2`); wins in `kills.siege_wins`.
-- **Forge.** "Sapstones" page: combine three of a grade into the next; graft a sapstone onto a loose bag chip
+  (`Sapstones`: one for every 15 sap since step 706, one kind; the first win always gives at least one).
+  The count lives in the bag's materials; wins in `kills.siege_wins`.
+- **Forge.** They pay for rerolls and the Blightwell's Stir. Grafting onto chips and combining grades left at step 706; grafts made before stay
   (Vital +HP, Warding +SPI, Fleet +SPD, sized by the stone's grade). One graft per chip; a grafted chip is
   its own stack (`ChipDef.graft`, saved with the chip, in the bag and in gear).
 - **Replays.** An attuned waystone now opens a page: travel back to camp, or wake the Rotbloom again once the
   siege has been won. Each replay adds a wave (up to +3) and 10% elite odds per win (up to 50%), keeps your
-  wards standing, and pays sapstones (a replay always gives at least its number in Rough). The dungeon door
+  wards standing, and pays sapstones (a replay always gives at least its number). The dungeon door
   stays open (`GateSiege.gate_open`), even after a lost replay.
 - **Polish pass.** Ten sounds of their own (`rot_tell`, `rot_burst`, `rot_lash`, `heart_open`, `heart_rise`,
   `sac_pop`, `cache_grow`, `plinth_build/upgrade/sell`; synthesised, unheard by the author). Wards now reach the

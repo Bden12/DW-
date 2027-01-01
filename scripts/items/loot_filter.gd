@@ -6,7 +6,7 @@ class_name LootFilter
 ## rarity and at or below a chosen grade (tier) are dismantled the moment they are picked up, for their
 ## materials, and never reach the bag. Both are player options (GameSettings "loot_rarity", "loot_tier"; 0 =
 ## unset). An unset half means "any": rarity alone takes that rarity at every grade, grade alone every rarity
-## at that grade, both set must both hold; both unset is Off. Only plain gear drops are filtered: never Primes (the boss's Prime Longblade), chips, disks, keys or boss
+## at that grade, both set must both hold; both unset is Off. Only plain gear drops are filtered: never Primes (the boss's gift), chips, disks, keys or boss
 ## materials, never equipped or shop-bought gear (those never come through a pickup anyway).
 
 ## Choices for "Auto-dismantle rarity": Off, then "at or below" Common / Rare / Epic.
@@ -157,16 +157,16 @@ static func look(g: GearItem) -> Dictionary:
 
 
 ## Dismantles a picked-up `g` that matches, instead of bagging it. Weapons pay a normal dismantle
-## (gold, shards, components, the bonus disk chance); armor has no family component, so it pays a small
-## share of that gold and shards (Tuning.LOOT_FILTER_ARMOR_SHARE). Socketed chips go to the bag. Returns the payout ({} when `g` doesn't match).
+## (Weapon Parts, shards, the bonus disk chance); armor has no Parts in it, so it pays a little gold and a
+## share of the shards (Tuning.LOOT_FILTER_ARMOR_GOLD, _SHARE). Socketed chips go to the bag. Returns the payout ({} when `g` doesn't match).
 static func salvage(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
 	if not matches(p, g):
 		return {}
 	if g.is_weapon():
 		return Dismantle.pay(p, g, rng)
 	var share := Tuning.LOOT_FILTER_ARMOR_SHARE
-	var out := {"gold": maxi(1, roundi(Dismantle.gold(g) * share)), "shards": roundi(Dismantle.shards(g) * share),
-		"components": 0, "id": &"", "disks": []}
+	var out := {"gold": maxi(1, roundi(g.sell_price() * Tuning.LOOT_FILTER_ARMOR_GOLD)), "shards": roundi(Dismantle.shards(g) * share),
+		"parts": 0, "disks": []}
 	for c in g.chips:
 		if c:
 			p.inventory.add_chip(c)
@@ -175,13 +175,15 @@ static func salvage(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator =
 	return out
 
 
-## The HUD line for a salvage, e.g. "Auto-dismantled Common Alpha Blade: +12 gold, +4 shards, +1 Blade part".
+## The HUD line for a salvage, e.g. "Auto-dismantled Common Alpha Blade: +1 Weapon Parts, +4 shards".
 static func hud_line(g: GearItem, out: Dictionary) -> String:
-	var bits: Array = ["+%d gold" % out.gold]
+	var bits: Array = []
+	if out.get("gold", 0) > 0:
+		bits.append("+%d gold" % out.gold)
+	if out.parts > 0:
+		bits.append("+%s" % Materials.amount(Materials.PARTS, out.parts))
 	if out.shards > 0:
 		bits.append("+%d shards" % out.shards)
-	if out.components > 0:
-		bits.append("+%d %s" % [out.components, Dismantle.component_name(g)])
 	if out.disks.size() > 0:
 		bits.append("+%d disk%s" % [out.disks.size(), "" if out.disks.size() == 1 else "s"])
 	return "Auto-dismantled %s: %s" % [g.full_name(), ", ".join(bits)]

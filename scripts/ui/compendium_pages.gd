@@ -145,7 +145,7 @@ static func _prime_entry(c: Dictionary) -> Dictionary:
 	for l in range(0, Tuning.PRIME_MAX_LEVEL + 1):
 		var cost := ""
 		if l > 0:
-			cost = "%d fodder points, %d component%s%s" % [PrimeUpgrade.fodder_needed(l), Tuning.PRIME_COMPONENT_COST[l - 1], "" if Tuning.PRIME_COMPONENT_COST[l - 1] == 1 else "s", " + a Spire Core" if PrimeUpgrade.needs_material(l) else ""]
+			cost = "%d Weapon Parts%s" % [PrimeUpgrade.parts_needed(l), " + a Prime Heart" if PrimeUpgrade.needs_material(l) else ""]
 		lvl.append(["+%d" % l, B.mult(PrimeUpgrade.atk_mult(l)), cost, "yes" if l in Tuning.PRIME_EFFECT_LEVELS else ""])
 	pb += B.table(["Level", "ATK", "Cost to reach it", "New effect"], lvl)
 	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a wider Blast, a Force palm. At +%d crit damage rises %s. At +%d the effect grows." % [
@@ -154,8 +154,8 @@ static func _prime_entry(c: Dictionary) -> Dictionary:
 	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. The first pick of a level is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
 		"%d / %d / %d" % Tuning.PRIME_SWITCH_FEE, Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[2]])
 	var item: GearItem = c.item
-	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. A Prime Longblade is guaranteed on the first Leviathan clear")])
-	pb += B.h("Prime Imprint") + B.p("The Forge can use up a Prime weapon to make another weapon of the same type Prime, for %d Spire Core. Its level, carried points and effect picks move over and its chips come back; its Mk levels, affixes and the rest are lost. An ascended weapon can neither give nor take one." % Tuning.PRIME_IMPRINT_CORES)
+	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. The first Leviathan clear always gives one, of the kind of weapon in your hands")])
+	pb += B.h("Prime Imprint") + B.p("The Forge can use up a Prime weapon to lift another of the same type, for a Prime Heart: one that isn't Prime, or a Prime of a lower level. Its level and effect picks move over and its chips come back. Its Masterwork can come too, for the gold between what those Mks cost on the two weapons. Affixes and the rest are lost. An ascended weapon can neither give nor take one.")
 	return _e("Prime gear", "upgrade", pb, "RARE UPGRADES")
 
 
@@ -300,7 +300,6 @@ static func weapon_entries(c: Dictionary) -> Array:
 			rows.append(["Burst radius", "%.1f m" % w.blast_radius])
 		if w.damage_scale != 1.0:
 			rows.append(["Hit scale", B.mult(w.damage_scale)])
-		rows.append(["Component", SliceContent.component_name(f)])
 		body += B.table(["Stat", "Value"], rows, true)
 		var grows := []
 		for g in Enums.Grade.values():
@@ -425,7 +424,7 @@ static func chip_entries(c: Dictionary) -> Array:
 		["Chip levels", "A Delta chip goes up to +%d at the Shardkeeper, worn or in the bag. Each level adds %s of its Delta value (a chip that always works lasts longer). Each Aether Fault closed inside the clock pays one attempt of its tier: %s when the tier is at least twice the level you want, %s less for each tier short. A failure costs only the attempt. A levelled chip can't be fused." % [
 			Tuning.CHIP_LEVEL_TOP, B.pct(Tuning.CHIP_LEVEL_SHARE), B.pct(Tuning.CHIP_LEVEL_CHANCE), B.pct(Tuning.CHIP_LEVEL_SHORT)]],
 		["Prices", "Alpha %d gold, Beta %d, Gamma %d" % [Tuning.PRICE_CHIP[0], Tuning.PRICE_CHIP[1], Tuning.PRICE_CHIP[2]]],
-		["Sapstones", "%s (from the gate siege). A sapstone grafts a small passive onto a loose chip (%s); it also pays for a Forge reroll or a corruption at the Blightwell." % [" / ".join(Sapstones.GRADE_NAMES), ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]]], true)
+		["Grafts", "Older chips may carry one (%s): a small passive from a Sapstone. It stays, but no new ones are made." % ", ".join(Sapstones.ORDER.map(func(k): return Sapstones.GRAFTS[k].name))]], true)
 	var worn := 0
 	for g in p.equipment.pieces():
 		worn += g.chip_count()
@@ -593,16 +592,16 @@ static func _armor_entry(c: Dictionary) -> Dictionary:
 
 static func _price_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var sb := B.p("Selling gives gold: %s of the grade's price%s, times the rarity (%s for Common … Mythic) and ×3 for a Prime. Dismantling gives less gold (%s of that) but also shards, the weapon's upgrade component and sometimes disks. Components take no bag slots and pay for Prime upgrades at the Forge." % [
+	var sb := B.p("Selling gives gold: %s of the grade's price%s, times the rarity (%s for Common … Mythic) and ×3 for a Prime. Dismantling a weapon gives no gold: it gives Weapon Parts, shards and sometimes disks. Parts take no bag slots and raise Prime weapons at the Forge. A Prime you dismantle also gives back its Prime Hearts and %s of the Parts put into it." % [
 		B.pct(Tuning.SELL_RATIO), (" (%s from %s up)" % [B.pct(Tuning.SELL_RATIO_HIGH), Enums.GRADE_NAMES[Tuning.SELL_HIGH_GRADE]]) if Tuning.SELL_RATIO_HIGH != Tuning.SELL_RATIO else "",
-		"/".join(Tuning.SELL_RARITY_VALUE.map(func(v): return B.mult(v))), B.pct(Tuning.DISMANTLE_GOLD_RATIO)])
+		"/".join(Tuning.SELL_RARITY_VALUE.map(func(v): return B.mult(v))), B.pct(Tuning.PRIME_REFUND)])
 	var dd := []
 	for g in Enums.Grade.values():
-		dd.append([Enums.GRADE_NAMES[g], str(Tuning.PRICE_WEAPON[g]), str(roundi(Tuning.PRICE_WEAPON[g] * Tuning.sell_ratio(g))), str(Tuning.DISMANTLE_COMPONENTS[g]), str(Tuning.DISMANTLE_SHARDS[g])])
-	sb += B.table(["Grade", "Weapon price", "Sells for", "Components", "Shards (× rarity)"], dd)
+		dd.append([Enums.GRADE_NAMES[g], str(Tuning.PRICE_WEAPON[g]), str(roundi(Tuning.PRICE_WEAPON[g] * Tuning.sell_ratio(g))), str(Tuning.PARTS_BY_GRADE[g]), str(Tuning.DISMANTLE_SHARDS[g])])
+	sb += B.table(["Grade", "Weapon price", "Sells for", "Weapon Parts (× rarity)", "Shards (× rarity)"], dd)
 	sb += B.table(["Rule", "Detail"], [
 		["Disks", "Every dismantle has a %s chance of 1–2 random disks (never the Gate Disk)." % B.pct(Tuning.DISMANTLE_DISK_CHANCE)],
-		["Rarity bonus", "components + %s for Rare … Mythic" % "/".join(Tuning.DISMANTLE_RARITY_BONUS.slice(1).map(func(v): return str(v)))],
+		["Rarity", "Weapon Parts and shards times %s for Common … Mythic" % "/".join(Tuning.RARITY_VALUE.map(func(v): return B.mult(v)))],
 		["Warning", "Delta or better, Epic or better, or any Prime asks twice first."],
 		["Equipped and locked", "Equipped or locked gear cannot be sold or dismantled."],
 		["Curio Trader", "sells themed Rare or better gear at %s the usual price" % B.mult(Tuning.CURIO_PREMIUM)]], true)
@@ -693,22 +692,20 @@ static func _uniques_entry(c: Dictionary) -> Dictionary:
 
 ## The Forge's reroll, masterwork and stock (steps 165, 205).
 static func _forge_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("At the Forge you can change ONE rolled perk or ONE affix on a piece of gear; everything else on it stays as it is. Pay first, see the new roll next to the old one, then keep either. The price is spent either way. Pay with a Sapstone of the item's tier (%s) or, for a weapon, with its family's components, plus gold. Every reroll of the same item costs %s more of the base, up to %s." % [
-		"Alpha %s, Beta %s, Gamma and up %s" % Sapstones.GRADE_NAMES, B.pct(Tuning.REROLL_STEP), B.mult(Tuning.REROLL_MAX_MULT)])
+	var b := B.p("At the Forge you can change ONE rolled perk or ONE affix on a piece of gear; everything else on it stays as it is. Pay first, see the new roll next to the old one, then keep either. The price is spent either way. Pay Sapstones (%s) and gold. Every reroll of the same item costs %s more of the base, up to %s." % [
+		"%d for Alpha, %d for Beta, %d for Gamma and up" % Tuning.SAPSTONE_COST, B.pct(Tuning.REROLL_STEP), B.mult(Tuning.REROLL_MAX_MULT)])
 	b += B.table(["Grade"] + Enums.GRADE_NAMES.map(func(g): return g), [
-		["Reroll gold (first)"] + Tuning.REROLL_GOLD.map(func(v): return str(v)),
-		["or components"] + Tuning.REROLL_COMPONENTS.map(func(v): return str(v))])
+		["Reroll gold (first)"] + Tuning.REROLL_GOLD.map(func(v): return str(v))])
 	# Step 205: masterwork and the Forge's stock.
-	b += B.h("Masterwork") + B.p("Any piece, worn or in the bag, goes up one Mk at a time to Mk %d. Each Mk adds %s to the piece's own ATK or armor stats (Mk %d: %s). Gold climbs ×%s a Mk, and Mk %s also take a Sapstone of its tier. Nothing can fail; the Mks leave with the piece if you sell or dismantle it, and never change its price." % [
+	b += B.h("Masterwork") + B.p("Any piece, worn or in the bag, goes up one Mk at a time to Mk %d. Each Mk adds %s to the piece's own ATK or armor stats (Mk %d: %s). It costs gold alone, ×%s more each Mk. Nothing can fail; the Mks leave with the piece if you sell or dismantle it, and never change its price. A Prime Imprint can carry them to another weapon." % [
 		Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL), Tuning.MASTERWORK_MAX, B.pct(Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX),
-		str(Tuning.MASTERWORK_GOLD_GROWTH), " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(func(v): return str(v)))])
+		str(Tuning.MASTERWORK_GOLD_GROWTH)])
 	var mrow := ["Weapon, Mk 0 → %d" % Tuning.MASTERWORK_MAX]
 	for g in Enums.Grade.values():
 		var probe := GearItem.of_weapon(SliceContent.weapon("Longblade", g))
 		mrow.append(str(Masterwork.cost_to_max(probe)))
 	b += B.table(["Gold"] + Enums.GRADE_NAMES.map(func(g): return g), [mrow])
-	b += B.p("Forge stock: Sapstones %s gold (Rough / Clear / Radiant), any weapon family's component %d gold." % [
-		" / ".join(Tuning.FORGE_SAPSTONE_PRICE.map(func(v): return str(v))), Tuning.FORGE_COMPONENT_PRICE])
+	b += B.p("Forge stock: Sapstones, %d gold each." % Tuning.FORGE_SAPSTONE_PRICE)
 	b += B.note("The Forge also upgrades Prime weapons and switches their effects (see Prime gear), and opens targeted chests.")
 	b += B.h("Aetherforge") + B.p("Once an Aether Fault can be opened, the Forge turns %d Faultglass into +%s on a Mythic's own ATK or armor stats, not its affixes or chips. It never fails, works once per piece, and an ascended piece is closed to it. A Fault of tier %d or higher closed inside the clock pays one Faultglass; a shatter gives them back." % [
 		Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS), Tuning.AETHERFORGE_TIER])
@@ -719,7 +716,7 @@ static func _forge_entry(_c: Dictionary) -> Dictionary:
 
 ## The Blightwell's corruption (steps 169, 398).
 static func _corruption_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("The Blightwell stands on the Services street in camp, across from the Forge. It offers two gambles. Stirring an item is the light one, once per item, for gold and a Sapstone of its tier. It never destroys, shatters or locks the item. A reroll or a twist uses up the piece's one stir; if nothing happens, it may try again. A stirred piece can still take a Blightseed.")
+	var b := B.p("The Blightwell stands on the Services street in camp, across from the Forge. It offers two gambles. Stirring an item is the light one, once per item, for gold and Sapstones, as many as a reroll takes. It never destroys, shatters or locks the item. A reroll or a twist uses up the piece's one stir; if nothing happens, it may try again. A stirred piece can still take a Blightseed.")
 	b += B.table(["Outcome", "Chance", "What happens"], [
 		["Reroll", B.pct(Tuning.CORRUPT_ODDS.reroll), "one random perk or affix changes"],
 		["Twist", B.pct(Tuning.CORRUPT_ODDS.twist), "the perk becomes a glass perk: a big upside, and you take more damage"],
@@ -733,7 +730,7 @@ static func _corruption_entry(_c: Dictionary) -> Dictionary:
 
 ## Full corruption, the implicits and where Blightseeds come from (step 406).
 static func _ascend_entry(_c: Dictionary) -> Dictionary:
-	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back the chips, Spire Cores, components, masterwork Sapstones and Faultglass, not the gold, the weapons fed to it or a Pure Cut." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
+	var b := B.p("A Blightseed corrupts one unequipped piece, %s or better. Each try costs a seed. Only ascending or shattering ends it; after anything else you can plant another. Ascending gives a power, a new name, and closes the piece to the Forge; its chips still come and go. A shatter gives back what a dismantle would: the chips, the Prime Hearts, a quarter of the Weapon Parts put into it and the Faultglass, not the gold or a Pure Cut." % Enums.RARITY_NAMES[Tuning.ASCEND_MIN_RARITY])
 	var rows: Array = []
 	for k in [["ascend", "a power and a name; closed to the Forge"], ["reforge", "every affix is rerolled"], ["twist", "one affix rises, one falls"],
 			["none", "nothing changes"], ["shatter", "the item is destroyed"]]:
@@ -1192,11 +1189,11 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Mender", "heals %s of max HP every %s within %s m" % [B.pct(Tuning.MENDER_HEAL), B.secs(Tuning.MENDER_PULSE), B.num(Tuning.MENDER_RADIUS)]]], true)
 			return b
 		"forge":
-			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs fodder (weapons from your bag, valued by grade and rarity), components of the family and, at some levels, a Spire Core. It never fails." % Tuning.PRIME_MAX_LEVEL)
-			b += B.table(["Fodder, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Points"] + Tuning.FODDER_GRADE_VALUE.map(func(v): return str(v))])
-			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Points ×"] + Tuning.FODDER_RARITY_VALUE.map(func(v): return B.mult(v))])
-			b += B.note("Spire Cores are needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (see Prime gear), rerolls one perk or affix on any piece, masterworks any piece, crafts lab schematics, sells Sapstones and components, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader. Late on it also imprints a Prime, Aetherforges and Pure Cuts: The endgame, The road to a top weapon, puts it all in order.")
+			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from any main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
+			b += B.table(["A weapon gives, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Parts"] + Tuning.PARTS_BY_GRADE.map(func(v): return str(v))])
+			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Parts ×"] + Tuning.RARITY_VALUE.map(func(v): return B.mult(v))])
+			b += B.note("A Prime Heart is needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (see Prime gear), rerolls one perk or affix on any piece, masterworks any piece, crafts lab schematics, sells Sapstones, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader. Late on it also imprints a Prime, Aetherforges and Pure Cuts: The endgame, The road to a top weapon, puts it all in order.")
 			return b
 		"shardkeeper":
 			var rows := []
@@ -1230,7 +1227,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Lantern Deep shaft", "Opens the Deep Chart. Boarded up until you have gone down under the Drowned Spire once."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
 				["Forge", "Prime upgrades, imprints and effect switches, rerolls, masterwork, schematics, targeted chests; late on, the Aetherforge and Pure Cuts."],
-				["Blightwell", "Two gambles. Stirring costs gold and a Sapstone and never breaks a piece. A Blightseed may ascend a piece, or shatter it."],
+				["Blightwell", "Two gambles. Stirring costs gold and Sapstones and never breaks a piece. A Blightseed may ascend a piece, or shatter it."],
 				["Evolution Shrine", "Evolve when you meet a path's requirements; pick a minor trait."],
 				["Mode Stone", "Switch difficulty mode. Hard opens when the Zenith Sovereign falls; each mode after when it falls on the one before, and Overload after Nightmare."],
 				["Distortion Engine", "From Hard: arm a Distorted run of a dungeon you have cleared."],
@@ -1313,10 +1310,10 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.table(["Tool", "What it does"], [
 				["Loadouts", "%d saved sets: weapon, core, board, both relics and both spells. Chips stay in the gear they sit in." % Loadouts.SLOTS],
 				["Favourite weapons", "Up to %d weapons to swap between with one key, in a fight too." % c.p.fav_weapons.size()],
-				["Lock", "A locked piece can't be sold, dismantled, destroyed, fed to the Forge or given a Blightseed."],
+				["Lock", "A locked piece can't be sold, dismantled, destroyed or given a Blightseed."],
 				["Loot filter", "Your own rules, read from the top: the first that fits a drop decides. A rule dismantles gear as you pick it up, recolours it on the ground, or keeps it, by weapon type, core or board, rarity, grade, chip slots and bonuses. It never dismantles Primes, relics or chips."],
 				["Mark to sell or dismantle", "Mark many pieces, then sell or dismantle them in one go."]], true)
-			b += B.p("Before you sell: spare weapons are fodder and components for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
+			b += B.p("Before you sell: spare weapons dismantle into Weapon Parts for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
 			return b + B.example(["Bag: %d of %d. It grows by %d with each mode you open. Loot filter: %s." % [c.p.inventory.gear.size(), c.p.inventory.capacity, Tuning.BAG_PER_MODE, LootFilter.summary()]])
 		"coats":
 			return CompendiumGuide.coats_body(c)

@@ -3,7 +3,7 @@ extends RefCounted
 ## Step 405 (docs/PLAN-top-tier.md D1-D6, GDD 11): FULL corruption, the Blightwell's second gamble. A try costs one
 ## Blightseed that fits the piece. Only two results end it: ASCEND (an implicit and a mythic name; the piece is then
 ## closed to all Forge work) and SHATTER (the piece is gone; chips and special materials come back). Reforge, twist and
-## none leave it open for another seed. The early corruption (`Corruption`, gold and a Sapstone) is apart from this.
+## none leave it open for another seed. The early corruption (`Corruption`, gold and Sapstones) is apart from this.
 
 const CLOSED := "ascended: its shape is final"
 
@@ -114,46 +114,21 @@ static func _twist(rng: RandomNumberGenerator, g: GearItem) -> String:
 
 # --- Shatter ----------------------------------------------------------------------------------------
 
-## What a shatter gives back besides the chips: {"cores", "parts", "stones", "glass"}, worked out from the piece's levels.
-static func refund(g: GearItem) -> Dictionary:
-	var out := {"cores": 0, "parts": 0, "stones": 0, "glass": Tuning.AETHERFORGE_COST if g.aetherforged else 0}
-	if g.is_weapon() and g.prime:
-		for l in range(1, g.prime_level + 1):
-			out.parts += Dismantle.upgrade_cost(l)
-			if PrimeUpgrade.needs_material(l):
-				out.cores += 1
-	out.stones = Tuning.MASTERWORK_STONE_LEVELS.filter(func(l): return l <= g.masterwork).size()
-	return out
-
-
+## What a shatter gives back besides the chips (step 706: what a dismantle gives back too, `Dismantle.refund`).
 static func refund_text(g: GearItem) -> String:
-	var r := refund(g)
+	var r := Dismantle.refund(g)
 	var parts: Array[String] = []
 	if g.chip_count() > 0:
 		parts.append("%d chip%s" % [g.chip_count(), "" if g.chip_count() == 1 else "s"])
-	if r.cores > 0:
-		parts.append("%d Spire Core%s" % [r.cores, "" if r.cores == 1 else "s"])
-	if r.parts > 0:
-		parts.append("%d %s" % [r.parts, Dismantle.component_name(g)])
-	if r.stones > 0:
-		parts.append("%d %s" % [r.stones, Sapstones.name_of(Reroll.stone_grade(g))])
-	if r.glass > 0:
-		parts.append("%d Faultglass" % r.glass)
+	for k in [[Materials.HEART, r.hearts], [Materials.PARTS, r.parts], [Aetherforge.GLASS, r.glass]]:
+		if int(k[1]) > 0:
+			parts.append(Materials.amount(k[0], int(k[1])))
 	return ", ".join(parts)
 
 
 static func _shatter(p: PlayerProgress, g: GearItem) -> void:
-	var r := refund(g)
 	for c in g.chips:
 		if c:
 			p.inventory.add_chip(c)
-	var m := p.inventory.materials
-	if r.cores > 0:
-		m[Tuning.PRIME_MATERIAL] = int(m.get(Tuning.PRIME_MATERIAL, 0)) + int(r.cores)
-	if r.parts > 0:
-		m[Dismantle.component_id(g)] = int(m.get(Dismantle.component_id(g), 0)) + int(r.parts)
-	if r.stones > 0:
-		Sapstones.add(p, Reroll.stone_grade(g), r.stones)
-	if r.glass > 0:
-		p.inventory.add_material(Aetherforge.GLASS, r.glass)
+	Dismantle.give(p, Dismantle.refund(g))
 	p.inventory.remove_gear(g)

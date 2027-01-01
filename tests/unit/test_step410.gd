@@ -112,9 +112,6 @@ func test_blockers() -> void:
 	eq(Aetherforge.blocker(p, g), "already Aetherforged")
 	eq(Aetherforge.glass(p), 5, "once")
 	p.equipment.weapon = null
-	var other := _make()
-	other.prime = true
-	check(not PrimeUpgrade.fodder_candidates(other, p).has(g), "never fodder")
 
 
 func test_names_card_save_and_shatter() -> void:

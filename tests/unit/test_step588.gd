@@ -109,7 +109,7 @@ func test_salvage_follows_the_rules() -> void:
 	var p := PlayerProgress.new()
 	_with([_r(D, {"families": ["Mace"]})], func():
 		check(not LootFilter.salvage(p, _w("Mace")).is_empty(), "paid out")
-		check(p.gold > 0, "in gold")
+		check(Materials.count(p, Materials.PARTS) > 0, "in Weapon Parts")
 		check(LootFilter.salvage(p, _w("Spear")).is_empty(), "the rest is left alone"))
 
 

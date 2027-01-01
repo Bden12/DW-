@@ -136,7 +136,7 @@ func test_an_old_save_has_no_loadouts() -> void:
 	eq(SaveService.from_dict(d).loadouts, [null, null, null])
 
 
-func test_pieces_in_a_loadout_are_tagged_and_left_out_of_auto_fodder() -> void:
+func test_pieces_in_a_loadout_are_tagged_and_left_out_of_the_spares() -> void:
 	var pc := _pc()
 	var p := pc.progress
 	var spare := _add_weapon(pc, "Twinblades")
@@ -150,8 +150,10 @@ func test_pieces_in_a_loadout_are_tagged_and_left_out_of_auto_fodder() -> void:
 	eq(Loadouts.badge(p, spare), "LOADOUT 1+3")
 	eq(Loadouts.note(p, spare), "It is in loadouts 1 and 3.")
 	start.prime = true
-	check(not PrimeUpgrade.auto_pick(start, p).has(spare), "auto-select leaves it")
-	check(PrimeUpgrade.fodder_candidates(start, p).has(spare), "it can still be picked by hand")
+	var junk := GearItem.of_weapon(SliceContent.weapon("Mace"))
+	p.inventory.add_gear(junk)
+	var left := PrimeUpgrade.spares(p)
+	check(left.has(junk) and not left.has(spare) and not left.has(start), "the Forge marks plain spares only, never a loadout's piece or a Prime")
 
 
 func test_the_card_shows_the_change_against_what_you_wear() -> void:

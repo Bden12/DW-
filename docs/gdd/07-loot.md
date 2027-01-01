@@ -69,7 +69,7 @@ Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legend
 ## Boss materials
 **Boss uniques (step 206):** besides materials, each boss can drop its own unique relics; see GDD 06 Relics.
 
-Each boss drops its own material (e.g. "Spire Core" from the Drowned Spire boss), used for Prime upgrades and some evolution requirements. Hard and Very Hard drop a refined version ("Spire Core+").
+Every main boss drops the same material, a **Prime Heart**, used for Prime upgrades and Imprints (step 706; a core of its own for each boss before).
 
 ## Blightseeds
 The rare, typed materials used for corruption. They drop only from bosses of level 50 or higher on Hard or harder, and are never guaranteed (6–25%). See [11 · Endgame](11-endgame.md#blightseeds-where-they-come-from).

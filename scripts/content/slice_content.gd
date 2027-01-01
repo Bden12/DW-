@@ -189,11 +189,21 @@ static func _mode_req(dungeon: StringName, m: Enums.Mode) -> EvolutionRequiremen
 	return r
 
 
-## The guaranteed Prime of the slice (GDD 13): the Leviathan gives it on the first clear.
 static func prime_longblade() -> GearItem:
-	var g := GearItem.of_weapon(weapon("Longblade"), Enums.Rarity.RARE, 1)
+	return prime_of("Longblade")
+
+
+static func prime_of(family: String) -> GearItem:
+	var g := GearItem.of_weapon(weapon(family), Enums.Rarity.RARE, 1)
 	g.prime = true
 	return g
+
+
+## The guaranteed Prime (GDD 13): the Leviathan's first clear gives one of the weapon family in your hands (step 706; a
+## Longblade before), so its level and effects are for a weapon you use.
+static func first_prime(p: PlayerProgress) -> GearItem:
+	var w := p.equipment.weapon
+	return prime_of(w.weapon.family if w != null and FAMILIES.has(w.weapon.family) else "Longblade")
 
 
 ## Every weapon family (GDD 04): three per type. Grade is set per item.
@@ -514,28 +524,6 @@ const FAMILIES := ["Longblade", "Twinblades", "Greatblade", "Spear", "Rapier", "
 	"Handcannon", "Rifle", "Scattergun", "Launcher", "Lobber", "Burner",
 	"Gauntlets", "Talons", "Breakers",
 	"Staff", "Wand"]
-
-
-## One upgrade component per weapon family (GDD 04). A new family needs an entry here
-## (a unit test checks every family has one).
-const FAMILY_COMPONENT := {
-	"Longblade": "Blade Fragments", "Twinblades": "Twin Edge Shards", "Greatblade": "Greatsteel Slabs",
-	"Spear": "Spearheads", "Rapier": "Fine Wire", "Lance": "Lance Cores",
-	"Double-Head Axe": "Twin Axe Heads", "Honed Axe": "Honed Edges", "Thin Axe": "Thin Blades",
-	"Warhammer": "Hammer Heads", "Mace": "Mace Flanges", "Flail": "Flail Links",
-	"Handcannon": "Cannon Barrels", "Rifle": "Rifled Barrels", "Scattergun": "Scatter Chokes",
-	"Launcher": "Launch Tubes", "Lobber": "Lobber Mortars", "Burner": "Burner Nozzles",
-	"Gauntlets": "Knuckle Plates", "Talons": "Talon Tips", "Breakers": "Breaker Rings",
-	"Staff": "Staff Cores", "Wand": "Star Splinters",
-}
-
-
-static func component_id(family: String) -> StringName:
-	return StringName("comp_" + family.to_lower().replace(" ", "_").replace("-", "_"))
-
-
-static func component_name(family: String) -> String:
-	return FAMILY_COMPONENT.get(family, "Components")
 
 
 static func relics() -> Array[RelicDef]:

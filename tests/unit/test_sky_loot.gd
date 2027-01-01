@@ -36,8 +36,8 @@ func test_shop_stock_follows_progress() -> void:
 	check(s.entries.size() >= SliceContent.shop_chips().size() + 3, "the Chip Shop stocks them")
 
 
-func test_seals_and_cores_are_distinct_materials() -> void:
-	var ids := [Tuning.SUN_SEAL, Tuning.MOON_SEAL, Tuning.STAR_SEAL, Tuning.SUN_CORE, Tuning.MOON_CORE, Tuning.STAR_CORE]
+func test_seals_are_distinct_materials() -> void:
+	var ids := [Tuning.SUN_SEAL, Tuning.MOON_SEAL, Tuning.STAR_SEAL, Tuning.PRIME_MATERIAL]
 	var seen := {}
 	for i in ids:
 		check(not seen.has(i), "%s is unique" % i)

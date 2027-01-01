@@ -22,7 +22,6 @@ func _rich_progress() -> PlayerProgress:
 	var inv := p.inventory
 	var prime := SliceContent.prime_longblade()
 	prime.prime_level = 4
-	prime.prime_points = 12.5
 	prime.socket(ChipDef.make(ChipDef.Family.POWER, 1), 0)
 	prime.affixes.append({"kind": "pct", "key": Enums.Stat.STR, "value": 0.024})
 	inv.add_gear(prime)
@@ -56,7 +55,6 @@ func test_save_round_trip() -> void:
 	eq(q.kills[&"elite"], 3)
 	var w := q.equipment.weapon
 	check(w != null and w.prime and w.prime_level == 4, "equipped Prime +4")
-	near(w.prime_points, 12.5)
 	near(w.atk(), p.equipment.weapon.atk(), 0.001, "same ATK")
 	eq(w.chips[0].id(), &"power_1", "socketed chip")
 	eq(q.equipment.core.armor.family, "Tide Mail")

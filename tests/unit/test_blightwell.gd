@@ -53,7 +53,7 @@ func test_the_wells_page_lists_gear_and_corrupts_it() -> void:
 	eq(rows[-1].text, "Back", "a page of the well")
 	eq(GameMenus._well_root(menu, player)[-1].text, "Leave", "the root page leaves, it doesn't go back to the Forge")
 	p.gold = 5000
-	Sapstones.add(p, 0, 1)
+	Sapstones.add(p, 1)
 	check(not GameMenus._corrupt_items(menu, player)[0].disabled, "open once you can pay")
 	check(String(GameMenus._corrupt_confirm(menu, player, g)[0].desc).contains("never destroys"), "the odds are shown first")
 	menu.free()

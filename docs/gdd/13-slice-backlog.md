@@ -154,6 +154,7 @@
 | The Thornwarden's corner | Step 695: two briars never cross at his side while he is open, so there is always a place to hit him from ([09](09-world-dungeons.md) "The Thornwarden") |
 | A harsh critic | Step 700 (owner: "a very harsh critic ... to analyze my game"): `harsh-critic` takes one subject across the whole game, scores it, and gives a cure with every complaint; may question settled decisions; report only, and only when the owner asks. His first subject is difficulty ([report](../reviews/2027-01-01-difficulty.md)) |
 | Materials, said clearly | Step 705 (owner: "make it straight forward"; [review](../reviews/2027-01-01-materials.md), stage A): what a material is for at pickup, prices as have / need / from, gold and a Prime row that always shows at the Forge, Stir and Corrupt told apart, targeted chests pay a grade you can use ([06](06-equipment-items.md)) |
+| Materials, merged | Step 706 (owner: "yes to all three"; the review's stage B): 22 family components, 7 boss cores and three Sapstone grades become Weapon Parts, Prime Hearts and Sapstones; one step to raise a Prime (no fodder); dismantling pays Parts, selling pays gold; the first Leviathan clear gives a Prime of the weapon in your hands; an Imprint can lift a lower Prime and bring the Masterwork for gold; older saves convert ([06](06-equipment-items.md)) |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

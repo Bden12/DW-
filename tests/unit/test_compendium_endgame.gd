@@ -90,11 +90,11 @@ func test_every_late_material_is_listed() -> void:
 	BlightSeeds.add(p, &"slash", 2)
 	var rows: Array = E.materials(p)
 	var names: Array = rows.map(func(r): return r[0])
-	for n in ["Spire Core", "Weapon components", "Sapstone", "Faultglass", "Pure Cut", "Chip attempt", "Blightseed", "Themed Fault cache", "Aether Core", "Bell Shard",
+	for n in ["Prime Heart", "Weapon Parts", "Sapstone", "Faultglass", "Pure Cut", "Chip attempt", "Blightseeds", "Themed Fault cache", "Aether Cores", "Bell Shard",
 			"Deepglass", "Glowmoss", "Lab Scrap", "Wagermarks"]:
 		check(n in names, n + " is listed")
 	eq(rows[names.find("Faultglass")][3], "3", "what you hold")
-	eq(rows[names.find("Blightseed")][3], "2", "seeds of every type together")
+	eq(rows[names.find("Blightseeds")][3], "2", "seeds of every type together")
 	var body := _page(p, "What each material is for")
 	for r in rows:
 		check(body.contains(r[2]), r[0] + " says what it is for")
