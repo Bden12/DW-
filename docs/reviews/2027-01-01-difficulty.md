@@ -1,6 +1,6 @@
 # The critic on difficulty (1 January 2027, step 700)
 
-Report by `harsh-critic` (skill `studio-review`, `critic.md`), his first. Nothing in the game was changed; the owner has not judged the findings yet.
+Report by `harsh-critic` (skill `studio-review`, `critic.md`), his first. The owner picked findings 1, 2 and 3; built in steps 702-704 (results: GDD 09 "The critic's first three"). 4, 5, 6 and the sacred cows are not judged yet.
 A "fall" is a knock-out. "% of max HP" above 100 means healed damage counts too. The fights were played by the balance bot, not a person.
 
 ## Checked afterwards, by the session that asked

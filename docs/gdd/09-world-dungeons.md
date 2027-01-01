@@ -1554,6 +1554,29 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - **Found by the unit sweep (`TEST_SWEEP=1`), fixed in step 695:** the Thornwarden opening in a corner while an earlier briar still ran had 19% of his edge safe, where the standard wants a third.
 - The wide run, 48 jobs: 45 passed at once, the Aetherworks and Gloamfen fields and the Spire on a second go (a stuck bot, 3 jump links missed, a Leviathan felled before her lightning).
 
+### The critic's first three (steps 702-704)
+Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficulty.md). One boss alone, same seeds before and after, damage in % of max HP over the fight, falls a fight. Skilled hands from Hard up, average on Normal (6 runs Normal and the Thornwarden's last two modes, else 3).
+
+| Fight | Damage | Falls | Boss and room's share | Biggest blow, boss / helper, after |
+|---|---|---|---|---|
+| Leviathan, Very Hard | 1429 to 814 | 9.7 to 4.7 | 96 to 94% | 126 (a crit) / 26 |
+| Leviathan, Nightmare | 3994 to 1615 | 29.7 to 11.0 | 96 to 96% | 107 (a crit) / 23 |
+| Thornwarden, Normal | 206 to 190 | 0.5 to 0.7 | 47 to 66% | 23 / 35 |
+| Thornwarden, Hard | 469 to 361 | 2.7 to 1.7 | 43 to 74% | 24 / 38 |
+| Thornwarden, Very Hard | 767 to 668 | 4.5 to 3.7 | 59 to 74% | 20 / 44 |
+| Thornwarden, Nightmare | 1363 to 1317 | 8.8 to 8.7 | 65 to 79% | 20 / 45 |
+| Patient Nine, Normal | 239 to 213 | 0.5 to 0.2 | 41 to 63% | 20 / 23 |
+| Custodian, Normal | 208 to 190 | 0.7 to 0.8 | 59 to 78% | 23 / 24 |
+| Specimen Zero, Normal | 257 to 258 | 0.8 to 1.0 | 49 to 54% | 24 / 44 |
+| Specimen Zero, Hard | 359 to 389 | 1.0 to 1.3 | 55 to 67% | 35 / 37 |
+| Sluiceguard, Normal | 320 to 189 | 1.0 to 0.3 | 30 to 53% | 46 / 21 |
+| Matriarch, Normal | 151 to 187 | 0 to 0 | her own 73 to 72% | 31 / 15 |
+
+- **The Leviathan's one-shots:** her hardest plain blow is now 91% of a bar; 3 criticals in 6 fights still took a full one.
+- **Kept:** Zero with skilled hands on Normal goes 156 to 192, near the owner's 195. The Solarch stays 1.3x Zero. Warnings are not shorter.
+- **Missed:** the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
+- **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less
