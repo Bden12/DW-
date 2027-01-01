@@ -29,7 +29,7 @@ func test_own_blows_follow_the_table() -> void:
 	for m in Enums.Mode.size():
 		for k in Tuning.BOSS_OWN_DMG:
 			near(_made(k, 30, Enums.Variant.NORMAL, m).dmg_mult, Difficulty.mode_dmg_mult(m) * Tuning.BOSS_OWN_DMG[k][m], 0.001, "%s on mode %d" % [k, m])
-		near(_made("Sluiceguard", 30, Enums.Variant.NORMAL, m).dmg_mult, Difficulty.mode_dmg_mult(m), 0.001, "nobody else, mode %d" % m)
+		near(_made("Solarch", 30, Enums.Variant.NORMAL, m).dmg_mult, Difficulty.mode_dmg_mult(m), 0.001, "nobody else, mode %d" % m)
 
 
 func test_called_elites_hit_at_the_bosses_share_and_the_rest_in_full() -> void:
@@ -41,8 +41,16 @@ func test_called_elites_hit_at_the_bosses_share_and_the_rest_in_full() -> void:
 		own(t)
 		var add: Enemy = t._maker("Gristlehop", Enums.Variant.ELITE, 5).call(Vector3(-900, 0, -900))
 		var plain := _made("Gristlehop", 40, Enums.Variant.ELITE, 0)
-		near(add.dmg_mult, plain.dmg_mult * Tuning.by_mode(Tuning.BOSS_ADD_DMG, k, 0), 0.001, "%s's Elite" % k)
+		var share := Tuning.by_mode(Tuning.BOSS_ADD_DMG, k, 0)
+		near(add.dmg_mult, plain.dmg_mult * share, 0.001, "%s's Elite" % k)
+		near(add.raised_blow(30.0, true, 100.0), maxf(30.0, minf(30.0 * add.blow_mult(true), 100.0 * Tuning.BLOW_CAP * share)), 0.001, "and its cap comes down with it")
 		add.free()
+
+
+func test_the_compendium_shows_the_same_blows() -> void:
+	for k in ["Sluiceguard", "Thornwarden", "Custodian", "Spire Leviathan", "Gloam Matriarch", "Solarch"]:
+		for m in Enums.Mode.size():
+			near(Compendium.enemy_stats(k, 30, Enums.Variant.NORMAL, m).dmg, _made(k, 30, Enums.Variant.NORMAL, m).dmg_mult, 0.001, "%s, mode %d" % [k, m])
 
 
 func test_the_matriarchs_share_is_hers_alone() -> void:

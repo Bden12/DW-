@@ -68,9 +68,13 @@ const THORNWARDEN_ELITES := [2, 3, 4, 5]
 ## BOSS_ADD_DMG = its called Elites' damage (BossAdds), BOSS_OWN_DMG = its own (Enemy.setup; Specimen Zero's is in SZ_DMG_MULT). Others 1.
 const BOSS_ADD_DMG := {
 	"Thornwarden": [0.5, 0.5, 0.5, 0.5], "Patient Nine": [0.5, 0.5, 0.5, 0.5],
-	"Custodian": [0.5, 0.5, 0.5, 0.5], "Specimen Zero": [0.5, 0.5, 0.5, 0.5],
+	"Custodian": [0.5, 0.5, 0.5, 0.5], "Specimen Zero": [0.65, 0.65, 0.65, 0.65],
 }
-const BOSS_OWN_DMG := {"Thornwarden": [2.0, 2.0, 2.0, 2.0], "Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5]}
+## The Sluiceguard's 1.8 on Normal goes with the Elite that left his room (DrownedSpire.SLUICE_ELITE_COUNT, step 704).
+const BOSS_OWN_DMG := {
+	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [2.0, 2.0, 2.0, 2.0],
+	"Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5],
+}
 ## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
 ## of quiet after it, before and after half health (x the mode's dead_mult). None starts while TW_BRIAR_RED red marks are on you.
 const TW_BRIAR_FIRST := 3.0
@@ -426,8 +430,8 @@ const SZ_FERAL_DASH := 0.8
 ## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 ## Step 651 (owner's playtest 6, "25% harder"): by Enums.Mode; Normal's Zero hit softest of all against the build people bring.
-## Step 703: Normal 1.8 -> 2.35, the most that keeps the Solarch at 1.3x Zero (the owner's rule).
-const SZ_DMG_MULT := [2.35, 2.1, 1.3, 1.2]
+## Step 703: 1.8 / 1.6 / 1.3 -> 2.35 / 2.1 / 1.7. 2.35 is the most that keeps the Solarch at 1.3x Zero, 1.2 the Astrarch on Nightmare (the owner's rule).
+const SZ_DMG_MULT := [2.35, 2.1, 1.7, 1.2]
 ## Step 665 (playtest 6 row B2; GDD 18 "The boss arena standard"): its room and its follow-ups. By phase (index 0 unused) unless said.
 const SZ_LINE_SPEED := [4.0, 4.0, 4.5, 5.0]   # the containment line, m/s: at least LaserHazard.MIN_CROSS_SPEED, or a jump on the spot no longer clears it
 const SZ_LINE_SWING := 7.0                    # it swings this far to either side of him: with 4 m/s, over him every 3.5 s

@@ -110,6 +110,12 @@ static func enemy_numbers(kind: String, level: int, mode: Enums.Mode, variant: E
 	var dmg: float = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode)
 	if not boss:
 		dmg *= Tuning.regular_dmg(level)
+	else:
+		dmg *= Tuning.by_mode(Tuning.BOSS_OWN_DMG, kind, mode)   # step 703
+		if kind == "Spire Leviathan":
+			dmg *= Tuning.LEVIATHAN_MODE_DMG[mode]
+		elif kind == "Gloam Matriarch":
+			dmg *= Tuning.MATRIARCH_DMG_MULT[mode]
 	var plain := 1.0 if boss or variant == Enums.Variant.SUPER_ELITE else Tuning.blow_mult(false, level, int(mode))   # step 651
 	if affinity != Affinity.Kind.NONE:
 		Affinity.apply_res(affinity, at.resistances)

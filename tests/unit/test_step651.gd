@@ -51,7 +51,7 @@ func test_a_super_elite_is_softer_on_hard_only_in_hp() -> void:
 
 
 func test_specimen_zero_by_mode_and_the_wickgulper_left_alone() -> void:
-	eq(Tuning.SZ_DMG_MULT, [2.35, 1.6, 1.3, 1.2])   # Normal 1.8 before step 703
+	eq(Tuning.SZ_DMG_MULT, [2.35, 2.1, 1.7, 1.2])   # 1.8 / 1.6 / 1.3 before step 703
 	eq(SliceContent.BOSSES["Wickgulper"].stats[2], 34, "its row is its own copy")
 	eq(SliceContent.BOSSES["Custodian"].stats[2], 54)
 	eq(SliceContent.BOSSES["Patient Nine"].stats[2], 51)
