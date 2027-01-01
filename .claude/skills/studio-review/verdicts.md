@@ -5,6 +5,7 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · combat-director · weapons · no guard for half a second after a heavy finisher lands · accepted ("yes, build the guard after heavy swings") · step 709; the next blow still waits
 2027-01-01 · all four · weapons · Warhammer too weak on one enemy: plain blows up · accepted · step 708 (combo 1.2 / 1.35 / 2.0)
 2027-01-01 · all four · weapons · Double-Head Axe only pays when surrounded: +15% · accepted · step 708
 2027-01-01 · systems, combat · weapons · Rapier has top damage, reach and the dodge at once: -10% damage, dodge stays · accepted · step 708
