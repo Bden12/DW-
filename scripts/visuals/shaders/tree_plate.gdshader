@@ -32,6 +32,21 @@ float leaf(vec2 p, vec2 a, float h, float w, float lean) {
 	float half_w = w * sqrt(max(t, 0.0)) * (1.0 - t) * 2.2;
 	return max(abs(q.x) - half_w, max(q.y, -q.y - h)) * 0.8;
 }
+// The thunder emblem's own six corners (TreeLook.draw_mark), so plate and emblem are one shape.
+float bolt(vec2 p) {
+	const vec2 v[6] = {vec2(0.30, -1.0), vec2(-0.55, 0.14), vec2(-0.04, 0.14), vec2(-0.30, 1.0), vec2(0.55, -0.22), vec2(0.04, -0.22)};
+	float d = dot(p - v[0], p - v[0]), s = 1.0;
+	int j = 5;
+	for (int i = 0; i < 6; i++) {
+		vec2 e = v[j] - v[i], w = p - v[i];
+		vec2 b = w - e * clamp(dot(w, e) / dot(e, e), 0.0, 1.0);
+		d = min(d, dot(b, b));
+		bool x = p.y >= v[i].y, y = p.y < v[j].y, z = e.x * w.y > e.y * w.x;
+		if ((x && y && z) || (!x && !y && !z)) { s = -s; }
+		j = i;
+	}
+	return s * sqrt(d);
+}
 float rim(float d, float w) { return abs(d) - w; }
 float pressed(float d) { return smoothstep(0.0055, -0.0055, d); }
 
@@ -45,7 +60,7 @@ vec2 relief(vec2 p) {
 	if (plate == 0) {          // fired clay: a ring of hearth stones, a flame leaf toward each keystone
 		h = fbm(p * 7.0) * 0.35 + fbm(p * 30.0) * 0.12;
 		float n = 15.0, s = 6.28318 / n;
-		float id = floor(a / s);
+		float id = mod(floor(a / s), n);   // one number for the stone the angle's seam cuts through
 		float la = (fract(a / s) - 0.5) * s;
 		vec2 q = vec2(la * 0.60, r - 0.60 - 0.02 * sin(id * 2.4));
 		d = length(max(abs(q) - vec2(0.072, 0.040), 0.0)) - 0.030;
@@ -60,7 +75,7 @@ vec2 relief(vec2 p) {
 			vec2 u = toward(k), v = vec2(-u.y, u.x);
 			for (int j = -1; j <= 1; j++) {
 				float f = float(j);
-				d = min(d, cut(p, u * (0.20 + 0.05 * abs(f)) + v * 0.085 * f, u * (1.28 - 0.14 * abs(f)) + v * (0.20 * f + 0.06), 0.030));
+				d = min(d, cut(p, u * (0.40 + 0.06 * abs(f)) + v * (0.15 * f - 0.10), u * (1.24 - 0.12 * abs(f)) + v * (0.15 * f + 0.14), 0.048));
 			}
 		}
 	} else if (plate == 2) {   // basalt: three great slabs, parted toward each hub
@@ -73,12 +88,9 @@ vec2 relief(vec2 p) {
 			if (along > 0.0) { seam = min(seam, abs(off - jag * smoothstep(0.0, 0.2, along))); }
 		}
 		seam = min(seam, abs(r - 0.13));
-		h -= 1.5 * smoothstep(0.050, 0.0, seam);
-		h += 0.5 * smoothstep(0.20, 0.05, seam);
-		float third = mod(floor((a + 1.5708) / 2.0944 + 3.0), 3.0);
-		h += third * 0.02;
-		d = third < 0.5 ? -1.0 : (third < 1.5 ? 0.004 : 1.0);
-		return vec2(h, pressed(d) * step(0.05, seam));
+		h -= 1.5 * smoothstep(0.065, 0.0, seam);
+		h += 0.5 * smoothstep(0.22, 0.065, seam);
+		return vec2(h, 0.0);   // the cracks carry the picture: a paler slab would look owned
 	} else if (plate == 3) {   // gunmetal: range rings with ticks, a bearing to each keystone
 		h = vn(vec2(p.x * 3.0, p.y * 240.0)) * 0.10 + fbm(p * 6.0) * 0.15;
 		d = min(rim(r - 0.46, 0.006), min(rim(r - 0.77, 0.006), rim(r - 1.07, 0.010)));
@@ -116,11 +128,8 @@ vec2 relief(vec2 p) {
 		d = min(d, seg(c, vec2(-0.22, 0.28 + 0.02 * sin(c.x * 20.0 + 1.5)), vec2(0.22, 0.28 + 0.02 * sin(c.x * 20.0 + 1.5))) - 0.009);
 	} else if (plate == 7) {   // storm-grey glaze: a forked bolt down from the keystone
 		h = fbm(p * 2.6) * 0.5 + smoothstep(0.05, 0.0, abs(vn(p * 9.0) - 0.5)) * 0.10;
-		d = min(seg(c, vec2(0.07, -0.33), vec2(-0.09, -0.06)) - 0.030, seg(c, vec2(-0.09, -0.06), vec2(0.08, -0.02)) - 0.026);
-		d = min(d, cut(c, vec2(0.10, -0.06), vec2(-0.08, 0.34), 0.040));
-		d = min(d, cut(c, vec2(-0.08, -0.05), vec2(-0.25, 0.16), 0.018));
-		d = min(d, cut(c, vec2(0.05, 0.06), vec2(0.23, 0.22), 0.018));
-	} else if (plate == 8) {   // obsidian, flaked like a shell: a ring of teeth turned inward
+		d = bolt(c / 0.34) * 0.34;
+	} else if (plate == 8) {   // obsidian, flaked like a shell: two rows of fangs that close on each other
 		vec2 g = floor(p * 2.3), f = fract(p * 2.3);
 		float near = 9.0;
 		for (int j = -1; j <= 1; j++) { for (int i = -1; i <= 1; i++) {
@@ -128,10 +137,14 @@ vec2 relief(vec2 p) {
 			near = min(near, length(o + vec2(h21(g + o), h21(g + o + 7.7)) - f));
 		} }
 		h = sin(near * 34.0) * 0.10 * smoothstep(0.9, 0.2, near) + near * 0.6;
-		float ra = length(c), s = 6.28318 / 13.0;
-		float la = abs(fract(atan(c.y, c.x) / s) - 0.5) * s * 0.26;
-		d = rim(ra - 0.285, 0.014);
-		d = min(d, max(la - 0.050 * smoothstep(0.13, 0.28, ra), max(0.13 - ra, ra - 0.285)));
+		for (int k = 0; k < 9; k++) {
+			bool top = k < 5;
+			float t = top ? float(k) - 2.0 : float(k) - 6.5;
+			float gum = 0.25 - 0.022 * t * t, tip = -0.03;   // each row reaches a little past the other's
+			float y = top ? -c.y : c.y;
+			float up = clamp((y - tip) / (gum - tip), 0.0, 1.0);
+			d = min(d, max(abs(c.x - t * 0.125) - 0.056 * pow(up, 0.75), max(y - gum, tip - y)));
+		}
 	} else {                   // sandstone in level beds: steps, split under the keystone
 		float y = p.y * 11.0 + fbm(p * vec2(2.0, 3.0)) * 1.2;
 		h = smoothstep(0.0, 0.14, fract(y)) * 0.28 + h21(vec2(floor(y), 1.0)) * 0.2 + fbm(p * vec2(18.0, 40.0)) * 0.25;
@@ -157,8 +170,8 @@ void fragment() {
 	float gy = relief(p + vec2(0.0, e)).x - here.x;
 	float slope = clamp((gx * 0.55 + gy * 0.83) * 1.9, -1.0, 1.0);   // the light stands at the upper left
 	float face = 0.84 + 0.22 * (here.x + 1.1 * here.y);
-	bool gouged = plate == 1 || plate == 7 || plate == 8;   // a wound in the plate is dark inside, a polished figure is paler than it
-	vec3 c = ground * 1.15 * face * mix(1.0, gouged ? 0.50 : 1.42, here.y);
+	bool gouged = plate == 1 || plate == 7;   // a wound in the plate is dark inside, a polished figure is paler than it
+	vec3 c = ground * 1.15 * face * mix(1.0, plate == 1 ? 0.35 : (gouged ? 0.50 : (plate == 9 ? 1.20 : 1.42)), here.y);
 	c *= 1.0 + slope * (slope > 0.0 ? 1.15 : 0.62);
 	// The soft light falls from the upper left and dies toward the far corner.
 	vec2 v = (px - room * vec2(0.42, 0.28)) / room;

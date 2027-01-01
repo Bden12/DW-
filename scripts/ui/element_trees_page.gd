@@ -25,10 +25,10 @@ static func list_page(menu: MenuScreen, player: PlayerController) -> Array:
 		var role := ""
 		if held > 0:
 			role = "PRIMARY" if prim == tree.form_id else "SECONDARY"
-		var tag := "%s · %d cores" % [role, ElementTree.cores(p, el)] if role != "" else "%d cores" % ElementTree.cores(p, el)
+		var tag := "%s · %d of %d · %d cores" % [role, held, tree.nodes.size() - 1, ElementTree.cores(p, el)] if role != "" else "%d cores" % ElementTree.cores(p, el)
 		out.append({"text": tree.display_name, "icon": TreeLook.icon(tree.form_id), "icon_color": TreeLook.own(tree.form_id), "tag": tag, "tag_color": UiStyle.AQUA,
-			"desc": "%d nodes owned, %d shards and %d Aether Cores spent. Nodes cost shards and %s. One tree is your primary and goes all the way; one more is a secondary and stops at its first tier. Cores drop from the Distorted dungeons' bosses." % [
-				held, tree.spent(p), tree.cores_spent(p), Distortion.core_name(el) + "s"],
+			"desc": "%d nodes owned, %s shards and %d Aether Cores spent. Nodes cost shards and %s. One tree is your primary and goes all the way; one more is a secondary and stops at its first tier. Cores drop from the Distorted dungeons' bosses." % [
+				held, CompendiumEndgame.commas(tree.spent(p)), tree.cores_spent(p), Distortion.core_name(el) + "s"],
 			"action": func(): GameMenus.push_tree_map(menu, player, tree)})
 	return out
 
@@ -59,22 +59,26 @@ static func map_entries(menu: MenuScreen, player: PlayerController, tree: Elemen
 	return out
 
 
+static func _cores(n: int) -> String:
+	return "%d core%s" % [n, "" if n == 1 else "s"]
+
+
 static func _respec(menu: MenuScreen, player: PlayerController, tree: ElementTree) -> Dictionary:
 	var p := player.progress
 	var stones := PassiveTree.respec_stones(p)
 	var why_not := tree.respec_blocker(p)
 	return {"text": "Respec this tree", "icon": "upgrade", "tag": "%d stone%s" % [stones, "" if stones == 1 else "s"], "tag_color": UiStyle.AQUA,
-		"desc": "Use a respec stone to take back every node here: %d shards and %d cores, in full.%s" % [
-			tree.spent(p), tree.cores_spent(p), "" if why_not == "" else "\n\nCan't: %s." % why_not],
+		"desc": "Use a respec stone to take back every node here: %s shards and %s, in full.%s" % [
+			CompendiumEndgame.commas(tree.spent(p)), _cores(tree.cores_spent(p)), "" if why_not == "" else "\n\nCan't: %s." % why_not],
 		"disabled": why_not != "",
 		"action": func():
-			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds %d shards and %d cores." % [tree.spent(p), tree.cores_spent(p)],
+			menu.ask("Respec %s?" % tree.display_name, "Uses one respec stone and refunds %s shards and %s." % [CompendiumEndgame.commas(tree.spent(p)), _cores(tree.cores_spent(p))],
 				"Yes, respec", "No, keep it",
 				func():
 					var cores := tree.cores_spent(p)
 					var back := tree.respec(p)
 					player.recompute_stats()
-					menu.flash("Refunded %d shards and %d cores." % [back, cores]))}
+					menu.flash("Refunded %s shards and %s." % [CompendiumEndgame.commas(back), _cores(cores)]))}
 
 
 ## One node's row, for the list and the map.
@@ -107,7 +111,7 @@ static func node_entry(menu: MenuScreen, player: PlayerController, tree: Element
 	var desc := ""
 	if owned:
 		var rb := tree.refund_blocker(p, id)
-		desc = ("Select to give it up: %d shards (%d%%)%s back." % [tree.refund_value(p, id), roundi(Tuning.TREE_REFUND * 100),
+		desc = ("Select to give it up: %s shards (%d%%)%s back." % [CompendiumEndgame.commas(tree.refund_value(p, id)), roundi(Tuning.TREE_REFUND * 100),
 			"" if need == 0 else " and its %d %s%s" % [need, core_name, "" if need == 1 else "s"]]) if rb == "" else "Can't give it up: %s." % rb
 	elif not buyable and why != "not enough shards":
 		desc = "Can't buy yet: %s." % why
@@ -124,9 +128,11 @@ static func node_entry(menu: MenuScreen, player: PlayerController, tree: Element
 		"desc": desc, "buy": buy, "disabled": (not owned and not buyable) or (owned and tree.refund_blocker(p, id) != ""),
 		"action": func():
 			if owned:
-				var back := tree.refund(p, id)
-				player.recompute_stats()
-				menu.flash("Gave up %s: %d shards%s back." % [n.name, back, "" if need == 0 else " and %d core%s" % [need, "" if need == 1 else "s"]])
+				GameMenus.ask_give_up(menu, n.name, "%s of the %s shards you paid%s" % [CompendiumEndgame.commas(tree.refund_value(p, id)), CompendiumEndgame.commas(int(tree.owned(p)[id])),
+						"" if need == 0 else " and its %d core%s" % [need, "" if need == 1 else "s"]], func():
+					var back := tree.refund(p, id)
+					player.recompute_stats()
+					menu.flash("Gave up %s: %s shards%s back." % [n.name, CompendiumEndgame.commas(back), "" if need == 0 else " and %d core%s" % [need, "" if need == 1 else "s"]]))
 			elif tree.buy(p, id):
 				player.recompute_stats()
 				menu.flash("%s bought." % n.name)

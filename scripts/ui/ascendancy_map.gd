@@ -38,7 +38,6 @@ var _shown := {}              ## what the picture eases towards: power, arms, ca
 var _moment := {}             ## {"i": entry, "t": seconds, "cap": bool, "links": [..]}
 var _acting := 0.0
 var _hid_world := false
-var accept_text := "Take"
 
 
 func _init(p_entries: Array = [], p_focus: int = 0, p_form: StringName = &"pyrefang") -> void:
@@ -634,6 +633,10 @@ func _draw_names(pts: Array[Vector2]) -> void:
 		_say(f, e.map_name, Vector2(pts[i].x, y), fs, look.hot if st in [OWNED, START] else (UiStyle.TEXT if st in [BUY, POOR] else look.dim), not all)
 		if cap:
 			_say(f, "CAPSTONE", Vector2(pts[i].x, y + fs), UiStyle.px(12), look.accent if st != LOCKED else look.dim, not all)
+
+
+func _accept() -> String:
+	return "Take"
 
 
 func _say(f: Font, s: String, at: Vector2, fs: int, col: Color, backed := false) -> void:

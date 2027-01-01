@@ -234,6 +234,11 @@ func test_a_buy_fills_on_the_same_map() -> void:
 		check(map._fact.count.begins_with("1 of"), "the column counts it")
 		map._process(1.0)
 		check(map._fill.is_empty(), "and then it is simply owned")
+		eq(map.accept_text, "Give up", "the footer says what select would do now")
+		map.chosen.emit(i)   # the same button again
+		check(menu.is_asking(), "%s: giving up asks first" % tree.display_name)
+		menu._entries[1].action.call()
+		check(tree.is_owned(p, menu._view.entries[i].map_id), "No: still yours")
 		menu.back()
 	check(menu._view == null, "Back: the page before")
 	menu.close()
@@ -254,7 +259,13 @@ func test_the_column_says_what_a_keystone_waits_for() -> void:
 	p.tree_nodes[&"cindrel"] = {&"ember_a": tree.ring_spend}
 	check(GameMenus.tree_facts(p, tree).gate.is_empty(), "met: it is gone")
 	check(GameMenus.tree_facts(p, tree, true).have.is_empty() and GameMenus.tree_facts(p, tree, true).note != "", "the pause menu's look says where to buy")
-	p.tree_nodes[&"el_fire"] = {&"a1": 600}
+	p.tree_nodes[&"cindrel"][&"key_0"] = 3000
+	check(not GameMenus.tree_facts(p, tree).next.any(func(n): return n[0] == PassiveTree.KEY), "one keystone: no price for a second")
+	p.tree_nodes[&"el_fire"] = {}
+	for id in ElementTrees.tree(Enums.Element.FIRE).nodes:
+		p.tree_nodes[&"el_fire"][id] = 600
+	check(GameMenus.tree_facts(p, ElementTrees.tree(Enums.Element.FIRE)).complete, "all of it owned: nothing left to buy")
+	eq(GameMenus.tree_facts(p, ElementTrees.tree(Enums.Element.WATER)).next.size(), 2, "a second tree prices its first tier only")
 	check(GameMenus.tree_facts(p, ElementTrees.tree(Enums.Element.WATER)).second, "a second element tree knows it is one")
 
 

@@ -12,7 +12,7 @@ const FACE := Color(0.030, 0.032, 0.040)   ## an empty socket, a groove's floor
 ## plate: the shader's material; ground: its colour; own: what is yours; link: how a link is cut (TreeMap.link_path).
 const DATA := {
 	&"cindrel": {"plate": 0, "ground": Color(0.130, 0.105, 0.092), "own": Color(1.0, 0.80, 0.52), "link": "soft"},
-	&"pyrefang": {"plate": 1, "ground": Color(0.098, 0.062, 0.058), "own": Color(1.0, 0.50, 0.12), "link": "claw"},
+	&"pyrefang": {"plate": 1, "ground": Color(0.125, 0.075, 0.066), "own": Color(1.0, 0.50, 0.12), "link": "claw"},
 	&"magmaul": {"plate": 2, "ground": Color(0.108, 0.092, 0.088), "own": Color(1.0, 0.36, 0.10), "link": "crack"},
 	&"flarelock": {"plate": 3, "ground": Color(0.055, 0.092, 0.102), "own": Color(1.0, 0.68, 0.28), "link": "arc"},
 	&"ashveil": {"plate": 4, "ground": Color(0.082, 0.066, 0.120), "own": Color(0.80, 0.66, 1.0), "link": "brush"},
@@ -20,7 +20,7 @@ const DATA := {
 	&"el_water": {"plate": 6, "ground": Color(0.052, 0.082, 0.112), "own": Color(0.45, 0.80, 1.0), "link": "wave"},
 	&"el_thunder": {"plate": 7, "ground": Color(0.092, 0.096, 0.108), "own": Color(0.90, 0.80, 0.28), "link": "bolt"},
 	&"el_dark": {"plate": 8, "ground": Color(0.066, 0.052, 0.088), "own": Color(0.76, 0.56, 1.0), "link": "thread"},
-	&"el_ground": {"plate": 9, "ground": Color(0.122, 0.102, 0.076), "own": Color(0.74, 0.62, 0.42), "link": "square"},
+	&"el_ground": {"plate": 9, "ground": Color(0.083, 0.069, 0.052), "own": Color(0.96, 0.84, 0.62), "link": "square"},
 }
 
 
@@ -114,12 +114,13 @@ static func draw_mark(ci: CanvasItem, id: StringName, at: Vector2, k: float, col
 			ci.draw_line(at + Vector2(-k, k * 0.76), at + Vector2(k, k * 0.76), col, maxf(1.6, k * 0.19), true)
 		&"el_thunder":  # a bolt
 			_fill(ci, PackedVector2Array([at + Vector2(k * 0.30, -k), at + Vector2(-k * 0.55, k * 0.14), at + Vector2(-k * 0.04, k * 0.14), at + Vector2(-k * 0.30, k), at + Vector2(k * 0.55, -k * 0.22), at + Vector2(k * 0.04, -k * 0.22)]), col)
-		&"el_dark":     # a mouth of teeth
-			ci.draw_arc(at, k * 0.9, 0, TAU, 36, col, maxf(1.4, k * 0.12), true)
-			for n in 8:
-				var d := Vector2.from_angle(TAU * n / 8.0)
-				var o := d.orthogonal() * k * 0.2
-				_fill(ci, PackedVector2Array([at + d * k * 0.86 + o, at + d * k * 0.34, at + d * k * 0.86 - o]), col)
+		&"el_dark":     # a jaw: three fangs over two
+			for n in 5:
+				var above := n < 3
+				var x: float = (n - 1.0) * k * 0.62 if above else (n - 3.5) * k * 0.62
+				var gum: float = -k * (0.86 - 0.16 * absf(n - 1.0)) if above else k * 0.82
+				var tip: float = k * 0.24 if above else -k * 0.20
+				_fill(ci, PackedVector2Array([at + Vector2(x - k * 0.28, gum), at + Vector2(x + k * 0.28, gum), at + Vector2(x, tip)]), col)
 		&"el_ground":   # steps of stone, split
 			for n in 3:
 				var w: float = k * [1.0, 0.72, 0.42][n]

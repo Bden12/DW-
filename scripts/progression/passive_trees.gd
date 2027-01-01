@@ -134,6 +134,7 @@ static func _web(form: StringName, label: String, hubs: Array, keys: Array, path
 			var node := P.node(StringName("%s_%s" % [hubs[i].id, side[n]]), spec.name, P.NOTABLE,
 				Vector2.from_angle(deg_to_rad(ang)) * _HUB_R, links, spec.text, spec.pct, spec.rule)
 			node["hub"] = StringName(hubs[i].id)
+			node["branch"] = hubs[i].name   # step 701: carved on the map
 			list.append(node)
 	for i in 3:
 		var ks: Dictionary = keys[i]

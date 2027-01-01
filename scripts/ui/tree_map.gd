@@ -209,6 +209,17 @@ static func step(pts: Array, from: int, dir: Vector2) -> int:
 	return best
 
 
+## The footer's word for the select button, by what it would do here.
+var accept_text: String:
+	get:
+		return _accept()
+
+
+func _accept() -> String:
+	var st: String = entries[focus].get("map_state", "") if focus < entries.size() else ""
+	return {OWNED: "Give up", SWAP: "Swap", "": "Select"}.get(st, "Buy")
+
+
 # --- Input ---------------------------------------------------------------------------------------
 
 ## Called by MenuScreen before its own keys. True when the map used the event.
@@ -461,7 +472,7 @@ static func draw_node(ci: CanvasItem, at: Vector2, kind: StringName, state: Stri
 			ci.draw_line(p, q, own.darkened(0.16).lerp(own.lightened(0.55) if up > 0.0 else own.darkened(0.62), absf(up)), 2.4, true)
 		return
 	var big := kind in [&"notable", &"key"]
-	var tone: float = {BUY: 1.0, POOR: 0.56, SWAP: 0.56, PREVIEW: 0.8}.get(state, 0.34)
+	var tone: float = {BUY: 1.0, POOR: 0.62, SWAP: 0.62, PREVIEW: 0.8}.get(state, 0.54 if kind == &"key" else 0.34)   # a shut keystone is still the goal
 	var line := bone.darkened(1.0 - tone)
 	ci.draw_colored_polygon(poly, TreeLook.FACE.lightened(0.035) if state != LOCKED else TreeLook.FACE)
 	_ring(ci, poly, line, 2.6 if state == BUY else (1.8 if state in [POOR, SWAP] else 1.4))
@@ -567,7 +578,24 @@ func _draw_cut() -> void:
 		draw_node(_cut, _points[i], e.map_kind, e.get("map_state", LOCKED), node_radius(e), own, _taken(i))
 		if e.map_kind == PassiveTree.START:
 			TreeLook.draw_mark(_cut, tree_id, _points[i], node_radius(e) * 0.56, INK)
+	_draw_branches()
 	_draw_rail()
+
+
+## Each branch's name, carved between its two roads just past the pair they leave from.
+func _draw_branches() -> void:
+	var f := UiStyle.font(0.35, 1)
+	var fs := mini(UiStyle.px(14), 16)
+	var origin: Vector2 = frame(entries, size).origin
+	var done := {}
+	for i in entries.size():
+		var words: String = entries[i].get("map_branch", "")
+		if words == "" or done.has(words):
+			continue
+		done[words] = true
+		var at := origin + (_seat(i) - origin) * 2.75
+		var w := f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		_carve(_cut, f, at + Vector2(-w * 0.5, fs * 0.36), words, fs, TreeLook.BONE.darkened(0.12))
 
 
 ## An either/or pair shares one collar: one of the two, as a shape.
@@ -666,6 +694,10 @@ func _draw_rail() -> void:
 			_cut.draw_string(f, Vector2(x + 32.0, y + 11.0 + fs * 0.36), n[1], HORIZONTAL_ALIGNMENT_LEFT, w - 32.0, fs, UiStyle.TEXT)
 			y += 23.0 + UiStyle.grown(12.0)
 		y += 6.0
+	elif _fact.get("complete", false):
+		y = _rule(x, y, w)
+		_cut.draw_string(f, Vector2(x, y + UiStyle.px(15)), "Nothing left to buy", HORIZONTAL_ALIGNMENT_LEFT, w, UiStyle.px(15), own)
+		y += UiStyle.px(15) + 14.0
 	var gate: Array = _fact.get("gate", [])
 	var fits := UiStyle.px(12) + 21.0
 	for g in gate:
@@ -758,7 +790,7 @@ func _place_marks() -> void:
 		if not e.get("map_kind", BUTTON) in [PassiveTree.NOTABLE, PassiveTree.KEY] or e.get("map_glyph", "") == "":
 			continue
 		var s := node_radius(e) * (1.0 if e.map_kind == PassiveTree.NOTABLE else 1.12)
-		var tone: float = {BUY: 1.0, POOR: 0.72, SWAP: 0.72, PREVIEW: 0.9}.get(e.get("map_state", LOCKED), 0.46)
+		var tone: float = {BUY: 1.0, POOR: 0.78, SWAP: 0.72, PREVIEW: 0.9}.get(e.get("map_state", LOCKED), 0.70 if e.map_kind == PassiveTree.KEY else 0.46)
 		var col := INK if e.get("map_state", "") == OWNED and _taken(i) >= 1.0 else TreeLook.BONE.darkened(1.0 - tone)
 		_icon(e.map_glyph, col, _points[i], s)
 	var y := 24.0 + 64.0 + UiStyle.grown(10.0) + 12.0
@@ -794,7 +826,7 @@ func _draw() -> void:
 
 
 ## The name of the node in focus and, when it is for sale, its price: one label, set where it hides the fewest nodes. The price is red,
-## with a padlock, when you are short of it: the only red on the plate.
+## and says "not enough", when you are short of it: the only red on the plate.
 func _draw_label(at: Vector2, r: float, e: Dictionary) -> void:
 	var f := UiStyle.font(0.3, 1)
 	var fs := UiStyle.px(18)
@@ -804,9 +836,11 @@ func _draw_label(at: Vector2, r: float, e: Dictionary) -> void:
 	var short: bool = state == POOR or not e.get("buy", {}).get("ok", true)
 	var w := f.get_string_size(words, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	var small := UiStyle.px(16)
+	if short and cost != "":   # a word, not a padlock: that means "shut" everywhere else on the plate
+		cost += "  ·  not enough"
 	var wide := w + 20.0
 	if cost != "":
-		wide = maxf(wide, f.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + 20.0 + (18.0 if short else 0.0))
+		wide = maxf(wide, f.get_string_size(cost, HORIZONTAL_ALIGNMENT_LEFT, -1, small).x + 20.0)
 	var high := roundf(fs * 1.45) + (roundf(small * 1.35) if cost != "" else 0.0)
 	var box := label_box(at, r, Vector2(wide, high))
 	draw_rect(box, Color(0.016, 0.018, 0.025, 0.96))
@@ -817,10 +851,6 @@ func _draw_label(at: Vector2, r: float, e: Dictionary) -> void:
 		return
 	var y := box.end.y - small * 0.5
 	var col := UiStyle.loss() if short else TreeLook.BONE
-	if short:
-		draw_rect(Rect2(x, y - small * 0.45, 9.0, 7.0), col)
-		draw_arc(Vector2(x + 4.5, y - small * 0.45), 2.9, PI, TAU, 10, col, 1.6, true)
-		x += 18.0
 	draw_string(f, Vector2(x, y), cost, HORIZONTAL_ALIGNMENT_LEFT, -1, small, col)
 
 
@@ -830,7 +860,8 @@ func label_box(at: Vector2, r: float, s: Vector2) -> Rect2:
 	var fewest := INF
 	var room := Rect2(rail_width() + 4.0, 12.0, size.x - rail_width() - 16.0, size.y - 24.0)
 	for spot: Vector2 in [Vector2(-s.x * 0.5, -r - 20.0 - s.y), Vector2(-s.x * 0.5, r + 20.0), Vector2(r + 20.0, -s.y * 0.5), Vector2(-r - 20.0 - s.x, -s.y * 0.5),
-			Vector2(r * 0.7 + 12.0, -r - 12.0 - s.y), Vector2(-r * 0.7 - 12.0 - s.x, -r - 12.0 - s.y), Vector2(r * 0.7 + 12.0, r + 12.0), Vector2(-r * 0.7 - 12.0 - s.x, r + 12.0)]:
+			Vector2(r * 0.7 + 12.0, -r - 12.0 - s.y), Vector2(-r * 0.7 - 12.0 - s.x, -r - 12.0 - s.y), Vector2(r * 0.7 + 12.0, r + 12.0), Vector2(-r * 0.7 - 12.0 - s.x, r + 12.0),
+			Vector2(-s.x + 6.0, r + 5.0), Vector2(-6.0, r + 5.0)]:   # tight under a keystone at the rim, between its two neighbours
 		var box := Rect2(at + spot, s)
 		box.position.x = clampf(box.position.x, room.position.x, maxf(room.end.x - s.x, room.position.x))
 		var bad := 0.0 if room.encloses(box) else 20.0
