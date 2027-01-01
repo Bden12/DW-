@@ -60,18 +60,40 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Event | What happens |
 |---|---|
 | Shard meteor | `StarShower`: six small stars land on closing red circles (a few shards each), then the heart of it: a wide circle, a crater, and a crust of star iron. Break the crust (4 hits) and harvest the 30–40 shard bloom inside |
-| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, 70 gold, or 3 minutes of -25% damage taken |
+| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, a keepsake (one piece, Rare or better; it was 70 gold), or 3 minutes of -25% damage taken |
 | Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m) round its **war banner**: while it stands the pack within 9 m is Fortified and Rallied; 4 hits fell it. The pack down: 20 shards and a chest |
 | Colour pack | A one-affinity pack guards an altar crystal: each one that falls feeds it its light, and full it bursts for 45 shards + 25 gold |
 | Rockslide | Enemies drop in around you in two waves (no gates) while six rocks come down on red circles; the slide leaves a crystal seam to break (3 hits, 35 shards) |
 | Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the last one down brings the tunnel in: 25 shards + 30 gold |
 | Bloom surge | Stand in the ring (6 m, it fills as you hold it) for 25 s of being inside while waves boil out. Each wave leaves a **root pod** on the rim (up to 3): a standing pod adds an enemy to the next wave, a smashed one (2 hits) calms the bloom by 3 s. Ends in a 70-shard bloom |
 | Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 blows burst the bars: 2 HP Disks + 1 MP Disk, and the scout runs to a chest 10–18 m away (on the map, under a pillar of light) |
-| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: a `hidden_chest` chest |
+| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: an `event_rich` chest |
 | Wandering trader | A loaded cart with **three** different items (disks or chips) at half price (`TRADER_DISCOUNT`); you may take one |
 | Runaway hoard | `HoardRunner` (in the fallen satchel's place): a chest lies half buried; come close and something drags it off under the ground. Hit it when it surfaces, three times: one mound, then two, then three (only the true one sheds gold as it runs; a wrong one lets 2 diggers out). Each hit spills 15 shards + 20 gold, the third gives up the chest; after 9 runs it gets away with it |
-| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: a `hidden_chest` chest (65%) or an Elite keeper that gives it up when beaten |
-| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: a `hidden_chest` chest. The one event about moving, not fighting |
+| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: an `event_rich` chest (65%) or an Elite keeper that gives it up when beaten |
+| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: an `event_rich` chest. The one event about moving, not fighting |
+
+**What an event pays (step 720, owner: "rare items are a better reward than shards").** Every event you win throws up a chest with **one piece of gear, never Common and never a disk or chip** (`test_arena.chest_kind`). The event names its prize as it starts (`FieldEventKit.prize_line`).
+
+| Chest (`DROP_TABLE`) | Epic or better, Normal | From |
+|---|---|---|
+| `event` | about 1 in 6 | meteor, colour pack, burrow, rockslide (under the seam), caged scout, traveller's keepsake, supply pod, malfunction, prism cache, Bounty with 0-1 traits, Saltmere's jump course, the dungeons' events |
+| `event_rich` | about 1 in 3 | Elite pack, Bloom surge, cairns, runaway hoard, wisp (all rings), loose specimen, the well's wish, the named Rare, Bounty with 2+ traits, the whole-map chest |
+| `field_chest` | about 1 in 18, and it may be a disk | the chests that only stand there: one piece where it was 1.5 |
+
+An average Saltmere trip on Normal: 12.3 pieces with 1.0 Epics before, 10.9 pieces with 1.8 after (all 7 events won). **Shards are the side payment**, and grow with the enemies' level as a kill's do (`EventPay.shards`: the number × level / 6, never less): event, wayside, bloom and milestone shards. So a Bloom surge is worth about 3 plain kills in every region and mode; it was 0.8 in Gloamfen and 0.3 in the Skyreach. Shard numbers in the tables here are the first field's. Gold does not scale. Packs still pay what they did. An event that gets away pays nothing and no longer says "Event complete" (step 719).
+
+**A prize looks its size (step 721).** A crystal's size follows what is in it (`AetherBloom.size_for`): a won surge grows, where it used to shrink. An event's chest carries one gold diamond over its lid, a harder one's three, and stands larger (`Chest.RANKS`). An event's shards and gold spill as a heap, more pieces the more plain kills they are worth.
+
+**The gate chest (step 722, Saltmere only, on trial; `GateChest`).** The stake of the crossing. A chest by the Spire's gate with five lamps: each field event you **win** lights one (not the trader, not the well, not one that got away). It opens once a trip, after the siege has been won once.
+
+| Lamps | In it (always one piece) |
+|---|---|
+| 1-2 | Rare or better (`gate_1`) |
+| 3-4 | Epic or better more often than not (`gate_3`) |
+| 5 | Epic or better, and you pick: the family in your hand, any weapon, or armor (`gate_5`) |
+
+The lamps are lost by a knock-out in the field, by going home (the portal asks first; the waystone's page says so), and a trip that starts at the gate's waystone never has any. The Gate Disk keeps them. The other regions get one only if the owner finds they walk by choice here. Tests `test_step719.gd` to `test_step722.gd`; look: `LAMPS=4 tools/sh/render.sh screenshot_field gate_chest out.png`.
 
 **What every event owes you (step 513).** One thing to do that is its own, shown in the world and not only in the message; red closing circles under whatever will hurt; everything you must break answers melee, shots and spells alike (`StrikeProp`); and an end you can see from across the meadow (`EventStage.payoff`, chests that are thrown up out of the ground with `EventStage.toss`). What an event lets loose is that region's own small fry (`FieldEventKit.SMALL_FRY`). No field event is locked to a difficulty. Staging lives in `EventStage`; the fights' in `FieldFights`. Look at one: `EVENT=<kind> STATE=start|live|done DIST=15 tools/sh/render.sh screenshot_field event out.png`.
 

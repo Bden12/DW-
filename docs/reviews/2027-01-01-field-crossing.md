@@ -1,7 +1,7 @@
 # Is crossing the fields worth it? (1 January 2027)
 
 All five reviewers and the harsh critic looked at this separately, then the advisor tested the combined plan. Nothing in the game was
-changed, and **the owner has not judged the findings yet**. Written against `main` 2b9d3d3.
+changed, and **the owner has since chosen all four stages in order** (steps 719-722; verdicts in `.claude/skills/studio-review/verdicts.md`). Written against `main` 2b9d3d3.
 Labels: **Read** (in the code), **Seen** (in a render), **Sum** (worked out), **Measured** (an earlier measured run), **Guess**.
 
 The owner's words: "I find our endgame modes and stuff really fun and they have a purpose and there is stakes on the line. Progressing through

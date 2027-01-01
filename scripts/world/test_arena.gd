@@ -1609,7 +1609,7 @@ func _wire_trial(t: CrucibleTrial) -> void:
 ## Step 721: in a field the panel is about the crossing, not the dungeon's record: what you have won and seen this trip.
 ## Counts only; it never says where anything is.
 func trip_text() -> String:
-	return "%s\n%s" % [current_def().name, trip_line()]
+	return "%s\n%s" % [current_def().name, trip_line("\n" if field.gate_chest != null else "  ·  ")]
 
 
 ## " Your 3 gate lamps go out." while a trip has lamps to lose, else "".
@@ -1618,11 +1618,11 @@ func lamps_lost_line() -> String:
 	return "" if n == 0 else " Your %d gate lamp%s go%s out." % [n, "" if n == 1 else "s", "es" if n == 1 else ""]
 
 
-func trip_line() -> String:
+func trip_line(between := "  ·  ") -> String:
 	var won := field.events_won()
 	if field.gate_chest != null and not field.gate_chest.skipped:
-		return "%s  ·  explored %d%%" % [field.gate_chest.panel_line(), floori(hud.minimap.trip_share() * 100.0 + 0.05)]
-	return "events %d of %d  ·  explored %d%%" % [won[0], won[1], floori(hud.minimap.trip_share() * 100.0 + 0.05)]
+		return "%s%sexplored %d%%" % [field.gate_chest.panel_line(), between, floori(hud.minimap.trip_share() * 100.0 + 0.05)]
+	return "events %d of %d%sexplored %d%%" % [won[0], won[1], between, floori(hud.minimap.trip_share() * 100.0 + 0.05)]
 
 
 func _timer_text() -> String:

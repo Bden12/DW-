@@ -24,6 +24,7 @@ extends SceneTree
 ##            gf_top for Gloamfen. TOP_PITCH=60 tilts it; TOP_ZOOM=2 zooms in on the centre
 ##   map    — the full map after walking the first half of the valley
 ##   fullmap — the full map with everything revealed: the field and the Spire
+##   gate_chest — Saltmere's gate chest (step 722), `LAMPS=<0-5>` lit
 ##   waystone, waystone_asleep — the Waystone close, awake / asleep (step 77)
 ##   aw_dock, aw_gardens, aw_dome, aw_range, aw_yard — the Aetherworks Grounds' look (step 229)
 ##   aqueduct, aqueduct_start, aqueduct_raft, aqueduct_top — Saltmere's jump course (step 567): from the track,
@@ -104,6 +105,17 @@ func _process(_delta: float) -> bool:
 				player.visible = false
 				if view == "waystone":
 					f.waystone.is_attuned = func() -> bool: return true
+			"gate_chest":   # step 722: the gate chest, LAMPS=<0-5> events won on the way (the siege won)
+				at = f.gate_chest.position + Vector3(0, 0, 2.4)
+				arena.rig.distance = 11.0
+				arena.rig.pitch_degrees = 32.0
+				arena.apply_look(1.0)
+				f.siege.gate_open = true
+				var lamps := int(OS.get_environment("LAMPS")) if OS.get_environment("LAMPS") != "" else 4
+				for ev in f.events:
+					if not ev.kind in GateChest.NO_LAMP and f.gate_chest.lit() < lamps:
+						ev.done = true
+				f.gate_chest.refresh()
 			"gate_open", "gate_side":   # step 76 E2: the way in unlocked (no siege), from the front / the side
 				at = l.center(23, 1) + Vector3(0, 8.0, 7)
 				arena.rig.distance = 58.0

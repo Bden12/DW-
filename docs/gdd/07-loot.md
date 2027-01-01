@@ -60,6 +60,11 @@ HP lost per room are about unchanged (the bot fights with the slice's fixed Prim
 | Boss | 100% | 3 + material | min Rare, first clear guaranteed Epic |
 | Chest | 100% | 2 | Rare ×2 |
 | Hidden chest | 100% | 3 | Rare ×3, Epic ×3 |
+| A won event (step 720) | 100% | 1, always gear | min Rare (an Epic about 1 in 6; a harder event 1 in 3) |
+| A chest standing in a field (step 720) | 100% | 1 | Rare ×3 |
+| The gate chest (step 722, Saltmere) | 100% | 1, always gear | by its lamps: min Rare · Epic more often than not · min Epic, kind picked |
+
+What pays what, and why: GDD 09 "What an event pays".
 
 The Lantern Deep also gives its own gear, beside these rolls and nowhere else: GDD 20 "Deep gear" (step 676).
 

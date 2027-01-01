@@ -24,7 +24,7 @@ func _ready() -> void:
 	super()
 	for i in LAMPS:
 		var a := lerpf(-1.15, 1.15, i / float(LAMPS - 1))
-		_lamp(Vector3(sin(a) * 2.7, 0, cos(a) * 1.9 - 0.2))
+		_lamp(Vector3(sin(a) * 2.6, 0, 0.5 - cos(a) * 1.9), 1.25 + 0.55 * cos(a))   # an arc behind it, tallest in the middle
 	refresh()
 
 
@@ -121,29 +121,32 @@ func refresh() -> void:
 		return
 	for i in LAMPS:
 		var on := i < n
-		_heads[i].material_override = EnvMaterials.flat(LIT, LIT, 3.2, 0.3) if on else EnvMaterials.flat(Color(0.2, 0.22, 0.27), Color.BLACK, 0.0, 0.35, 0.2)
+		_heads[i].material_override = EnvMaterials.flat(LIT, LIT, 1.1, 0.3) if on else EnvMaterials.flat(Color(0.2, 0.22, 0.27), Color.BLACK, 0.0, 0.35, 0.2)
 		_lights[i].visible = on
 		if on and i >= _shown and _shown >= 0 and is_inside_tree():
 			_heads[i].create_tween().tween_property(_heads[i], "scale", Vector3.ONE, 0.5).from(Vector3.ONE * 2.2).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	if _gems != null and not opened:   # the crown hangs over it only once it is a real prize
-		_gems.visible = n >= LAMPS_REAL
 	_shown = n
 
 
-func _lamp(at: Vector3) -> void:
+## The lamps say how good it is: no crown over this one.
+func _crown(_rank: int) -> void:
+	pass
+
+
+func _lamp(at: Vector3, tall: float) -> void:
 	var post := MeshInstance3D.new()
 	var c := CylinderMesh.new()
 	c.top_radius = 0.07
 	c.bottom_radius = 0.13
-	c.height = 1.25
+	c.height = tall
 	c.radial_segments = 8
 	post.mesh = c
 	post.material_override = EnvMaterials.flat(Color(0.3, 0.3, 0.33), Color.BLACK, 0.0, 0.7, 0.35)
-	post.position = at + Vector3(0, 0.62, 0)
+	post.position = at + Vector3(0, tall * 0.5, 0)
 	add_child(post)
 	var head := MeshInstance3D.new()
 	head.mesh = Pickup._crystal(0.19, 0.34)
-	head.position = at + Vector3(0, 1.52, 0)
+	head.position = at + Vector3(0, tall + 0.27, 0)
 	head.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(head)
 	_heads.append(head)
