@@ -264,6 +264,19 @@ func test_valves_wake_the_ways_back_and_the_brood_holds_the_stair() -> void:   #
 	g.free()
 
 
+func test_a_knock_out_never_brings_you_back_into_a_woken_fight() -> void:   # step 710
+	var d := _hollow()
+	for v in d.valves:
+		v.finish_turn()
+	for r in d.wakes + [d.vat_brood]:
+		var half: Vector2 = r.size * 0.5
+		var box := Rect2(r.position.x - half.x, r.position.z - half.y, r.size.x, r.size.y)
+		for s in [d.shrine, d.shrine2, d.shrine3]:
+			check(not box.grow(2.0).has_point(Vector2(s.position.x, s.position.z)), "%s stands outside %s" % [s.name, r.room_id])
+		check(r in d.triggers, "%s starts again after a knock-out" % r.room_id)
+	d.free()
+
+
 func test_more_enemies_share_out_the_same_pay() -> void:   # step 710
 	var d := _hollow()
 	for r in d.rooms + d.triggers:
