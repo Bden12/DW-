@@ -237,6 +237,7 @@ func test_a_buy_fills_on_the_same_map() -> void:
 		eq(map.accept_text, "Give up", "the footer says what select would do now")
 		map.chosen.emit(i)   # the same button again
 		check(menu.is_asking(), "%s: giving up asks first" % tree.display_name)
+		eq(menu._focused_index(), 1, "on the safe answer, so a double press keeps it")
 		menu._entries[1].action.call()
 		check(tree.is_owned(p, menu._view.entries[i].map_id), "No: still yours")
 		menu.back()
