@@ -251,7 +251,7 @@ func _process(_delta: float) -> bool:
 					for id in [&"drowned_spire", &"blightroot_hollow"]:
 						p.record_clear(id, 600.0, Enums.Mode.NORMAL)
 					m.push("Slot 1 spell", func(): return GameMenus._spell_pick_page(m, player, 0))
-				if view in ["weapons", "masteries", "bagcard"]:
+				if view in ["weapons", "masteries", "bagcard"] and not (view == "bagcard" and OS.get_environment("CORE") != ""):
 					m.push("Choose a weapon", func(): return GameMenus._weapon_page(player, m), "", false, Callable(), GameMenus.PAPER)
 				if view == "bagchips":   # step 361: the chip picker in groups
 					for f in [ChipDef.Family.WARD, ChipDef.Family.POWER, ChipDef.Family.KEEN]:
@@ -651,7 +651,19 @@ func _process(_delta: float) -> bool:
 		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
 	if frames == 46 and view == "masteries":
 		arena.menu._detail_scroll.scroll_vertical = 9999
-	if frames == 40 and view == "bagcard":   # step 688: the whole card where the creature stands
+	# bagcard with CORE: the core chooser. FOCUS=n highlights row n; TRY=1 leaves your creature trying it on.
+	if view == "bagcard" and OS.get_environment("CORE") != "":
+		var m: MenuScreen = arena.menu
+		if frames == 40:
+			for e in m._entries:
+				if e.get("id", "") == "core":
+					e.action.call()
+					break
+		if frames == 46:
+			(m._list.get_child(m._selectable(int(OS.get_environment("FOCUS")), 1)) as Button).grab_focus()
+			if OS.get_environment("TRY") == "":
+				m.toggle_full_card()
+	elif frames == 40 and view == "bagcard":   # step 688: the whole card where the creature stands
 		var m: MenuScreen = arena.menu
 		(m._list.get_child(m._selectable(2, 1)) as Button).grab_focus()
 		m.toggle_full_card()

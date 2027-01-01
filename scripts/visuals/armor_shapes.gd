@@ -20,6 +20,7 @@ const PARTS := {
 	&"mark_r": {"on": "torso", "pair": false, "deep": true},
 	&"mark": {"on": "torso", "pair": false, "deep": true},
 }
+const NO_SHADOW: Array[StringName] = [&"chest", &"cap", &"belt"]
 const NODE_PREFIX := "Armor_"   ## every node `dress` adds is named with this
 
 ## The reference body the parts are modelled round (tools/blender/armor_kit.py).
@@ -87,6 +88,8 @@ static func _piece(a: ArmorDef, part: StringName, mats: Dictionary) -> MeshInsta
 	for i in mesh.get_surface_count():
 		mi.set_surface_override_material(i, mats.get(ModelLibrary._slot_base(mesh.surface_get_name(i)), mats.metal))
 	mi.set_meta(&"coat", true)   # takes the hit flash, as the painted fur does
+	if part in NO_SHADOW:   # thin straps under the fur: their shadows cost draws and show nothing
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	ShadowShape.give(mi)
 	return mi
 
@@ -228,7 +231,11 @@ const FIT := {
 
 # --- The item on its own -------------------------------------------------------------------------
 
-## The piece standing alone: a core as it is worn on the reference body, a board showing its outer face.
+## Pauldrons sit this far out on a card (closer than worn).
+const CARD_SHOULDER_X := 0.20
+
+
+## The piece standing alone: a core's pauldrons (and arm caps), a board showing its outer face.
 ## `small` (Bag rows, slots): a core shows one pauldron, large enough to read.
 static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 	var root := Node3D.new()
@@ -241,6 +248,9 @@ static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 			continue
 		if small and a.slot == ArmorDef.Slot.CORE and part != &"shoulder":
 			continue
+		# A core's card is its pauldrons, close together: the collar and belt read as thin hoops.
+		if a.slot == ArmorDef.Slot.CORE and (part == &"chest" or part == &"belt"):
+			continue
 		var both: bool = PARTS[part].pair and not (small and part == &"shoulder")
 		for side: float in ([1.0, -1.0] if both else [-1.0 if part == &"mark_l" else 1.0]):
 			var mi := _piece(a, part, mats)
@@ -248,7 +258,7 @@ static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 				break
 			match part:
 				&"shoulder", &"mark_l", &"mark_r":
-					mi.position.x = REF_SHOULDER_X * side
+					mi.position.x = (CARD_SHOULDER_X if a.slot == ArmorDef.Slot.CORE else REF_SHOULDER_X) * side
 				&"cap":
 					mi.position.x = REF_ARM_X * side
 				&"belt":

@@ -570,3 +570,14 @@ Inside the field budget (2,000 / 1.2M). Video memory: textures 323 → 328 MB, m
 | hub with its pack (36,38) | 1,178 → 1,229 | 989k → 1,115k |
 
 Inside the field budget (2,000 / 1.2M); the Dawn isle's fight is close to it. Video memory: textures 322 → 326 MB, meshes 84 → 85 MB. Frame rate not measured.
+
+## Step 697: Armor Cores worn (2027-01-01)
+`CORE="Bloodrust Cage" tools/sh/bench.sh camp` (an Omega core, the heaviest in draws), lavapipe, counts only:
+
+| camp | Draw calls | Objects | Triangles |
+|---|---|---|---|
+| no core | 635 | 1,737 | 650k |
+| core worn | 690 | 1,792 | 659k |
+
++55 draws and about +9k triangles (seen + shadows) for the one player. The collar, arm caps and belt cast no
+shadow: with it the cost was +88.

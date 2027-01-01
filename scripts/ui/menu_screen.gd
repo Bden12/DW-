@@ -52,7 +52,7 @@ var _slots: Control
 var _slot_of := {}              ## "weapon" / "core" / "board" / "relic1" / "relic2" -> GearSlot
 var _info_box: ScrollContainer
 var _info: RichTextLabel
-var _preview: GearItem          ## the focused weapon your creature is trying
+var _preview: GearItem          ## the focused weapon or armor your creature is trying
 var _preview_wait := 0.0
 var _held_preview: GearItem     ## what the model holds in its place, if anything
 var _thumbs: GearThumbs
@@ -1136,19 +1136,22 @@ func _show_info(e: Dictionary) -> void:
 	_info_box.scroll_vertical = 0
 	if held != null:   # the Forge's upgrade page: the piece on the anvil stays in hand
 		g = held
-	var want: GearItem = g if g != null and g.is_weapon() and g != hero.weapon_item else null
+	var want: GearItem = g if g != null and GearArt.has_model(g) and not hero.progress.equipment.is_equipped(g) else null
 	_preview = want
 	_preview_wait = 0.15 if want != _held_preview else 0.0
 
 
-## The model in the hero column wears what you wear (nothing to do while it already does).
+## The model in the hero column wears what you wear, or the piece being tried on (nothing to do while it already does).
 func _wear_armor() -> void:
 	var at := _model_pivot.get_child_count() - 1
 	if at < 0:
 		return
 	var m := _model_pivot.get_child(at) as CreatureModel
 	if m:
-		ArmorShapes.dress(m, hero.progress.equipment.core, hero.progress.equipment.board)
+		var eq := hero.progress.equipment
+		var tried: ArmorDef = _held_preview.armor if _held_preview != null and not _held_preview.is_weapon() else null
+		ArmorShapes.dress(m, _held_preview if tried != null and tried.slot == ArmorDef.Slot.CORE else eq.core,
+			_held_preview if tried != null and tried.slot == ArmorDef.Slot.BOARD else eq.board)
 
 
 ## The model in the hero column holds `_preview`, or what you really hold.
@@ -1158,11 +1161,13 @@ func _hold_preview() -> void:
 	var m := _model_pivot.get_child(_model_pivot.get_child_count() - 1) as CreatureModel
 	if m == null:
 		return
-	var w: WeaponDef = _preview.weapon if _preview else hero.weapon
+	_held_preview = _preview
+	_wear_armor()
+	var tried: GearItem = _preview if _preview != null and _preview.is_weapon() else null
+	var w: WeaponDef = tried.weapon if tried else hero.weapon
 	if w == null:
 		return
-	var shape := func() -> Node3D: return ModelLibrary.item_shape(_preview) if _preview else hero._held_shape()
-	_held_preview = _preview
+	var shape := func() -> Node3D: return ModelLibrary.item_shape(tried) if tried else hero._held_shape()
 	m.hold(shape.call())
 	m.hold_off(shape.call() if MoveSets.of(w.family).get("dual", false) else null)
 

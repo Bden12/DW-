@@ -1,9 +1,11 @@
 extends SceneTree
 ## Armor on the creature and on its own (docs/art/armor.md). Vulkan, through tools/sh/render.sh:
-##   render.sh armor_sheet out.png worn <core|-> <board|-> <grade> [forms]   a row a form: front, side, back, game camera, its silhouette, raised arms
+##   render.sh armor_sheet out.png worn <core|-> <board|-> <grade> [forms]   a row a form: front, side, back, game camera, its silhouette
+##   render.sh armor_sheet out.png moves <core|-> <board|-> <grade> [forms]  a row a form, posing as in play: running, a two-hander
+##                                                                          wound up and at contact, guard, a gun aimed (front, then above)
 ##   render.sh armor_sheet out.png grades <family,...> [form]                a row a family, Alpha to Omega, from the game camera behind
 ##   render.sh armor_sheet out.png cards <family,...>                        a row a family, Alpha to Omega, as the item card frames it
-## SIZE=200x240 sets the panel.
+## SIZE=200x240 sets the panel. LAYER=ascended|forged|deep dresses the pieces in that layer.
 
 const FORMS := ["cindrel", "pyrefang", "magmaul", "flarelock", "ashveil"]
 var _vp: SubViewport
@@ -24,7 +26,17 @@ func _initialize() -> void:
 static func _gear(family: String, grade: int) -> GearItem:
 	if family == "-" or family == "":
 		return null
-	return GearItem.of_armor(SliceContent.armor(family, grade))
+	var g := GearItem.of_armor(SliceContent.armor(family, grade))
+	match OS.get_environment("LAYER"):   # ascended | forged | deep
+		"ascended":
+			g.implicit = ModelLibrary.VEIN_COLORS.keys()[0]
+		"forged":
+			g.aetherforged = true
+		"deep":
+			for id: StringName in DeepGear.ROWS:
+				if DeepGear.valid(false, family, id):
+					g.perk = id
+	return g
 
 
 func _stage_up() -> void:
@@ -78,6 +90,42 @@ func _wearer(form: String, core: GearItem, board: GearItem) -> CreatureModel:
 	return m
 
 
+const MOVES := [["", "Longblade"], ["gb_windup", "Greatblade"], ["gb_slam", "Greatblade"], ["guard", "Longblade"], ["rf_shot", "Rifle"]]
+
+
+func _moves(core: GearItem, board: GearItem, forms: Array) -> Array:
+	var running := GDScript.new()
+	running.source_code = "extends Node3D\nvar velocity := Vector3(0, 0, -5)\n"
+	running.reload()
+	var rows: Array = []
+	for form: String in forms:
+		var row: Array = []
+		var h: float = SliceContent.form(StringName(form)).body_height
+		var size: float = maxf(h, 1.2) * 1.5
+		for move: Array in MOVES:
+			_clear()
+			var m := _wearer(form, core, board)
+			m.set_process(true)
+			var w := SliceContent.weapon(move[1], Enums.Grade.DELTA)
+			m.hold(ModelLibrary.weapon_shape(w))
+			var action: String = move[0]
+			if action == "":
+				var mover: Node3D = running.new()
+				_stage.add_child(mover)
+				m.mover = mover
+				await create_timer(0.62).timeout
+			else:
+				var length := 0.8
+				m.trigger(action, length)
+				await create_timer(length * (0.9 if CreatureModel.is_hold(action) else CreatureModel.contact_time(action, 1.0))).timeout
+			m.set_process(false)
+			for dir in [Vector3(0.6, 0.35, -0.75), Vector3(0, 1.25, 0.86)]:
+				_look(dir, Vector3(0, h * 0.55, 0), size)
+				row.append(await _shot())
+		rows.append(row)
+	return rows
+
+
 func _go() -> void:
 	_stage_up()
 	var rows: Array = []
@@ -103,13 +151,10 @@ func _go() -> void:
 			row.append(await _shot())
 			for mi: MeshInstance3D in m.find_children("*", "MeshInstance3D", true, false):
 				mi.material_overlay = null
-			for arm: Node3D in m.arms:
-				arm.rotation.x = 2.6
-			for i in 4:
-				await process_frame
-			_look(Vector3(-0.55, 0.45, 0.75), at, size)
-			row.append(await _shot())
 			rows.append(row)
+	elif mode == "moves":
+		var grade := int(_args[4])
+		rows = await _moves(_gear(_args[2], grade), _gear(_args[3], grade), _args[5].split(",") if _args.size() > 5 else FORMS)
 	else:
 		for family: String in _args[2].split(","):
 			var row: Array = []

@@ -114,6 +114,10 @@ func _apply_quality() -> void:
 func _process(_delta: float) -> bool:
 	var player: PlayerController = arena.player
 	player.hp = player.max_hp   # the player never dies mid-run
+	# CORE="Bark Plate": an Omega core worn all run, to price it (docs/art/armor.md).
+	if _f == 2 and OS.get_environment("CORE") != "":
+		player.progress.equipment.core = GearItem.of_armor(SliceContent.armor(OS.get_environment("CORE"), Enums.Grade.OMEGA))
+		player.recompute_stats()
 	var now := Time.get_ticks_usec()
 	var frame_ms := (now - _last_us) / 1000.0
 	_last_us = now

@@ -64,7 +64,7 @@ chest core.
   Plate (Bark) a lantern on the left pauldron's top ledge; Hushglass Mail (Tide) a dark glass disc standing on the right shell.
   Lab Leyline and Lab Endurance are the plain Sage and Bulwark models.
 - **Triangles** shown at one grade: a core 3000 (both pauldrons; built at 1200-2900), a board 2200.
-- Bag rows and gear slots show a core as one pauldron, large; the item card shows the whole set.
+- Bag rows and gear slots show a core as one pauldron, large; the item card shows both pauldrons close together, without collar or belt (they read as thin hoops).
 - Siege parts point sideways or down, never up (they must not read as Flarelock's barrels). Boards grow out and back, never up.
 
 ## Palettes

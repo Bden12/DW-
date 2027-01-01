@@ -69,6 +69,10 @@ func _build_stage() -> void:
 	_vp.msaa_3d = Viewport.MSAA_4X
 	_vp.render_target_update_mode = SubViewport.UPDATE_WHEN_VISIBLE
 	_box.add_child(_vp)
+	# The card may not be laid out yet when the piece goes in (2 px wide): frame again once it has its size.
+	_vp.size_changed.connect(func():
+		if _stage.get_child_count() > 0:
+			frame(_cam, _stage.get_child(0)))
 	MenuScreen.light_stage(_vp, _vp)
 	_cam = Camera3D.new()
 	_cam.projection = Camera3D.PROJECTION_ORTHOGONAL

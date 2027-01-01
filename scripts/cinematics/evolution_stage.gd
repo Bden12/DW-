@@ -357,6 +357,14 @@ func cast(form: CreatureFormDef, coat: Color) -> Actor:
 	return a
 
 
+## The player's own Core and Board on a cast actor ([core, board]), burning as its body does.
+func wear_armor(a: Actor, worn: Array) -> void:
+	ArmorShapes.dress(a.model, worn[0], worn[1])
+	for n in a.model.find_children(ArmorShapes.NODE_PREFIX + "*", "Node3D", true, false):
+		for mi: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):
+			mi.material_overlay = a.heat
+
+
 ## A form as a burning outline: `solid` for a giant in the dark, else a ghost of flame.
 func spirit(form: CreatureFormDef, solid: float, size: float) -> Actor:
 	return outline(_stand(form, Color.WHITE), solid, size)

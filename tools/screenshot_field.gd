@@ -370,6 +370,11 @@ func _process(_delta: float) -> bool:
 		f.siege.use_stone()
 	if view == "armory" and OS.get_environment("GRADES") != "":
 		return _armory_ladder(player)
+	# CORE="Bark Plate" (GRADE=0..6): the creature wears it in any view (docs/art/armor.md).
+	if frames == 20 and OS.get_environment("CORE") != "":
+		var core := GearItem.of_armor(SliceContent.armor(OS.get_environment("CORE"), int(OS.get_environment("GRADE")) as Enums.Grade))
+		player.progress.equipment.core = core
+		player.recompute_stats()
 	if view == "combat":
 		return _combat(player, f)
 	if view == "staff":

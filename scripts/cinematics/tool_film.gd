@@ -39,7 +39,7 @@ func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> voi
 	var form: CreatureFormDef = who.get("form", null) if who.get("form", null) != null else SliceContent.pyrefang()
 	me = cast(form, who.get("coat", Color.WHITE))
 	tall = form.body_height
-	wear_armor()
+	wear_armor(me, who.get("armor", [null, null]))
 	var w: WeaponDef = who.get("weapon", null)
 	if w != null:
 		var held := ModelLibrary.weapon_shape(w)
@@ -232,9 +232,3 @@ func on_glass(on: Control, at: Vector3) -> Variant:
 		return null
 	var px := Vector2((camera.get_viewport() as SubViewport).size)
 	return camera.unproject_position(at) * on.size / px
-
-
-## The player's own Core and Board, as they walk into the film.
-func wear_armor() -> void:
-	var worn: Array = who.get("armor", [null, null])
-	ArmorShapes.dress(me.model, worn[0], worn[1])

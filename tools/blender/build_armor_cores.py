@@ -103,11 +103,14 @@ def bark_plate(a):
             if g == 0:
                 _ledge(w, -0.10, 0.12, 0.11, 0.025, -12)
             elif g == 1:
-                _ledge(w, -0.08, 0.17, 0.12, -0.035, -16, False)
+                with w.moved(Matrix.Translation((0, 0, -0.07))):     # the lower slab steps forward
+                    _ledge(w, -0.08, 0.19, 0.12, -0.035, -16, False)
                 _ledge(w, -0.10, 0.12, 0.11, 0.035, -8)
             elif g == 2:
                 _ledge(w, -0.08, 0.17, 0.125, -0.045, -18, False)
-                _ledge(w, -0.10, 0.14, 0.115, 0.055, 12)
+                swing = Matrix.Translation((-0.1, 0, 0))             # the top slab's outer corner swings forward
+                with w.moved(swing @ Matrix.Rotation(math.radians(25), 4, "Y") @ swing.inverted()):
+                    _ledge(w, -0.10, 0.14, 0.115, 0.055, 12)
             elif g == 3:
                 _ledge(w, -0.07, 0.13, 0.10, -0.095, -24, False)
                 _ledge(w, -0.08, 0.18, 0.12, -0.02, -10, False)
@@ -156,7 +159,11 @@ def _shell(w, cx, y, rx, rz, h, deg, trim=True, lobes=False):
         w.tube(ring(1.02, y + 0.004), 0.009, "edge", segs=3, closed=True, smooth=False)
         w.tube([(cx + math.cos(a) * rx * 0.62, y + h * 0.84, math.sin(a) * rz * 0.62) for a in
                 [math.radians(-80 + 40 * i) for i in range(5)]], 0.007, "edge", segs=3, smooth=False)
-        if lobes:
+        if lobes == "discs":     # three flat discs standing clear of the dome
+            for a in (-45, 0, 45):
+                c = (cx + math.cos(math.radians(a)) * rx * 1.25, y - 0.012, math.sin(math.radians(a)) * rz * 1.25)
+                w.lathe([(0.0, 0.04), (0.014, 0.04)], "edge", segs=6, at=c, d=(0, 1, 0), smooth=False)
+        elif lobes:
             for a in (-42, 0, 42):
                 c = (cx + math.cos(math.radians(a)) * rx * 1.04, y - 0.012, math.sin(math.radians(a)) * rz * 1.04)
                 w.gem(c, 0.04, 0.022, "edge", segs=5)
@@ -181,10 +188,11 @@ def _curl(w, root, r, thick, slot="metal", turn=250, z=0.0):
            "edge", segs=3, smooth=False)
 
 
-def _fin(w, x, y, length, half, deg=0.0):
-    with tilt(w, deg, (x, y, 0)):
-        flat(w, [(x - 0.02, -half), (x + length * 0.55, -half * 0.5), (x + length, half * 0.7), (x + length * 0.35, half * 0.45),
-                 (x - 0.02, half)], y, 0.012, "metal", "edge", 0.01)
+def _blade(w, side, y=0.04):
+    """A forward blade off the shell (side -1); its mirror to the rear (+1) leaves a swallow-tail notch."""
+    m = -side
+    flat(w, [(0.08, -0.07 * m), (0.17, -0.06 * m), (0.27, -0.24 * m + (0.02 if side > 0 else 0.0)), (0.17, -0.17 * m)],
+         y, 0.012, "metal", "edge", 0.01)
 
 
 def tide_mail(a):
@@ -195,23 +203,24 @@ def tide_mail(a):
             if g == 0:
                 _shell(w, 0.015, -0.02, 0.11, 0.115, 0.085, -12)
             elif g == 1:
-                _shell(w, 0.025, -0.02, 0.12, 0.125, 0.09, -14, lobes=True)
+                _shell(w, 0.025, -0.02, 0.12, 0.125, 0.09, -14, lobes="discs")
             elif g == 2:
-                _shell(w, 0.075, -0.065, 0.11, 0.115, 0.07, -24, False, True)
+                _shell(w, 0.14, -0.04, 0.085, 0.08, 0.06, -24, False, True)
                 _shell(w, 0.01, 0.0, 0.115, 0.125, 0.095, -10)
             elif g == 3:
-                _shell(w, 0.09, -0.07, 0.11, 0.12, 0.07, -26, False, True)
+                _shell(w, 0.14, -0.04, 0.085, 0.08, 0.06, -26, False, True)
                 _shell(w, 0.015, 0.0, 0.12, 0.13, 0.10, -10)
-                _fin(w, 0.12, 0.005, 0.11, 0.07, -8)
+                _blade(w, -1)
             elif g == 4:
-                _shell(w, 0.135, -0.13, 0.09, 0.10, 0.06, -36, False)
-                _shell(w, 0.085, -0.065, 0.115, 0.125, 0.075, -24, False, True)
+                _shell(w, 0.14, -0.04, 0.085, 0.08, 0.065, -24, False, True)
                 _shell(w, 0.01, 0.01, 0.125, 0.14, 0.105, -8)
-                _fin(w, 0.13, 0.015, 0.12, 0.075, -6)
+                _blade(w, -1)
+                _blade(w, 1)
             elif g == 5:
-                _shell(w, 0.135, -0.13, 0.095, 0.105, 0.06, -36, False)
-                _shell(w, 0.09, -0.065, 0.12, 0.13, 0.08, -24, False, True)
+                _shell(w, 0.14, -0.04, 0.085, 0.08, 0.07, -24, False, True)
                 _shell(w, 0.01, 0.01, 0.13, 0.145, 0.11, -6)
+                _blade(w, -1)
+                _blade(w, 1)
                 _curl(w, (0.07, 0.07), 0.095, 0.035, turn=215)
             else:
                 _shell(w, 0.15, -0.14, 0.11, 0.12, 0.065, -36, False, True)
@@ -285,18 +294,21 @@ def cinder_coat(a):
                 if g == 2:
                     _coat_tail(w, x1 - 0.02, 0.20)
             elif g < 6:
-                for i, (x, tip) in enumerate(((-0.03, (0.01, 0.19)), (0.05, (0.14, 0.25)), (x1 - 0.06, (x1 + 0.08, 0.19)))):
-                    _tongue(w, (x, 0.05), tip, 0.046, 0.0 + 0.004 * i, 2)
+                if g == 4:      # two broad lower tongues
+                    for i, (root, tip) in enumerate((((0.08, 0.03), (0.30, 0.12)), ((0.0, 0.05), (0.10, 0.30)))):
+                        _tongue(w, root, tip, 0.07, 0.004 * i, 2)
+                else:
+                    for i, (x, tip) in enumerate(((-0.03, (0.01, 0.19)), (0.05, (0.14, 0.25)), (x1 - 0.06, (x1 + 0.08, 0.19)))):
+                        _tongue(w, (x, 0.05), tip, 0.046, 0.0 + 0.004 * i, 2)
                 for i, (x, tip) in enumerate(((-0.02, (0.03, 0.20)), (0.07, (0.17, 0.22)))):
                     _tongue(w, (x, 0.0), tip, 0.036, 0.062 + 0.006 * i, 22, "edge", "dark")
                 _coat_tail(w, x1 - 0.02, 0.22 if g == 3 else 0.27, split=g >= 4)
-                if g == 5:
-                    _tongue(w, (x1 - 0.06, -0.02), (x1 + 0.08, 0.24), 0.055, 0.075, 40, "metal", "dark", 0.018)
+                if g == 5:      # the forward lick
+                    _tongue(w, (0.14, -0.08), (0.30, -0.22), 0.055, 0.075, 5, "metal", "edge", 0.018)
             else:
-                fan = (((-0.03, 0.04), (0.02, 0.28), 50), ((0.03, 0.04), (0.13, 0.36), 38), ((0.08, 0.03), (0.25, 0.34), 27),
-                       ((0.11, 0.01), (0.31, 0.24), 17), ((0.13, -0.02), (0.31, 0.09), 8))
-                for i, (root, tip, rise) in enumerate(fan):
-                    _tongue(w, root, tip, 0.05, 0.05 - 0.006 * i, rise, "metal", "dark" if i % 2 == 0 else "edge", 0.016, 0.4)
+                blades = (((0.06, -0.03), (0.30, -0.18)), ((0.06, 0.02), (0.30, 0.07)), ((0.02, 0.04), (0.17, 0.30)))
+                for i, (root, tip) in enumerate(blades):
+                    _tongue(w, root, tip, 0.065, 0.05 - 0.006 * i, 5, "metal", "dark" if i % 2 == 0 else "edge", 0.016, 0.4)
                 for i, (root, tip) in enumerate((((0.06, -0.02), (0.19, 0.18)), ((-0.04, -0.02), (0.02, 0.18)))):
                     _tongue(w, root, tip, 0.038, 0.07 + 0.008 * i, 20, "edge", "edge")
                 _coat_tail(w, x1, 0.32, 0.065, True)
@@ -320,14 +332,14 @@ def _fork(w, root, mid, a, b, r=0.028):
     w.ball(mid, r * 1.05, "dark", segs=6, smooth=False)
 
 
-def _drum(w, x, y, r, half):
+def _drum(w, x, y, r, half, ends="dark"):
     w.lathe([(0.0, r), (half * 2, r)], "grip", segs=10, at=(x, y, -half), d=(0, 0, 1), smooth=False)
     for i in range(4):
         z = -half * 0.75 + i * half * 0.5
         w.tube([(x + math.cos(t) * r * 1.06, y + math.sin(t) * r * 1.06, z) for t in [2 * math.pi * k / 10 for k in range(10)]],
                0.009, "edge", segs=4, closed=True, smooth=False)
     for z in (-half - 0.008, half + 0.008):
-        w.lathe([(0.0, r * 1.18), (0.016, r * 1.18)], "dark", segs=10, at=(x, y, z - 0.008), d=(0, 0, 1), smooth=False)
+        w.lathe([(0.0, r * 1.18), (0.016, r * 1.18)], ends, segs=10, at=(x, y, z - 0.008), d=(0, 0, 1), smooth=False)
 
 
 def storm_harness(a):
@@ -354,13 +366,13 @@ def storm_harness(a):
                 _fork(w, (0.07, 0.06, -0.03), (0.11, 0.14, -0.045), (0.11, 0.24, -0.08), (0.21, 0.17, -0.04))
                 _fork(w, (0.10, 0.04, 0.06), (0.18, 0.08, 0.09), (0.27, 0.15, 0.11), (0.28, 0.05, 0.12), 0.022)
                 if g >= 4:      # the bolt: a long bent prong swept back
-                    _prong(w, [(0.02, 0.06, 0.06), (0.10, 0.17, 0.13), (0.07, 0.19, 0.17), (0.17, 0.31, 0.22)], 0.03)
+                    _prong(w, [(0.02, 0.06, -0.08), (0.12, 0.14, -0.17), (0.08, 0.17, -0.20), (0.19, 0.26, -0.28)], 0.03)
                 if g == 5:
                     w.tube([(0.11, 0.24, -0.08), (0.18, 0.30, -0.01), (0.22, 0.29, 0.09), (0.27, 0.15, 0.11)], 0.019,
                            "edge", segs=5, smooth=False)
                     w.gem((0.20, 0.30, 0.04), 0.03, 0.045, "dark")
             else:
-                _drum(w, 0.08, 0.035, 0.062, 0.115)
+                _drum(w, 0.08, 0.035, 0.062, 0.115, "grip")   # trim ends would glow as headlights
                 for z, lean in ((-0.08, -0.11), (0.0, 0.0), (0.09, 0.14)):
                     mid = (0.17, 0.17, z + lean * 0.4)
                     _fork(w, (0.08, 0.07, z), mid, (0.20, 0.34 if z == 0.0 else 0.28, z + lean),
@@ -419,10 +431,16 @@ def gloam_shroud(a):
                 lengths = [(0.10, 0.15, 0.08), (0.11, 0.16, 0.09), (0.11, 0.16, 0.09), (0.12, 0.18, 0.11), (0.14, 0.18, 0.12),
                            (0.16, 0.22, 0.15)][g - 1]
                 spans = [((0.07, -0.13), (0.12, -0.04)), ((0.13, -0.05), (0.13, 0.05)), ((0.12, 0.04), (0.06, 0.13))]
-                for (p, q), length in zip(spans, lengths):
+                for i, ((p, q), length) in enumerate(zip(spans, lengths)):
+                    if g in (4, 5):     # no middle pennant: a deep V
+                        if i == 1:
+                            continue
+                        length = 0.20
                     with w.moved(Matrix.Translation((0.008 * g, -0.035, 0))):
                         _pennant(w, p, q, length, 30 if g < 6 else 14)
-                if g >= 3:     # a second layer above the first
+                if 3 <= g < 6:     # one pennant flying forward
+                    _pennant(w, (0.0, -0.12), (0.10, -0.11), 0.16, 10, "metal", "edge")
+                if g == 6:     # a second layer above the first
                     for (p, q), length in zip(spans, lengths):
                         with w.moved(Matrix.Translation((-0.015, 0.012, 0))):
                             _pennant(w, (p[0], p[1] * 0.8), (q[0], q[1] * 0.8), length * 0.75, 24, "metal", "edge")
@@ -481,20 +499,25 @@ def bloodrust_cage(a):
                   (-0.12, 0.0, 0.12), (-0.14, -0.05, 0.05, 0.14)][g]
             h = [0.10, 0.11, 0.115, 0.12, 0.125, 0.13, 0.17][g]
             for z in zs:
-                _rib(w, x1, h, z, 0.021 if g < 3 else 0.019)
+                out = 0.27 if z == 0.0 and g >= 2 else x1     # the middle rib reaches out: an arrowhead end
+                _rib(w, out, h, z, 0.021 if g < 3 else 0.019)
             if g >= 1:     # the outer hoop
                 w.tube([(x1, -0.06, z) for z in (zs[0], 0.0, zs[-1])], 0.016, "dark", segs=6, smooth=False)
             else:
                 _stud(w, x1, -0.04, 0.0, 0.04)
-            if g >= 2:
-                for z in zs:
-                    _stud(w, (x1 - 0.09) * 0.5 + 0.01, h + 0.0, z)
-            if g >= 3:      # a second, lower row with a gap to see through
+            if 3 <= g < 6:      # a straight bar outside the ribs: two windows to see through
+                w.tube([(0.27, -0.06, z) for z in (-0.12, 0.0, 0.12)], 0.016, "metal", segs=5, smooth=False)
+                for z in (zs[0], zs[-1]):
+                    w.tube([(x1, -0.06, z), (0.27, -0.06, 0.12 if z > 0 else -0.12)], 0.013, "metal", segs=4,
+                           smooth=False)
+            if g == 6:      # the Omega's second, lower row
                 for z in zs:
                     _rib(w, x1 - 0.04, h * 0.5, z + 0.035 * (1 if z <= 0 else -1), 0.012, "metal", -0.07, -0.085)
+            if g in (4, 5):     # the forward horn
+                w.spike((0.24, -0.04, -0.12), (0.30, 0.03, -0.27), 0.028, "edge", segs=6)
             if g >= 4:
                 for i in range(3):
-                    _link(w, (x1 + 0.025, -0.095 - i * 0.05, -0.02), 0.034, i % 2 == 0)
+                    _link(w, (0.295 if g < 6 else x1 + 0.025, -0.095 - i * 0.05, -0.02), 0.034, i % 2 == 0)
             if g == 5:
                 for z in zs:
                     w.spike((x1 - 0.01, -0.05, z), (x1 + 0.11, 0.01, z * 1.7), 0.026, "edge", segs=6)
@@ -514,27 +537,37 @@ def bloodrust_cage(a):
                     "zy", at=(0.07, -0.01, 0), slot="cloth", edge="cloth", k=0.004)
 
 
+LEDGE_TOPS = [0.02, 0.04, 0.11, 0.11, 0.11, 0.12, 0.195]     # Bark's top ledge under the lantern, Alpha to Omega
+SHELL_TOPS = [0.065, 0.07, 0.095, 0.10, 0.115, 0.12, 0.13]     # Tide's top shell under the disc
+
+
 def _lampwright_mark(a):
     """Lampwright Plate: a little caged lantern standing on the left pauldron's top ledge."""
     w = a.part("mark_l")
-    x, y = 0.05, 0.13
-    w.lathe([(0.0, 0.05), (0.016, 0.052)], "dark", segs=6, at=(x, y, 0), d=(0, 1, 0), smooth=False)
-    w.gem((x, y + 0.062, 0), 0.034, 0.045, "glow", segs=6)
-    for i in range(4):
-        t = math.pi / 4 + math.pi / 2 * i
-        w.tube([(x + math.cos(t) * 0.043, y + 0.016, math.sin(t) * 0.043),
-                (x + math.cos(t) * 0.04, y + 0.105, math.sin(t) * 0.04)], 0.007, "dark", segs=3, smooth=False)
-    w.lathe([(0.0, 0.052), (0.035, 0.0)], "dark", segs=6, at=(x, y + 0.105, 0), d=(0, 1, 0), smooth=False)
+    x = 0.05
+    for g in GRADES:
+        with w.shape(g):
+            y = LEDGE_TOPS[g]
+            w.lathe([(0.0, 0.05), (0.016, 0.052)], "dark", segs=6, at=(x, y, 0), d=(0, 1, 0), smooth=False)
+            w.gem((x, y + 0.062, 0), 0.034, 0.045, "glow", segs=6)
+            for i in range(4):
+                t = math.pi / 4 + math.pi / 2 * i
+                w.tube([(x + math.cos(t) * 0.043, y + 0.016, math.sin(t) * 0.043),
+                        (x + math.cos(t) * 0.04, y + 0.105, math.sin(t) * 0.04)], 0.007, "dark", segs=3, smooth=False)
+            w.lathe([(0.0, 0.052), (0.035, 0.0)], "dark", segs=6, at=(x, y + 0.105, 0), d=(0, 1, 0), smooth=False)
 
 
 def _hushglass_mark(a):
     """Hushglass Mail: a disc of dark glass standing on the right shell."""
     w = a.part("mark_r")
-    x, y = 0.03, 0.175
-    w.lathe([(-0.012, 0.062), (0.012, 0.062)], "grip", segs=12, at=(x, y, 0), d=(0.5, 0, 1), smooth=False)
-    w.tube([(x + math.cos(t) * 0.066 * 0.9, y + math.sin(t) * 0.066, -math.cos(t) * 0.066 * 0.45) for t in
-            [2 * math.pi * k / 12 for k in range(12)]], 0.011, "dark", segs=4, closed=True, smooth=False)
-    w.tube([(x, y - 0.06, 0), (x - 0.01, y - 0.1, 0)], 0.016, "dark", segs=5, smooth=False)
+    x = 0.03
+    for g in GRADES:
+        with w.shape(g):
+            y = SHELL_TOPS[g] + 0.062
+            w.lathe([(-0.012, 0.062), (0.012, 0.062)], "grip", segs=12, at=(x, y, 0), d=(0.5, 0, 1), smooth=False)
+            w.tube([(x + math.cos(t) * 0.066 * 0.9, y + math.sin(t) * 0.066, -math.cos(t) * 0.066 * 0.45) for t in
+                    [2 * math.pi * k / 12 for k in range(12)]], 0.011, "dark", segs=4, closed=True, smooth=False)
+            w.tube([(x, y - 0.06, 0), (x - 0.01, y - 0.09, 0)], 0.016, "dark", segs=5, smooth=False)
 
 
 def with_mark(builder, mark):
