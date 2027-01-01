@@ -151,6 +151,7 @@
 | Five boss rooms that never go quiet | Step 679 (playtest 6 row B7): the Sluiceguard's geysers march in to you, rot crawls after Bellwether, the cave strikes beside the Wickgulper, the sea washes over the Lunarch's isle, and the Zenith Sovereign's rings sweep a beam round her; all from phase 1 and through their openings, on one shared clock (`RoomClock`); [18](18-bosses.md) "The last five rooms" |
 | The Crucible's trials are trials | Step 678 (playtest 6 row T): the Trial of the Grid is a floor that fires in patterns under a laser bar, ending in a run to the main fuse; the Trial of the Swarm is a hatchery whose glowing tanks take their line along, with a brood-mother for the quick ([09](09-world-dungeons.md), [PLAN-crucible-trials](../PLAN-crucible-trials.md)) |
 | The playtest 6 balance check | Step 687 (playtest 6 row V): the round's boss rooms measured before and after on the same dice; the balance bot sees four more hazards; a real jump beside the Zenith Sovereign clears her beam; [patch notes](../../PATCH-NOTES-playtest-6.md), numbers in [09](09-world-dungeons.md) "Balance check after playtest 6" |
+| The Thornwarden's corner | Step 695: two briars never cross at his side while he is open, so there is always a place to hit him from ([09](09-world-dungeons.md) "The Thornwarden") |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

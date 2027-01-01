@@ -139,7 +139,7 @@ func _tw_room(delta: float) -> void:
 
 func _tw_call_briar() -> void:
 	if is_instance_valid(bed):
-		bed.call_through(global_position, target.global_position if is_instance_valid(target) else bed.global_position, grown)
+		bed.call_through(global_position, target.global_position if is_instance_valid(target) else bed.global_position, grown, hit_radius())
 
 
 func _overgrow() -> void:

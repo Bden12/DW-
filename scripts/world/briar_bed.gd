@@ -78,16 +78,29 @@ func run(delta: float, who: Enemy, aim: Vector3, grown := false, busy := false) 
 
 
 ## He is open at `through`: one runs through him, along the way that passes nearest `aim` and in from the nearer wall. What still only warned gives way.
-func call_through(through: Vector3, aim: Vector3, grown := false) -> void:
+## One already running that will still be passing him (`reach` = how wide he stands) when the new one comes up is the opening's own: two that cross
+## in a corner left no side to hit him from (step 695).
+func call_through(through: Vector3, aim: Vector3, grown := false, reach := 0.0) -> void:
 	for k in range(briars.size() - 1, -1, -1):
 		if not briars[k].live:
 			_end(k)
+	if briars.any(func(b): return _passes(b, through, reach, Tuning.TW_BRIAR_WARN)):
+		_next = Tuning.TW_BRIAR_WARN + float(Tuning.TW_BRIAR_REST[1 if grown else 0]) * 0.5
+		return
 	var off := aim - through
 	var down := absf(off.x) <= absf(off.z)
 	var at := through - global_position
 	var side := at.z if down else at.x
 	_send(down, through, 1.0 if side < 0.0 else -1.0, grown)
 	_next = Tuning.TW_BRIAR_WARN + float(Tuning.TW_BRIAR_REST[1 if grown else 0]) * 0.5
+
+
+## Will live briar `b` still be up within `reach` of `at`, `later` s from now?
+func _passes(b: Dictionary, at: Vector3, reach: float, later: float) -> bool:
+	var rel := at - (b.from as Vector3)
+	var along := rel.dot(b.dir)
+	var aside := Vector2(rel.x - b.dir.x * along, rel.z - b.dir.z * along).length()
+	return aside <= reach + Tuning.TW_BRIAR_WIDTH * 0.5 and minf(b.run + Tuning.TW_BRIAR_SPEED * later, b.len + FRONT) - FRONT < minf(along + reach, b.len)
 
 
 ## Red marks on `p`: his own and his Elites'.

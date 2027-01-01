@@ -149,6 +149,25 @@ func test_an_opening_is_never_quiet_and_there_is_always_a_place_to_hit_from() ->
 	_free()
 
 
+## Step 695: the one case of the sweep above that failed, in every run: an earlier briar crosses his corner just as he gets stuck in it.
+func test_a_briar_already_crossing_his_corner_is_the_openings_own() -> void:
+	var pc := _player(Vector3.ZERO)
+	var e := _warden(pc, Enums.Mode.HARD)
+	_quiet(e)
+	pc.global_position = SPOTS[3] - Vector3(0.6, 0, -2.0)
+	e.bed.rest()
+	e.bed._next = 0.0
+	for k in 48:
+		e.bed.run(0.05, e, pc.global_position, false)
+	eq(e.bed.briars.size(), 1, "one is running")
+	e.global_position = SPOTS[3]
+	e._get_stuck()
+	eq(e.bed.briars.size(), 1, "and no second is sent across it")
+	var got := ArenaStandard.opening(e, Tuning.THORNWARDEN_STUCK - 0.05)
+	check(got.events >= 1 and got.safe >= 1.0 / 3.0, "it reaches his side, and a third of his edge is safe (%.2f)" % got.safe)
+	_free()
+
+
 func test_a_kneel_halves_the_rooms_pace_and_never_stops_it() -> void:
 	var e := _warden(_player(Vector3(0, 0, 3)))
 	e.bulb_burst(_bulb_at(e, Vector3(2, 0, 0)))
