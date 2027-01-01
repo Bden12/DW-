@@ -58,34 +58,29 @@ func sell_gold(p: PlayerProgress) -> int:
 	return n
 
 
-## {gold, shards, components: {component name: count}} a dismantle of the marked items would give.
+## What a dismantle of the marked items would give (`Dismantle.gains`, summed).
 func dismantle_preview(p: PlayerProgress) -> Dictionary:
-	var out := {"gold": 0, "shards": 0, "components": {}}
+	var out := {"parts": 0, "hearts": 0, "glass": 0, "shards": 0}
 	for g in dismantlable(p):
-		out.gold += Dismantle.gold(g)
-		out.shards += Dismantle.shards(g)
-		var nm := Dismantle.component_name(g)
-		out.components[nm] = out.components.get(nm, 0) + Dismantle.components(g)
+		var one := Dismantle.gains(g)
+		for k in out:
+			out[k] += one[k]
 	return out
 
 
-## "N gold, N shards, N <component>" a dismantle of the marked items would give (step 371: one wording everywhere).
+## "N Weapon Parts, N shards" a dismantle of the marked items would give (step 371: one wording everywhere).
 func dismantle_text(p: PlayerProgress) -> String:
-	var prev := dismantle_preview(p)
-	var parts: Array = []
-	for nm in prev.components:
-		parts.append("%d %s" % [prev.components[nm], nm])
-	return "%d gold, %d shards%s" % [prev.gold, prev.shards, (", " + ", ".join(parts)) if not parts.is_empty() else ""]
+	return Dismantle.text(dismantle_preview(p))
 
 
-## The running count (step 371): "3 marked: sell 420 gold or dismantle 2 for 12 shards" / "Nothing marked".
+## The running count (step 371): "3 marked: sell 420 gold, or dismantle 2 for 6 Weapon Parts, 12 shards" / "Nothing marked".
 func summary(p: PlayerProgress) -> String:
 	if marked.is_empty():
 		return "Nothing marked"
 	var s := "%d marked: sell %d gold" % [marked.size(), sell_gold(p)]
 	var d := dismantlable(p).size()
 	if d > 0:
-		s += ", or dismantle %d for %d shards" % [d, dismantle_preview(p).shards]
+		s += ", or dismantle %d for %s" % [d, dismantle_text(p)]
 	return s
 
 
@@ -119,18 +114,17 @@ func sell_all(p: PlayerProgress) -> Dictionary:
 	return out
 
 
-## Dismantles every marked item that still can be. Returns {count, gold, shards, components, disks, skipped}.
+## Dismantles every marked item that still can be. Returns {count, parts, hearts, glass, shards, disks, skipped}.
 func dismantle_all(p: PlayerProgress, rng: RandomNumberGenerator = null) -> Dictionary:
-	var out := {"count": 0, "gold": 0, "shards": 0, "components": 0, "disks": 0, "skipped": 0}
+	var out := {"count": 0, "parts": 0, "hearts": 0, "glass": 0, "shards": 0, "disks": 0, "skipped": 0}
 	for g in marked.duplicate():
 		var r := Dismantle.dismantle(p, g, rng)
 		if r.is_empty():
 			out.skipped += 1
 			continue
 		out.count += 1
-		out.gold += r.gold
-		out.shards += r.shards
-		out.components += r.components
+		for k in ["parts", "hearts", "glass", "shards"]:
+			out[k] += r[k]
 		out.disks += r.disks.size()
 	marked.clear()
 	return out

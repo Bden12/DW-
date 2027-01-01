@@ -88,7 +88,7 @@ func test_the_perk_is_locked() -> void:
 	for id in DeepGear.ROWS:
 		var g := _piece(id)
 		check(Reroll.targets(g).all(func(t): return t.kind == "affix"), "only affixes reroll")
-		eq(Reroll.blocker(p, g, {"kind": "perk"}, Reroll.STONE), "a Deep perk is fixed")
+		eq(Reroll.blocker(p, g, {"kind": "perk"}), "a Deep perk is fixed")
 		for kind in ["twist", "reroll", "none"]:
 			Corruption.resolve(dice, g, kind)
 			eq(g.perk, id, "the Blightwell's %s leaves it" % kind)

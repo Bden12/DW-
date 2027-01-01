@@ -63,20 +63,12 @@ static func arms_dealer(hard_open: bool = false) -> Shop:
 	return s
 
 
-## Step 205 (grind pass): the Forge's stock, for gold: Sapstones (rerolls, corruption, masterwork) and each weapon
-## family's component (Prime levels). Entries are type "material" with "mat": "stone" (+ "grade") or "component" (+ "id").
+## Step 205 (grind pass): the Forge's stock, for gold: Sapstones. Never Weapon Parts (step 706).
 static func forge_stock() -> Shop:
-	var s := _new(&"forge_stock", "Forge stock", "Sapstones and parts, for those who'd rather pay than dig.")
-	for g in Sapstones.GRADE_NAMES.size():
-		s.entries.append({"name": Sapstones.name_of(g), "price": Tuning.FORGE_SAPSTONE_PRICE[g], "type": "material",
-			"mat": "stone", "grade": g, "group": "Sapstones",
-			"desc": "Pays for a reroll, a stir at the Blightwell or a masterwork milestone on %s gear." % ["Alpha", "Beta", "Gamma and higher"][g],
-			"make": func(): return Sapstones.item_id(g)})
-	for fam in SliceContent.FAMILIES:
-		var comp_id := SliceContent.component_id(fam)
-		s.entries.append({"name": SliceContent.component_name(fam), "price": Tuning.FORGE_COMPONENT_PRICE, "type": "material",
-			"mat": "component", "id": comp_id, "group": "Components",
-			"desc": "%s's upgrade component: Prime upgrades spend these." % fam, "make": func(): return comp_id})
+	var s := _new(&"forge_stock", "Forge stock", "Sapstones, for those who'd rather pay than hold a gate.")
+	s.entries.append({"name": Sapstones.NAME, "price": Tuning.FORGE_SAPSTONE_PRICE, "type": "material", "id": Sapstones.ID,
+		"desc": "Pays for a reroll here or a stir at the Blightwell: %d for an Alpha piece, %d for Beta, %d for Gamma and up." % Tuning.SAPSTONE_COST,
+		"make": func(): return Sapstones.ID})
 	return s
 
 
@@ -135,7 +127,7 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 			inv.add_gear(item)
 		"chip": inv.add_chip(item, qty)
 		"disk": inv.add_disk(item, qty)
-		"material": _add_material(progress, entry, qty)
+		"material": inv.add_material(entry.id, qty)
 		_:
 			return "Can't buy that here"   # never take gold for a type this function doesn't hand over
 	progress.gold -= entry.price * qty
@@ -151,17 +143,8 @@ static func owned(progress: PlayerProgress, entry: Dictionary) -> int:
 		"chip": return progress.inventory.chip_count(item.id())
 		"disk": return progress.inventory.disk_count(item.id)
 		"material":
-			if entry.mat == "stone":
-				return Sapstones.count(progress, entry.grade)
 			return int(progress.inventory.materials.get(entry.id, 0))
 	return 0
-
-
-static func _add_material(progress: PlayerProgress, entry: Dictionary, qty: int) -> void:
-	if entry.mat == "stone":
-		Sapstones.add(progress, entry.grade, qty)
-	else:
-		progress.inventory.materials[entry.id] = int(progress.inventory.materials.get(entry.id, 0)) + qty
 
 
 ## Most you can buy of `entry` right now (1 for gear).

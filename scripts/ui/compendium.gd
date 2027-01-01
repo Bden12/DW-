@@ -241,7 +241,7 @@ static func section_entries(id: String, c: Dictionary) -> Array:
 		"weapons": return CompendiumPages.weapon_entries(c) + grouped("Weapon perks", CompendiumPages.weapon_perk_entries(c))
 		"gear": return CompendiumPages.gear_entries(c)
 		"supplies": return CompendiumPages.supply_entries(c)
-		"craft": return CompendiumPages.craft_entries(c)
+		"craft": return [CompendiumEndgame.materials_entry(c)] + CompendiumPages.craft_entries(c)
 		"world": return CompendiumPages.world_entries(c)
 		"enemies": return CompendiumPages.enemy_entries(c)
 		"modifiers": return CompendiumPages.rank_entries(c)

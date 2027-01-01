@@ -13,14 +13,11 @@ func _player() -> PlayerController:
 ## Every id a `drop_item({"type": "material"..})` or a Fault's settle can hand out has a row, or is a key kept on purpose.
 func test_every_material_says_what_it_is_for() -> void:
 	var ids: Array = [Tuning.PRIME_MATERIAL, Tuning.LAB_SCRAP, Aetherforge.GLASS, PureCut.CUT]
-	for g in 3:
-		ids.append(Sapstones.item_id(g))
+	ids.append_array([Materials.PARTS, Sapstones.ID])
 	for t in BlightSeeds.TYPES:
 		ids.append(BlightSeeds.material_id(t))
 	for el in ElementTrees.ORDER:
 		ids.append(Distortion.core_id(el))
-	for fam in SliceContent.FAMILIES:
-		ids.append(SliceContent.component_id(fam))
 	for id in ids:
 		var r := Materials.row(id)
 		eq(r.size(), 3, "%s has a row" % id)
@@ -32,27 +29,27 @@ func test_every_material_says_what_it_is_for() -> void:
 func test_pickup_says_what_it_does() -> void:
 	var p := PlayerProgress.new()
 	p.inventory.add_material(Tuning.PRIME_MATERIAL, 3)
-	var t := Materials.pickup_text(p, Tuning.PRIME_MATERIAL, "Spire Core")
+	var t := Materials.pickup_text(p, Tuning.PRIME_MATERIAL, "Prime Heart")
 	check(t.contains("you have 3") and t.contains("Forge"), t)
 	eq(Materials.pickup_text(p, Tuning.SUN_SEAL, "Sun Seal"), "Got Sun Seal.")
 
 
 func test_cost_lines_name_the_source() -> void:
 	var p := PlayerProgress.new()
-	var id := SliceContent.component_id("Longblade")
-	check(Materials.cost_line(p, id, 2).contains("short 2") and Materials.cost_line(p, id, 2).contains("dismantling a Longblade"), Materials.cost_line(p, id, 2))
-	p.inventory.add_material(id, 2)
-	check(Materials.cost_line(p, id, 2).ends_with("ready"), "enough")
+	check(Materials.cost_line(p, Materials.PARTS, 2).contains("short 2") and Materials.cost_line(p, Materials.PARTS, 2).contains("dismantling"), Materials.cost_line(p, Materials.PARTS, 2))
+	p.inventory.add_material(Materials.PARTS, 2)
+	check(Materials.cost_line(p, Materials.PARTS, 2).ends_with("ready"), "enough")
 
 
 func test_forge_says_what_a_prime_is_without_one() -> void:
 	var pc := _player()
 	var menu: MenuScreen = own(MenuScreen.new())
 	var rows := GameMenus._forge_root(menu, pc)
-	check(String(rows[0].text) == "Raise a Prime weapon" and rows[0].disabled and String(rows[0].desc).contains("Spire Leviathan"), "the first row explains it")
+	var how := rows.filter(func(r): return r.text == "Raise a Prime weapon")
+	check(how.size() == 1 and how[0].disabled and String(how[0].desc).contains("Spire Leviathan"), "a row explains it")
 	pc.progress.inventory.add_gear(SliceContent.prime_longblade())
 	rows = GameMenus._forge_root(menu, pc)
-	check(String(rows[0].text).contains("Longblade") and not rows[0].get("disabled", false), "then the weapon itself comes first")
+	check(not rows.any(func(r): return r.text == "Raise a Prime weapon") and rows.any(func(r): return String(r.text).contains("Prime Longblade")), "then the weapon itself stands there")
 
 
 func test_every_shortage_shows_at_once() -> void:
@@ -60,7 +57,7 @@ func test_every_shortage_shows_at_once() -> void:
 	var g := SliceContent.prime_longblade()
 	g.prime_level = 2
 	p.inventory.add_gear(g)
-	eq(PrimeUpgrade.shortages(g, [], p).size(), 3, "fodder, the core and the part")
+	eq(PrimeUpgrade.shortages(g, p), ["58 Weapon Parts", "1 Prime Heart"] as Array[String])
 
 
 func test_chest_pays_the_best_grade_you_can_use() -> void:

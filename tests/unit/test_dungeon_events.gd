@@ -174,7 +174,7 @@ func test_rot_bloom_holds_through_waves_and_pulses() -> void:
 	check(ev.done, "done after the hold")
 	eq(ev.waves, 2, "two waves")
 	check(ev.clouds.size() >= 2, "spore pulses went off (%d)" % ev.clouds.size())
-	eq(pc.progress.inventory.materials.get(DungeonEventKit.BLOOM_MATERIAL, 0), 1, "a material")
+	check(pc.progress.inventory.materials.is_empty(), "no spore nobody could use (step 706)")
 	eq(ev.calls.pay, 1, "paid once")
 	# Standing outside the ring holds nothing.
 	var ev2 := h.add_event(&"bloom", Vector3(60, 0, 0))

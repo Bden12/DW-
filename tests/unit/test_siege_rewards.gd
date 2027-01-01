@@ -44,18 +44,18 @@ func test_the_first_win_always_gives_a_stone_and_a_replay_gives_more() -> void:
 	s.start()
 	s.sap = 0
 	s._win()
-	eq(s.reward.stones, [1, 0, 0], "an empty purse still gives one Rough on the first win")
+	eq(s.reward.stones, 1, "an empty purse still gives one on the first win")
 	s.wins_before = 2
 	s.start_replay()
 	s.sap = 0
 	s._win()
 	check(not s.reward.first, "a replay")
-	eq(s.reward.stones[0], 2, "a replay pays its number in Rough stones at least")
+	eq(s.reward.stones, 2, "a replay pays its number in stones at least")
 	s.wins_before = 9
 	s.start_replay()
 	s.sap = 0
 	s._win()
-	eq(s.reward.stones[0], GateSiege.MAX_REPLAY_WAVES, "capped")
+	eq(s.reward.stones, GateSiege.MAX_REPLAY_WAVES, "capped")
 	_free(f)
 
 

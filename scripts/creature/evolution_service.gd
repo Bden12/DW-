@@ -26,7 +26,7 @@ static func is_met(req: EvolutionRequirement, p: PlayerProgress, stats: StatBloc
 		EvolutionRequirement.Kind.KILLS:
 			return p.kills.get(req.id, 0) >= req.amount
 		EvolutionRequirement.Kind.ITEM:
-			# Boss materials (a Gloam Core) live in the bag's materials, other held items in items_held.
+			# Materials live in the bag's materials, other held items in items_held.
 			return p.items_held.get(req.id, 0) > 0 or p.inventory.materials.get(req.id, 0) > 0
 	return false
 

@@ -92,19 +92,12 @@ func test_boss_drops() -> void:
 
 
 func test_prime_upgrade_math() -> void:
-	eq(PrimeUpgrade.fodder_needed(1), 100)
-	eq(PrimeUpgrade.fodder_needed(10), 3981)
+	eq(range(1, 11).map(func(l): return PrimeUpgrade.parts_needed(l)), [10, 30, 58, 92, 131, 176, 225, 279, 336, 398], "Weapon Parts a level")
 	near(PrimeUpgrade.atk_mult(0), 1.15)
 	near(PrimeUpgrade.atk_mult(10), 1.84)
 	check(PrimeUpgrade.needs_material(3), "+3 needs material")
 	check(not PrimeUpgrade.needs_material(4), "+4 doesn't")
 	eq(PrimeUpgrade.effects_unlocked(6), 2)
-	var fodder := [{"grade": Enums.Grade.BETA, "rarity": Enums.Rarity.EPIC}]   # 20 × 4 = 80
-	check(not PrimeUpgrade.can_upgrade(0, fodder, false), "80 < 100")
-	fodder.append({"grade": Enums.Grade.ALPHA, "rarity": Enums.Rarity.RARE})   # +20
-	check(PrimeUpgrade.can_upgrade(0, fodder, false), "100 is enough for +1")
-	check(not PrimeUpgrade.can_upgrade(2, [{"grade": 6, "rarity": 4}], false), "+3 blocked without material")
-	check(not PrimeUpgrade.can_upgrade(10, [{"grade": 6, "rarity": 4}], true), "max level")
 
 
 func test_drop_volume_cut_25_percent_per_mode() -> void:

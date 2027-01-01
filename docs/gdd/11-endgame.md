@@ -17,7 +17,7 @@ At the camp's **Blightwell**, a **Blightseed** (soured aether, see below) corrup
 | **Shatter** | 10% | 5% | The item is **destroyed**. **Ends it** |
 
 - Only Ascend and Shatter end it, so a piece ascends in the end 67% of the time (Prime +10: 80%), for 3.3 (4) seeds on average.
-- A **shatter** gives back every chip, plus the Spire Cores, components and masterwork Sapstones spent on it; not the gold or the fodder.
+- A **shatter** gives back every chip, plus the Prime Hearts, the Faultglass and a quarter of the Weapon Parts spent on it, the same as dismantling it; not the gold.
 - An **ascended** piece is closed to the Forge and to early corruption (`Ascension.CLOSED`). Its chips and Prime choices stay free.
 - Early corruption (`warped`) never blocks this one. **Relics are never corrupted.** The roll is saved at once.
 

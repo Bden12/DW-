@@ -387,19 +387,19 @@ static func goals_paying(p: PlayerProgress, key: String) -> Array:
 static func _where(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
 	var ranks := " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].reward)))
-	var b := B.p("Say what you want, then go where it is. Late materials have a page of their own: What each material is for.")
+	var b := B.p("Say what you want, then go where it is. Every material is on one page: Forge, shops and money, What each material is for.")
 	b += B.h("To grow") + B.table(["I want", "Go"], [
 		["Levels", "XP grows with an enemy's level and rank: Rares, Elites and Super Elites pay %s, and an enemy with a colour %s." % [ranks, B.mult(Tuning.AFFINITY_REWARD)]],
 		["Tech", "Hit things with one weapon type. A blow the enemy blocks teaches only %s. The highest-level enemies you can handle teach the most." % B.pct(Tuning.BLOCKED_TECH_MULT)],
 		["Shards", "The Ledger of goals first, then the job board, then Elites. Dismantling gives some too."],
-		["Gold", "Sell what you don't need. Dismantling gives less gold, but shards and components with it."],
+		["Gold", "Sell what you don't need. Dismantling gives none: it pays in Weapon Parts and shards."],
 		["A respec stone", _from_goals(p, "respec")]])
 	b += B.h("Gear") + B.table(["I want", "Go"], [
 		["One weapon family or armor", "The Curio Trader shows a new theme each time you come back to camp. A targeted chest lets you choose it."],
 		["A targeted chest", _from_goals(p, "chest") + " Every %dth job adds one." % Jobs.CHEST_EVERY],
 		["A better grade", "A harder mode: %s." % ", ".join(Enums.Mode.values().map(func(m): return "%s up to %s" % [Enums.MODE_NAMES[m], Enums.GRADE_NAMES[Tuning.MODE_TOP_GRADE[m]]]))],
 		["A perk or a granted spell", "Drops, targeted chests and the Curio Trader. The Arms Dealer and the Armory sell plain pieces only."],
-		["A Prime weapon", "A lucky weapon drop, more often on harder modes, or the first Spire Leviathan clear."],
+		["A Prime weapon", "A lucky weapon drop, more often on harder modes, or the first Spire Leviathan clear: that one is of the kind of weapon in your hands."],
 		["Chips", "Drops, or the Chip Shop for plain ones. Fuse two at the Shardkeeper for one you can't find."],
 		["Resistance", "Enemies with a colour drop gear and chips that resist their own element."]])
 	b += B.h("Relics and supplies") + B.table(["I want", "Go"], [
@@ -407,7 +407,8 @@ static func _where(c: Dictionary) -> Dictionary:
 		["A slot 2 relic", "Goals and boss uniques. The slot opens with your first Spire Leviathan clear."],
 		["Disks", "The Disk Shop. You can hold %d of each." % p.inventory.disk_max(&"hp_disk_a")],
 		["Sapstones", "Sap left over from a gate siege, or the Forge's stock for gold."],
-		["Weapon components", "Dismantle weapons of that family, or buy them at the Forge."],
+		["Weapon Parts", "Dismantle any weapon. Higher grades and rarities give more."],
+		["Prime Hearts", "Any main boss, and a second one if you break its part."],
 		["A new look", "Goals, jobs and Challenge Runs (see Coats and trophies)."]])
 	var rel := RelicDef.owned_list(SliceContent.relics(), p).size()
 	b += B.example(["You own %d of %d relics, %d targeted chest%s and %d respec stone%s." % [rel, SliceContent.relics().size(), BuildTargets.chests(p), _s(BuildTargets.chests(p)), PassiveTree.respec_stones(p), _s(PassiveTree.respec_stones(p))]])
@@ -434,12 +435,10 @@ const WORDS := [
 	["Charged blow", "Hold attack, then let go.", "damage", "Combos, charge and finishers"],
 	["Chip", "A small part you put in a socket. It comes out free.", "gear", "Chips"],
 	["Commander", "An enemy that gives its pack orders.", "modifiers", "Packs, commanders and plays"],
-	["Component", "What a dismantled weapon leaves; the Forge uses it.", "craft", "Prices and dismantling"],
-	["Core", "The body armor slot. Spire Cores and Aether Cores are materials.", "gear", "Armor"],
+	["Core", "The body armor slot. An Aether Core is a material for element trees.", "gear", "Armor"],
 	["Distorted run", "A dungeon with rules changed for the worse and pay for the better.", "endgame", "Distorted dungeons"],
 	["Feat", "A deed that earns an ascendancy point.", "builds", "Ascendancy and feats"],
 	["Finisher", "The last and strongest blow of a combo.", "damage", "Combos, charge and finishers"],
-	["Fodder", "Spare weapons fed to a Prime weapon.", "craft", "Forge: Prime upgrades"],
 	["Form", "The creature you are now. Evolving changes it for good.", "builds", "Forms and evolution"],
 	["Glass", "Gear with a big upside that makes you take more damage.", "gear", "Glass gear"],
 	["Grade", "The Greek letter: how strong a piece is at its base.", "gear", "Item rarity and grades"],
@@ -452,11 +451,12 @@ const WORDS := [
 	["Overload", "The endless ladder above Nightmare. Also a reaction of the same name.", "endgame", "Overload"],
 	["Parry", "A guard pressed just as the blow lands.", "damage", "Guard and parry"],
 	["Prime", "A rare weapon the Forge can raise level by level.", "gear", "Prime gear"],
+	["Prime Heart", "What a main boss drops. Four of a Prime weapon's levels need one.", "craft", "Forge: Prime upgrades"],
 	["Rarity", "The colour and pips: how good a piece's rolls are.", "gear", "Item rarity and grades"],
 	["Reaction", "What two different statuses do when they meet on an enemy.", "status", "Reactions"],
 	["Relic", "A worn item that changes what your attacks do.", "gear", "Relics for one weapon type"],
 	["RES", "Resistance to one element.", "stats", "RES: resistance"],
-	["Sapstone", "A stone made from siege sap, used at the Forge and the Blightwell.", "endgame", "What each material is for"],
+	["Sapstone", "A stone made from siege sap. It changes a piece of gear: a reroll at the Forge, a stir at the Blightwell.", "craft", "What each material is for"],
 	["Specialty", "The weapons your form learns fastest.", "builds", "Forms and evolution"],
 	["Tech", "Your skill with one weapon type.", "stats", "Tech levels"],
 	["Tell", "The warning before a blow.", "guide", "How boss fights work"],
@@ -464,6 +464,7 @@ const WORDS := [
 	["Trigger chip", "A chip that acts at a moment: a crit, a kill, a parry.", "gear", "Trigger chips"],
 	["Unique", "A relic only one boss drops, or the power a Mythic carries.", "gear", "Boss uniques"],
 	["Ward", "A post you build in a siege. A Warden's ward is a shield on its commander.", "world", "The gate siege"],
+	["Weapon Parts", "What a dismantled weapon leaves. They raise a Prime weapon.", "craft", "Prices and dismantling"],
 ]
 
 

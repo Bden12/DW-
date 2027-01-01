@@ -113,7 +113,6 @@ func test_saved_grafted_and_not_fused() -> void:
 	var c := _delta(ChipDef.Family.KEEN, 3)
 	p.inventory.add_chip(c)
 	p.chip_attempts = {4: 2, 8: 1}
-	p.items_held[Sapstones.item_id(0)] = 1
 	var q := SaveService.from_dict(JSON.parse_string(JSON.stringify(SaveService.to_dict(p))))
 	eq(q.chip_attempts, {4: 2, 8: 1})
 	eq([q.inventory.chip_count(c.id()), q.inventory.chip_defs[c.id()].level], [1, 3])
@@ -121,4 +120,3 @@ func test_saved_grafted_and_not_fused() -> void:
 	eq(SaveService._chip_from({"family": 0, "grade": 2, "element": 0, "level": 4}).level, 0, "only Delta has levels")
 	eq(SaveService.from_dict({}).chip_attempts if SaveService.from_dict({}) != null else {}, {})
 	check(Shardkeeper.fusion_result(c, _delta()) == null and Shardkeeper.fusion_result(_delta(ChipDef.Family.KEEN), _delta()) != null, "a levelled chip isn't fused away")
-	eq(Sapstones.graft_chip(p, c.id(), Sapstones.ORDER[0], 0).level, 3, "a graft keeps the level")

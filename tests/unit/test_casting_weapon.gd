@@ -53,7 +53,6 @@ func test_drops_shops_and_the_compendium_have_it() -> void:
 	var c := Compendium.context(_player().progress)
 	check(_drops_staff(), "it drops")
 	check(_names(Shop.arms_dealer()).any(func(n): return n.contains(FAM)), "the Arms Dealer sells it from the start")
-	check(_names(Shop.forge_stock()).has(SliceContent.component_name(FAM)), "and the Forge its parts")
 	check((str(CompendiumPages.weapon_entries(c)) + str(Compendium.element_entries(c))).contains(FAM), "the Compendium has its page")
 	check(str(BuildTargets.weapon_families()).contains(FAM), "and a cache can be made of it")
 

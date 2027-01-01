@@ -3,17 +3,8 @@ extends RefCounted
 ## Step 165 (Builds B10, GDD 22 Crafting and targeting, GDD 06): the Forge reroll. ONE rolled perk or ONE
 ## affix on an item changes; everything else on it is locked. You pay first, see the new roll next to the old
 ## one, and keep either (the price is spent either way). Each reroll on the same item costs more
-## (`GearItem.rerolls`). Pay with a Sapstone of the item's tier, or with the weapon family's components.
+## (`GearItem.rerolls`). Pay with Sapstones (`Sapstones.cost`) and gold.
 ## Targets: {"kind": "perk"} or {"kind": "affix", "index": i}.
-
-const STONE := "stone"
-const PARTS := "parts"
-
-
-## The Sapstone grade an item of this grade asks for: Alpha Rough, Beta Clear, Gamma and up Radiant.
-static func stone_grade(g: GearItem) -> int:
-	return clampi(g.grade(), 0, 2)
-
 
 static func multiplier(g: GearItem) -> float:
 	return minf(1.0 + Tuning.REROLL_STEP * g.rerolls, Tuning.REROLL_MAX_MULT)
@@ -21,10 +12,6 @@ static func multiplier(g: GearItem) -> float:
 
 static func gold_cost(g: GearItem) -> int:
 	return roundi(Tuning.REROLL_GOLD[g.grade()] * multiplier(g))
-
-
-static func parts_cost(g: GearItem) -> int:
-	return roundi(Tuning.REROLL_COMPONENTS[g.grade()] * multiplier(g))
 
 
 ## What can be rerolled on `g`: perk (when it has one, and it isn't a Deep one, step 676) and each affix.
@@ -50,8 +37,8 @@ static func affix_text(a: Dictionary) -> String:
 	return "+%s" % a.get("value", 0)
 
 
-## Why `g` can't be rerolled at `t` paying with `method` ("" = it can). Gear in the bag or worn both work.
-static func blocker(p: PlayerProgress, g: GearItem, t: Dictionary, method: String) -> String:
+## Why `g` can't be rerolled at `t` ("" = it can). Gear in the bag or worn both work.
+static func blocker(p: PlayerProgress, g: GearItem, t: Dictionary) -> String:
 	if g == null:
 		return "no item"
 	if g.is_ascended():
@@ -66,27 +53,17 @@ static func blocker(p: PlayerProgress, g: GearItem, t: Dictionary, method: Strin
 		return "no such affix"
 	if p.gold < gold_cost(g):
 		return "needs %d gold" % gold_cost(g)
-	if method == PARTS:
-		if not g.is_weapon():
-			return "armor takes Sapstones"
-		var have := int(p.inventory.materials.get(Dismantle.component_id(g), 0))
-		if have < parts_cost(g):
-			return "needs %d %s" % [parts_cost(g), Dismantle.component_name(g)]
-	elif Sapstones.count(p, stone_grade(g)) < 1:
-		return "needs a %s" % Sapstones.name_of(stone_grade(g))
+	if not Sapstones.can_pay(p, g):
+		return "needs %s" % Sapstones.words(Sapstones.cost(g))
 	return ""
 
 
 ## Takes the payment and counts the reroll. Returns false (nothing taken) if it can't be paid.
-static func pay(p: PlayerProgress, g: GearItem, t: Dictionary, method: String) -> bool:
-	if blocker(p, g, t, method) != "":
+static func pay(p: PlayerProgress, g: GearItem, t: Dictionary) -> bool:
+	if blocker(p, g, t) != "":
 		return false
 	p.gold -= gold_cost(g)
-	if method == PARTS:
-		var id := Dismantle.component_id(g)
-		p.inventory.materials[id] = int(p.inventory.materials.get(id, 0)) - parts_cost(g)
-	else:
-		p.items_held[Sapstones.item_id(stone_grade(g))] = Sapstones.count(p, stone_grade(g)) - 1
+	Sapstones.pay(p, g)
 	g.rerolls += 1
 	return true
 

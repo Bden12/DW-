@@ -98,19 +98,15 @@ func test_ascend_names_and_closes() -> void:
 	check(g.is_ascended() and g.row_name().begins_with("Oathblade Gamma, the "), g.row_name())
 	check(g.describe().contains(Implicits.describe(g.implicit)), "the card says what it does")
 	p.gold = 10000000
-	for s in 3:
-		Sapstones.add(p, s, 5)
+	Sapstones.add(p, 50)
 	BlightSeeds.add(p, &"slash")
 	eq(Ascension.blocker(p, g), "already ascended")
 	eq(Masterwork.blocker(p, g), Ascension.CLOSED)
 	eq(Corruption.blocker(p, g), Ascension.CLOSED)
-	eq(Reroll.blocker(p, g, {"kind": "perk"}, Reroll.STONE), Ascension.CLOSED)
+	eq(Reroll.blocker(p, g, {"kind": "perk"}), Ascension.CLOSED)
 	g.prime = true
-	eq(PrimeUpgrade.blocker(g, [], p), Ascension.CLOSED)
+	eq(PrimeUpgrade.blocker(g, p), Ascension.CLOSED)
 	g.prime = false
-	var other := _make(rng)
-	other.prime = true
-	check(not PrimeUpgrade.fodder_candidates(other, p).has(g), "never fodder")
 
 
 func test_reforge_twist_none_leave_it_open() -> void:
@@ -143,9 +139,8 @@ func test_shatter_gives_back_what_the_plan_says() -> void:
 	eq(Ascension.corrupt(rng, p, g, "shatter").kind, "shatter")
 	check(not p.inventory.gear.has(g), "gone")
 	eq(p.inventory.chip_count(ChipDef.make(ChipDef.Family.POWER, 2).id()), 1, "the chip is back")
-	eq(int(p.inventory.materials[Tuning.PRIME_MATERIAL]), 4, "four Spire Cores")
-	eq(int(p.inventory.materials[Dismantle.component_id(g)]), 24, "24 components")
-	eq(Sapstones.count(p, 2), 2, "two Radiant Sapstones")
+	eq(int(p.inventory.materials[Tuning.PRIME_MATERIAL]), 4, "four Prime Hearts")
+	eq(int(p.inventory.materials[Materials.PARTS]), 433, "a quarter of the 1,735 Parts")
 	check(Loadouts._held(p, p.loadouts[0], 0) == null, "its loadout knows it is gone")
 	var q := SaveService.from_dict(SaveService.to_dict(p))
 	check(Loadouts._held(q, q.loadouts[0], 0) == null and String(q.loadouts[0].names[0]) != "", "also after a load")

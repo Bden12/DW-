@@ -37,4 +37,3 @@ func test_uniques_goals_and_records() -> void:
 	for id in [&"zenith_sovereign", &"sovereign_crownless", &"citadel_hard", &"citadel_fast"]:
 		check(ids.has(id), "goal %s" % id)
 	check(Records.TIMES.has(SkyreachField.CITADEL_ID), "the citadel has record times")
-	check(Tuning.ZENITH_CORE != Tuning.STAR_CORE, "its own core")

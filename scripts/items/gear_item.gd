@@ -18,8 +18,6 @@ var stat_roll: float = 1.0
 var masterwork: int = 0
 var prime: bool = false
 var prime_level: int = 0
-## Forge points past the last level up (fodder overflow carries over).
-var prime_points: float = 0.0
 var prime_choice: Array = [-1, -1, -1]   # step 160 (B9): option (0 or 1) at +3 / +6 / +10; -1 = not chosen, acts as 0
 ## A weapon remembers the slot-1 relic it was last used with (step 153); "" = none chosen.
 var relic_id: StringName = &""
@@ -30,7 +28,7 @@ var chips: Array = []
 var socket_mods: Array = []
 ## Set when a shop sold it to the player: it can be sold or destroyed but never dismantled.
 var bought: bool = false
-## The player locked it: it can't be sold, dismantled, destroyed or used as forge fodder.
+## The player locked it: it can't be sold, dismantled or destroyed.
 var locked: bool = false
 ## Step 377: found or awarded and not yet looked at in a menu (saved; shop buys and older saves' gear are not).
 var is_new: bool = false
@@ -497,7 +495,7 @@ func roll_line() -> String:
 
 func price() -> int:
 	var p: int = Tuning.PRICE_WEAPON[grade()] if is_weapon() else Tuning.PRICE_ARMOR[grade()]
-	return roundi(p * Tuning.FODDER_RARITY_VALUE[rarity] * (3.0 if prime else 1.0))
+	return roundi(p * Tuning.RARITY_VALUE[rarity] * (3.0 if prime else 1.0))
 
 
 ## Step 198: the grade's base price x the sell rarity curve x Prime, times the grade's sell share.

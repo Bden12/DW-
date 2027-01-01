@@ -10,17 +10,19 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 ## Anchors
 | What | Where |
 |---|---|
-| Item data: weapons, armor, chips, disks, relics, families' components | `scripts/content/slice_content.gd` (`relics()`, `FAMILY_COMPONENT`), `scripts/resources/*_def.gd` |
+| Item data: weapons, armor, chips, disks, relics | `scripts/content/slice_content.gd` (`relics()`), `scripts/resources/*_def.gd` |
 | A gear instance (grade, rarity, chips, lock, bought flag, shown ATK) | `scripts/items/gear_item.gd` |
 | Armor archetypes and rolled perks (pools, text; numbers in `Tuning.PERK`). New perks are rules in `ArmorPerks.rules` (step 507); the older ones are code in `PlayerController` "Armor perks". Built-in family bonus: `ArmorDef.bonus`, `Tuning.ARMOR_BONUS` | `scripts/items/armor_perks.gd`, `SliceContent.ARMOR_LEAN` |
 | The bag (gear capped, chips and disks stacked, materials, quick slots) | `scripts/items/inventory.gd` (`DISK_MAX`, `capacity`) |
 | Build pieces (GDD 22): triggers and statuses `scripts/combat/build_events.gd`, reactions `reactions.gd`; weapon/armor/glass perks `scripts/items/weapon_perks.gd`, `armor_perks.gd`, `glass_perks.gd`; Prime options `prime_effects.gd`; gear and learned spells `spell_grants.gd` (a new spell: `SliceContent.spell`, `Tuning.SPELL_MULT/SPELL_MP`, its shape in `scripts/player/spell_shapes.gd`, `PlayerController.CAST_SOUND`; ground ones `scripts/combat/spell_zone.gd`; measure with `power_table.gd -- spells slots=a,b`, look with `STAFF=<id> render.sh screenshot_field staff out.png`); Forge reroll, chests, early corruption `reroll.gd`, `build_targets.gd`, `corruption.gd`. Prices: `Tuning` per GDD 22 Economy targets | `scripts/combat/`, `scripts/items/` |
 | Bag size per unlocked mode | `PlayerProgress.bag_size()`, `Tuning.BAG_SIZE`, `BAG_PER_MODE` |
 | Sell, buy, stack caps, chips returned | `scripts/economy/shop.gd` |
-| Dismantle, Destroy, disk chance, component costs | `scripts/items/dismantle.gd` |
+| Dismantle, Destroy, disk chance, what a Prime gives back | `scripts/items/dismantle.gd` |
 | Loot filter: `LootFilter.decide` (the player's rules from the top, then the `loot_rarity`/`loot_tier` pair), `matches`, `salvage` (hooked in `TestArena._collect_item`; payout via `Dismantle.pay`), `look` (a drop's colour, read by `Pickup`). Rules (step 588): `LootRules`, setting `loot_rules`; a new condition goes in `fresh`, `clean`, `fits`, `sentence` and `LootFilterPage.rule_page` | `scripts/items/loot_filter.gd`, `loot_rules.gd`, `scripts/ui/loot_filter_page.gd` |
 | Shop compare arrows | `scripts/economy/shop_compare.gd` |
 | Sorting, favourites, Prime upgrades, sapstones | `bag_sort.gd`, `weapon_favourites.gd`, `prime_upgrade.gd`, `sapstones.gd` (all in `scripts/items/`) |
+| **Every material**: name, use, source, who has met it, old-save conversion | `scripts/items/materials.gd` (`Materials.all`, `cost_line`, `convert_old`). A new material needs a row there or `test_step705` fails; give it one job, say where it comes from, and draw it a `UiIcon` shape (`Materials.ICONS`, `test_step707`) |
+| The Forge: one page a piece, a row a work | `GameMenus._forge_root`, `_forge_piece`, `_work_row` |
 | Which armor families a save and a region can give (step 510): `ArmorPool`, `RegionDef.armor` | `scripts/loot/armor_pool.gd` |
 | Drops and rolls by mode | `scripts/loot/loot_factory.gd`, `loot_roller.gd`; `Tuning.PRIME_CHANCE`, `GRADE_MODE_BONUS` |
 | Goals that award relics, disks, shards | `scripts/progression/goals.gd` (`Goals.all()`) |
@@ -69,8 +71,8 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 - Bag size depends on the highest unlocked mode, not the current one, so switching back to Normal never strands
   items. Call `progress.refresh_bag()` after records change or a load.
 - Weapon ATK in menus is `GearItem.shown_atk` (it includes `Tuning.WEAPON_DAMAGE_MULT`); don't print the raw base.
-- Selling has its own rarity curve and grade share (`Tuning.SELL_RARITY_VALUE`, `sell_ratio`, step 198); `FODDER_RARITY_VALUE`
-  also drives buy prices, the Curio premium, Prime fodder and dismantle shards, so never tune selling through it. The balance
+- Selling has its own rarity curve and grade share (`Tuning.SELL_RARITY_VALUE`, `sell_ratio`, step 198); `RARITY_VALUE`
+  also drives buy prices, the Curio premium, Weapon Parts and dismantle shards, so never tune selling through it. The balance
   report's "gear sell value" line measures selling (the bot never sells); targets are in GDD 22 Economy targets.
 - Masterwork (step 205) multiplies the piece's own stats only (`masterwork_mult` in `atk()`/`stat_bonus()`); keep it out of
   `price()`, `sell_price()` and dismantle so it can never turn a profit. New shop item types need a branch in `Shop.buy`,

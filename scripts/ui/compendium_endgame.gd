@@ -9,7 +9,7 @@ const WHY := "Why it's worth it"
 
 
 static func entries(c: Dictionary) -> Array:
-	return ([_glance(c)] + Compendium.grouped("Making a top weapon", [_road(c), _materials(c), _ladder(c), _chips(c), _seeds(c)])
+	return ([_glance(c)] + Compendium.grouped("Making a top weapon", [_road(c), _ladder(c), _chips(c), _seeds(c)])
 		+ Compendium.grouped("What to do", [_faults(c), _weekly(c), _overload(c), _distorted(c), _distort_rolls(c), _floors(c), _deep(c), _wager(c), _between(c)]))
 
 
@@ -68,7 +68,7 @@ static func _glance(c: Dictionary) -> Dictionary:
 	b += B.h("If you want this, do that") + B.table(["You want", "Go to"], [
 		["A Mythic to build on", "Overload %s, first clear of each dungeon; then Faults of tier %d and up" % [_caches(), Tuning.AETHERFORGE_TIER]],
 		["More tech for a weapon type", "Second floors: Bell Shards"],
-		["Spire Cores for a Prime weapon", "the Spire Leviathan, and break its crown for a second one"],
+		["Prime Hearts for a Prime weapon", "any main boss, and break its part for a second one"],
 		["Stronger chips", "the Shardkeeper up to Delta, then timed Faults for chip levels"],
 		["Blightseeds, to ascend", "bosses at level %d and up from Hard, and the weekly Fault" % Tuning.SEED_MIN_LEVEL],
 		["Element trees", "Distorted dungeons: Aether Cores"],
@@ -96,7 +96,6 @@ static func road(p: PlayerProgress) -> Array:
 	var g: GearItem = p.equipment.weapon
 	if g == null:
 		return []
-	var cores := int(p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0))
 	var filled := g.chips.filter(func(ch): return ch != null).size()
 	var delta := g.chips.filter(func(ch): return ch != null and ch.grade == Enums.Grade.DELTA).size()
 	var held := BlightSeeds.count(p, Ascension.seed_type(g)) + BlightSeeds.count(p, BlightSeeds.PRISM)
@@ -107,12 +106,12 @@ static func road(p: PlayerProgress) -> Array:
 			"how": "Grade sets the base ATK. Nightmare drops %s, and %s some of the time. You need %d and %d tech to hold them." % [Enums.GRADE_NAMES[Enums.Grade.ZETA], Enums.GRADE_NAMES[Enums.Grade.OMEGA],
 				Tuning.GRADE_TECH_REQ[Enums.Grade.ZETA], Tuning.GRADE_TECH_REQ[Enums.Grade.OMEGA]]},
 		{"name": "Make it Prime", "done": g.prime, "now": "Prime" if g.prime else "not Prime",
-			"how": "A lucky drop is Prime already, and the first Spire Leviathan clear gives a Prime Longblade. If yours isn't, use a Prime weapon of the same type: Prime Imprint at the Forge moves its Prime level over for %d Spire Core. The old weapon is used up; its chips come back." % Tuning.PRIME_IMPRINT_CORES},
+			"how": "A lucky drop is Prime already, and the first Spire Leviathan clear gives one of the kind of weapon in your hands. If yours isn't, use a Prime weapon of the same type: Prime Imprint at the Forge moves its level over for a Prime Heart, and its Masterwork for gold. The old weapon is used up; its chips come back."},
 		{"name": "Raise it to +%d" % Tuning.PRIME_MAX_LEVEL, "done": g.prime and g.prime_level >= Tuning.PRIME_MAX_LEVEL, "now": "+%d" % g.prime_level,
-			"how": "Feed it spare weapons, components of its family and %d Spire Cores (at %s). Each of %s also lets you pick an effect." % [Tuning.PRIME_MATERIAL_LEVELS.size(), _pluses(Tuning.PRIME_MATERIAL_LEVELS), _pluses(Tuning.PRIME_EFFECT_LEVELS)]
-				+ (" You hold %d." % cores)},
+			"how": "It takes Weapon Parts, from dismantling spare weapons, and %d Prime Hearts (at %s). Each of %s also lets you pick an effect." % [Tuning.PRIME_MATERIAL_LEVELS.size(), _pluses(Tuning.PRIME_MATERIAL_LEVELS), _pluses(Tuning.PRIME_EFFECT_LEVELS)]
+				+ (" You hold %s and %s." % [Materials.amount(Materials.PARTS, Materials.count(p, Materials.PARTS)), Materials.amount(Materials.HEART, Materials.count(p, Materials.HEART))])},
 		{"name": "Masterwork it", "done": g.masterwork >= Tuning.MASTERWORK_MAX, "now": "Mk %d" % g.masterwork,
-			"how": "Gold only, but for a Sapstone at Mk %s. It never fails. Yours costs %s gold more to finish." % [" and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(_int)), commas(Masterwork.cost_to_max(g))]},
+			"how": "Gold only. It never fails. Yours costs %s gold more to finish." % commas(Masterwork.cost_to_max(g))},
 		{"name": "Aetherforge it", "done": g.aetherforged, "now": "done" if g.aetherforged else "%d of %d Faultglass" % [mini(Aetherforge.glass(p), Tuning.AETHERFORGE_COST), Tuning.AETHERFORGE_COST],
 			"how": "Mythic only. One Faultglass comes from each Fault of tier %d or higher closed inside the clock." % Tuning.AETHERFORGE_TIER},
 		{"name": "Pure Cut it", "done": g.pure, "now": "pure" if g.pure else "%d held" % PureCut.count(p),
@@ -185,18 +184,18 @@ static func _road(c: Dictionary) -> Dictionary:
 	b += B.h("What each step is worth") + B.table(["ATK of a %s" % c.w.family, Enums.GRADE_NAMES[c.w.grade] + " (yours)", Enums.GRADE_NAMES[Enums.Grade.OMEGA], "Against the first row"],
 		range(here.size()).map(func(i): return [here[i][0], B.num(here[i][1]), B.num(top[i][1]), B.mult(here[i][2])]))
 	b += B.note("Every step multiplies the one before, so the grade you start from matters most. Don't spend Faultglass, a Pure Cut or a seed on a grade you will outgrow.")
-	var fodder := 0.0
+	var parts := 0
 	for l in range(1, Tuning.PRIME_MAX_LEVEL + 1):
-		fodder += PrimeUpgrade.fodder_needed(l)
+		parts += PrimeUpgrade.parts_needed(l)
 	b += B.h("The whole bill") + B.table(["Step", "Costs"], [
-		["Prime +0 to +%d" % Tuning.PRIME_MAX_LEVEL, "%s fodder points, %d components of its family, %d Spire Cores" % [commas(roundi(fodder)), Tuning.PRIME_COMPONENT_COST.reduce(func(a, v): return a + v, 0), Tuning.PRIME_MATERIAL_LEVELS.size()]],
-		["Masterwork to Mk %d" % Tuning.MASTERWORK_MAX, "%s gold at %s, and %d Sapstones" % [commas(Masterwork.cost_to_max(GearItem.of_weapon(c.w))), Enums.GRADE_NAMES[c.w.grade], Tuning.MASTERWORK_STONE_LEVELS.size()]],
+		["Prime +0 to +%d" % Tuning.PRIME_MAX_LEVEL, "%s Weapon Parts and %d Prime Hearts" % [commas(parts), Tuning.PRIME_MATERIAL_LEVELS.size()]],
+		["Masterwork to Mk %d" % Tuning.MASTERWORK_MAX, "%s gold at %s" % [commas(Masterwork.cost_to_max(GearItem.of_weapon(c.w))), Enums.GRADE_NAMES[c.w.grade]]],
 		["Aetherforge", "%d Faultglass: %d timed Faults of tier %d or higher" % [Tuning.AETHERFORGE_COST, Tuning.AETHERFORGE_COST, Tuning.AETHERFORGE_TIER]],
 		["Pure Cut", "one timed Fault of tier %d or higher for your first; then %s a Fault" % [Tuning.PURE_CUT_TIER, B.pct(Tuning.PURE_CUT_CHANCE)]],
 		["Ascend", "one Blightseed a try"]])
 	b += B.h("Before you plant a seed") + B.p("Get it to Prime +%d first. That halves the chance to shatter on every try, from %s to %s. Keep trying until it ends, and it ascends before it shatters %s of the time, against %s for any other piece." % [Tuning.PRIME_MAX_LEVEL,
 		B.pct(Tuning.ASCEND_ODDS.shatter), B.pct(Tuning.ASCEND_ODDS_PRIME.shatter), B.pct(ascend_odds(Tuning.ASCEND_ODDS_PRIME)), B.pct(ascend_odds(Tuning.ASCEND_ODDS))])
-	b += B.p("If it does shatter you get back its chips, Spire Cores, components, Sapstones and Faultglass. The gold, the fodder and the Pure Cut are gone. A Mythic already carries one power at %s strength; ascending adds a different one, and two powers come only to a Prime +%d." % [B.pct(Tuning.UNIQUE_STRENGTH), Tuning.PRIME_MAX_LEVEL])
+	b += B.p("If it does shatter you get back its chips, its Prime Hearts, %s of its Weapon Parts and its Faultglass, as if you had dismantled it. The gold, the other Parts and the Pure Cut are gone. A Mythic already carries one power at %s strength; ascending adds a different one, and two powers come only to a Prime +%d." % [B.pct(Tuning.PRIME_REFUND), B.pct(Tuning.UNIQUE_STRENGTH), Tuning.PRIME_MAX_LEVEL])
 	b += B.h("Armor") + B.p("Armor walks the same road without the Prime steps: Mythic, a high grade (%s needs level %d), masterwork, Aetherforge, Pure Cut, chips, then a Blightseed made for armor." % [Enums.GRADE_NAMES[Enums.Grade.OMEGA], Tuning.ARMOR_LEVEL_REQ[Enums.Grade.OMEGA]])
 	if g != null:
 		b += B.example(["%s: ATK %d now." % [g.full_name(), roundi(g.shown_atk())], "A %s %s at the end of the road: ATK %d, %s what you hold." % [c.w.family, Enums.GRADE_NAMES[Enums.Grade.OMEGA], roundi(top[-1][1]), B.mult(float(top[-1][1]) / maxf(g.shown_atk(), 0.01))], "Next step: %s" % next_step(p)])
@@ -207,36 +206,18 @@ static func _road(c: Dictionary) -> Dictionary:
 
 ## [name, from, used for, how many you have]
 static func materials(p: PlayerProgress) -> Array:
-	var comps := 0
-	for fam in SliceContent.FAMILIES:
-		comps += Dismantle.count(p, fam)
-	var cores := 0
-	for el in ElementTrees.ORDER:
-		cores += ElementTree.cores(p, el)
-	return [
-		["Spire Core", "the Spire Leviathan, one more if you break its crown; also when it is a Fault's Warden", "Prime levels %s, and Prime Imprint" % _pluses(Tuning.PRIME_MATERIAL_LEVELS), str(int(p.inventory.materials.get(Tuning.PRIME_MATERIAL, 0)))],
-		["Weapon components", "dismantling weapons; the Forge's stock", "Prime levels, and rerolls on weapons", str(comps)],
-		["Sapstone", "leftover siege sap; the Forge's stock", "Masterwork Mk %s, rerolls, stirring, chip grafts" % " and ".join(Tuning.MASTERWORK_STONE_LEVELS.map(_int)), str(Sapstones.total(p))],
-		["Faultglass", "a Fault of tier %d+ in time" % Tuning.AETHERFORGE_TIER, "Aetherforge: %d make a Mythic %s stronger" % [Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS)], str(Aetherforge.glass(p))],
-		["Pure Cut", "a Fault of tier %d+ in time" % Tuning.PURE_CUT_TIER, "sets every roll of a Mythic to its top", str(PureCut.count(p))],
-		["Chip attempt", "any Fault in time; it remembers the tier", "a try at raising a Delta chip's level", str(ChipLevels.total(p))],
-		["Blightseed", "bosses of level %d+ from Hard; the weekly Fault" % Tuning.SEED_MIN_LEVEL, "corrupts one piece at the Blightwell: it may ascend", str(BlightSeeds.total(p))],
-		["Themed Fault cache", "every %dth timed Fault of tier %d+" % [Tuning.FAULT_CACHE_EVERY, Tuning.AETHERFORGE_TIER], "one Mythic %s in a theme you pick, at the Forge" % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE], str(BuildTargets.caches(p))],
-		["Targeted chest", "some Ledger goals; every %dth job" % Jobs.CHEST_EVERY, "gear in a theme you pick, at the Forge", str(BuildTargets.chests(p))],
-		["Aether Core", "the boss of a Distorted dungeon", "element tree nodes, at the Shardkeeper", str(cores)],
+	var out := Materials.all(p).map(func(e): return [e.name, e.from, e.use, str(e.n)])
+	out.append_array([
 		["Bell Shard", "the bosses of the second floors", "used as you pick it up: tech for the weapon type you hold", "-"],
-		["Shards", "every enemy, goals, jobs, exploring", "trees, chip upgrades and fusion, schematics", commas(p.shards_banked)],
-		["Gold", "every enemy, selling gear", "shops, rerolls, masterwork, stirring", commas(p.gold)],
-		["Deepglass", "seams and lampsteads in the Lantern Deep", "Marrow's upgrades, glowseeds, blast caps, glowmoss", str(p.deepglass)],
-		["Glowmoss", "elites, blooms and chests of the first region; Marrow", "feeds the lantern beetle: the price of a trip into the Deep", str(p.deep_moss)],
-		["Lab Scrap", "the Aetherworks' robots", "crafting schematics at the Forge", str(int(p.inventory.materials.get(Tuning.LAB_SCRAP, 0)))],
-		["Wagermarks", "the Long Wager", "nothing yet; they are kept for later", commas(p.wagermarks)],
-		["Gloam, Zero, Sun, Moon, Star and Zenith Cores", "the later regions' bosses", "nothing yet; they are kept for later forms", "-"],
-	]
+		["Shards", "every enemy, goals, jobs, exploring, dismantling", "trees, chip upgrades and fusion, schematics", commas(p.shards_banked)],
+		["Gold", "every enemy, selling gear", "shops, masterwork, rerolls, stirring", commas(p.gold)],
+		["Wagermarks", "the Long Wager", "nothing yet; they are kept for later", commas(p.wagermarks)]])
+	return out
 
 
-static func _materials(c: Dictionary) -> Dictionary:
-	var b := B.p("Every late material, where it comes from and what it is for. Keep them all: none takes room from your gear.")
+## Under Forge, shops and money since step 707: it starts with what the first hour pays.
+static func materials_entry(c: Dictionary) -> Dictionary:
+	var b := B.p("Every material, where it comes from and what it is for. None takes room from your gear. Equipment, Materials shows the ones you have met.")
 	b += B.table(["Material", "From", "Used for", "You have"], materials(c.p))
 	return _e("What each material is for", "material", b, "MATERIALS")
 
@@ -287,7 +268,7 @@ static func _faults(c: Dictionary) -> Dictionary:
 		["Faultglass", "%d of them make a Mythic %s stronger. It never fails, and it works on armor too." % [Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS)]],
 		["Pure Cut", "It turns a poorly rolled Mythic into a perfect one, so any Mythic of the right family will do."],
 		["Themed cache", "A Mythic %s, and you choose what kind. It is the surest way to the exact weapon or armor you want." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]],
-		["The Warden", "It drops its own boss material: farm Spire Cores or Bell Shards without the walk."]])
+		["The Warden", "It drops its own boss material: farm Prime Hearts or Bell Shards without the walk."]])
 	b += B.h("Other ways to a better key") + B.table(["Way", "Key"], [
 		["Clear a dungeon in Overload", "a tier for each Overload level"],
 		["Clear a Distorted dungeon on Nightmare", "a third of its distortion points" if Tuning.FAULT_KEY_DISTORT == 3 else "its distortion points / %d" % Tuning.FAULT_KEY_DISTORT],

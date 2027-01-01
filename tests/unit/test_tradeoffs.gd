@@ -112,12 +112,12 @@ func test_corruption_outcomes_and_once_per_item() -> void:
 	var g := _drop(rng)
 	check(Corruption.blocker(p, g) != "", "needs gold and a stone")
 	p.gold = 5000
-	Sapstones.add(p, 0, 2)
+	Sapstones.add(p, 2)
 	eq(Corruption.blocker(p, g), "")
 	var gold := p.gold
 	check(Corruption.pay(p, g), "paid")
 	eq(p.gold, gold - Corruption.gold_cost(g))
-	eq(Sapstones.count(p, 0), 1)
+	eq(Sapstones.count(p), 1)
 	var r := Corruption.resolve(rng, g, "twist")
 	check(GlassPerks.valid(true, g.perk), "twist makes a glass perk")
 	check(g.warped and r.text.contains("Twisted"), "marked")

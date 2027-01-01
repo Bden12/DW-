@@ -475,6 +475,8 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	for id in d.get("disks", {}):
 		inv.add_disk(SliceContent.disk(StringName(id)), int(d.disks[id]))
 	inv.materials = _int_values(d.get("materials", {}))
+	# Step 706: components, boss cores, graded Sapstones and a Prime's carried fodder points become today's materials.
+	Materials.convert_old(p, d.get("gear", []).reduce(func(a, gd): return a + maxf(float(gd.get("prime_points", 0.0)), 0.0), 0.0))
 	var qs: Array = d.get("quick_slots", [])
 	for i in mini(qs.size(), Tuning.QUICK_SLOTS):
 		inv.quick_slots[i] = StringName(qs[i])
@@ -586,7 +588,6 @@ static func _gear_to(g: GearItem) -> Dictionary:
 		"stat_roll": g.stat_roll,
 		"prime": g.prime,
 		"prime_level": g.prime_level,
-		"prime_points": g.prime_points,
 		"prime_choice": g.prime_choice.duplicate(),   # step 160 (B9)
 		"chip_slots": g.chip_slots,
 		"socket_mods": g.socket_mods.map(func(m): return String(m)),   # step 515
@@ -662,7 +663,6 @@ static func _gear_from(d: Dictionary) -> GearItem:
 		g = GearItem.of_armor(SliceContent.armor(d.family, grade), rarity, slots, roll)
 	g.prime = bool(d.get("prime", false)) and g.is_weapon()
 	g.prime_level = int(d.get("prime_level", 0))
-	g.prime_points = float(d.get("prime_points", 0.0))
 	g.prime_choice = _prime_choice_from(d.get("prime_choice", null))
 	g.bought = bool(d.get("bought", false))
 	g.relic_id = StringName(d.get("relic", "")) if g.is_weapon() else &""

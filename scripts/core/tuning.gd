@@ -1255,29 +1255,27 @@ const PRIME_CHANCE := [0.005, 0.015, 0.03, 0.05]          # by Mode
 const PRIME_ATK_BONUS := 0.15
 const PRIME_ATK_PER_LEVEL := 0.06
 const PRIME_MAX_LEVEL := 10
-const PRIME_FODDER_BASE := 100.0
-const PRIME_FODDER_EXP := 1.6
+## Step 706: a level costs Weapon Parts (10, 30, 58 .. 398: 1,735 to +10; a tenth of the old fodder points), nothing of its family.
+const WEAPON_PARTS := &"weapon_parts"
+const PRIME_PARTS_BASE := 10.0
+const PRIME_PARTS_EXP := 1.6
 const PRIME_MATERIAL_LEVELS := [3, 6, 8, 10]
 const PRIME_EFFECT_LEVELS := [3, 6, 10]
-const PRIME_MATERIAL := &"spire_core"         # the slice's only boss material
-const PRIME_IMPRINT_CORES := 1          # Spire Cores to move a Prime onto another weapon of its type (step 420)
-const GLOAM_CORE := &"gloam_core"             # the Gloam Matriarch's (step 157): held for evolutions
+const PRIME_MATERIAL := &"prime_heart"        # every main boss's (step 706; seven cores before)
+const PRIME_IMPRINT_HEARTS := 1         # Prime Hearts to move a Prime onto another weapon of its type (step 420)
+## The share of the Weapon Parts put into a Prime that comes back when it is dismantled or shatters; its Hearts all do.
+const PRIME_REFUND := 0.25
 const MOON_SEAL := &"moon_seal"               # the Lunarch's (step 330, R4-18): its seal, kept for the citadel door
-const ZERO_CORE := &"zero_core"               # Specimen Zero's (step 258, R3-17): held for evolutions
 const SUN_SEAL := &"sun_seal"                 # the Solarch's (step 336, R4-25): its seal, kept for the citadel door
-const SUN_CORE := &"sun_core"                 # the Solarch's (step 336): a Sun Core, held for evolutions
-const MOON_CORE := &"moon_core"               # the Lunarch's (step 336): a Moon Core, held for evolutions
 const STAR_SEAL := &"star_seal"               # the Astrarch's (step 336): its seal, kept for the citadel door
-const STAR_CORE := &"star_core"               # the Astrarch's (step 331, R4-20): a Star Core, held for evolutions
-const ZENITH_CORE := &"zenith_core"           # the Zenith Sovereign's (step 340, R4-24): held for evolutions
 const PRIME_SWITCH_FEE := [400, 1000, 2500]   # step 160 (B9): gold to switch the +3 / +6 / +10 effect (the first pick is free)
 
 # --- Ways to work toward a build (step 165, Builds B10; GDD 06, GDD 22 Crafting and targeting) ---
-## Forge reroll: ONE perk or ONE affix changes, the rest of the item is locked. Pay one Sapstone of the item's
-## grade tier (Alpha Rough, Beta Clear, Gamma+ Radiant) or the family's components (weapons only), plus gold.
+## Forge reroll: ONE perk or ONE affix changes, the rest of the item is locked. Pay Sapstones by the
+## item's grade (SAPSTONE_COST, one price for a reroll and a stir) plus gold.
 ## Every reroll on the same item costs REROLL_STEP more (a share of the base, so it climbs 1.0x, 1.5x, 2.0x ...).
 const REROLL_GOLD := [150, 300, 600, 1000, 1600, 2400, 3500]     # by grade, the first reroll of an item
-const REROLL_COMPONENTS := [2, 3, 4, 6, 8, 11, 15]               # by grade, when paying with components
+const SAPSTONE_COST := [1, 3, 9]                                  # Alpha, Beta, Gamma and up
 const REROLL_STEP := 0.5
 const REROLL_MAX_MULT := 5.0                                      # the price stops climbing here
 ## Targeted goal chest: rolls gear of at least this rarity inside the chosen theme.
@@ -1287,17 +1285,14 @@ const CURIO_STOCK := 4
 # --- Masterwork and Forge stock (step 205, grind pass; GDD 06, GDD 22 Economy targets) -------------
 ## +1..+10 on any piece of gear: each level adds this share to the piece's own ATK or armor stats (a full +10 is +20%,
 ## well under one grade step). Level L -> L+1 costs PRICE_[grade] x SHARE x GROWTH^L gold (a Gamma piece to +10 about
-## 82,000: 2-3 Hard clears; Alpha +1..+3 a few hundred), plus a Sapstone of the piece's tier at the STONE_LEVELS.
-## Never part of buy, sell or dismantle prices (no gold loop); lost with the piece.
+## 82,000: 2-3 Hard clears; Alpha +1..+3 a few hundred). Gold alone since step 706.
+## Never part of buy, sell or dismantle prices (no gold loop); lost with the piece, but a Prime Imprint can carry it over.
 const MASTERWORK_MAX := 10
 const MASTERWORK_PER_LEVEL := 0.02
 const MASTERWORK_GOLD_SHARE := 0.6
 const MASTERWORK_GOLD_GROWTH := 1.5
-const MASTERWORK_STONE_LEVELS := [5, 10]
-## The Forge sells what gates rerolls, corruption and Prime levels, dear enough not to replace the Gate Siege or
-## dismantling: Sapstones Rough / Clear / Radiant, and one weapon family's component.
-const FORGE_SAPSTONE_PRICE := [1500, 5000, 15000]
-const FORGE_COMPONENT_PRICE := 1000
+## The Forge sells Sapstones, dear enough not to replace the Gate Siege. Never Weapon Parts (step 706): gold would buy Prime levels.
+const FORGE_SAPSTONE_PRICE := 1500
 # --- Boss uniques (step 206, grind pass; GDD 06 Relics, GDD 07) -------------------------------------
 ## The chance a boss's kill drops one of its uniques you don't have yet, by Enums.Mode; mini-bosses x MINI_MULT.
 ## Each miss on that boss adds PITY (reset when one drops); none roll once a boss's uniques are all found.
@@ -1406,8 +1401,9 @@ const FINISH_PALM_RANGE := 4.5
 const FINISH_SCALE_BASE := 1.4
 const FINISH_SCALE_PER_GRADE := 0.10
 const FINISH_SCALE_MAX := 2.2
-const FODDER_GRADE_VALUE := [10, 20, 40, 80, 160, 320, 640]
-const FODDER_RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
+## Weapon Parts a dismantled weapon gives: by grade, times the rarity value (also in buy prices and dismantle shards).
+const PARTS_BY_GRADE := [1, 2, 4, 8, 16, 32, 64]
+const RARITY_VALUE := [1.0, 2.0, 4.0, 8.0, 16.0]
 
 # --- Loot (GDD 07) ---------------------------------------------------------------
 const RARITY_WEIGHTS := [70.0, 22.0, 6.5, 1.4, 0.1]
@@ -1719,12 +1715,12 @@ static func disk_cooldown(id: StringName) -> float:
 	return float(DISK_COOLDOWN.get(id, DISK_COOLDOWN_DEFAULT))
 
 
-const SELL_RATIO := 0.25   ## selling stays better gold than dismantling (DISMANTLE_GOLD_RATIO of this)
+const SELL_RATIO := 0.25   ## only selling gives gold; dismantling gives Weapon Parts and shards (step 706)
 ## Step 198 (GDD 22 Economy targets): selling on Hard paid 3.1x the gold picked up (48,300 vs 15,400 a clear).
 ## Gamma and up sell for SELL_RATIO_HIGH, and selling has its own, flatter rarity curve (Common and Rare as
-## before; buy prices, Prime fodder and dismantle shards keep FODDER_RARITY_VALUE). Target: about 2x on Hard.
+## before; buy prices, Weapon Parts and dismantle shards keep RARITY_VALUE). Target: about 2x on Hard.
 ## Step 261 (gold pass): a Normal clear paid ~11,200 gold against the ~7,000 target, Hard ~42,800 against ~35,000.
-## Both ratios to 0.25 (were 0.375 / 0.3); dismantle and loot-filter gold follow, being shares of this.
+## Both ratios to 0.25 (were 0.375 / 0.3); the loot filter's armor gold follows, being a share of this.
 const SELL_RATIO_HIGH := 0.25
 const SELL_HIGH_GRADE := Enums.Grade.GAMMA
 const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
@@ -1734,20 +1730,14 @@ const SELL_RARITY_VALUE := [1.0, 2.0, 3.0, 4.0, 6.0]
 static func sell_ratio(grade: int) -> float:
 	return SELL_RATIO_HIGH if grade >= SELL_HIGH_GRADE else SELL_RATIO
 
-# --- Dismantling and upgrade components (GDD 06 Dismantling, GDD 04) -------------------
-## Dismantling a bag weapon gives gold, shards and its family's component (stored in
-## Inventory.materials, so they take no bag slots). Components are spent on Prime upgrades.
-## Components by weapon grade, plus a rarity bonus and one per Prime level.
-const DISMANTLE_COMPONENTS := [1, 2, 3, 4, 6, 8, 12]
-const DISMANTLE_RARITY_BONUS := [0, 1, 2, 4, 6]
-const DISMANTLE_GOLD_RATIO := 0.5      ## of the sell price: selling stays the better gold deal
-const LOOT_FILTER_ARMOR_SHARE := 0.25  ## step 208: armor the loot filter scraps pays this share of a dismantle's gold and shards (minimal: no interaction)
+# --- Dismantling (GDD 06 Dismantling) ---------------------------------------------------
+## Dismantling a bag weapon gives Weapon Parts (PARTS_BY_GRADE) and shards, never gold (step 706).
+const LOOT_FILTER_ARMOR_GOLD := 0.125   ## of the sell price: what armor the loot filter scraps pays
+const LOOT_FILTER_ARMOR_SHARE := 0.25  ## step 208: and this share of a dismantle's shards (minimal: no interaction)
 const DISMANTLE_SHARDS := [5, 10, 20, 40, 80, 160, 320]   ## by grade, times the rarity value
 const DISMANTLE_DISK_CHANCE := 0.25     ## every dismantle may also give 1-2 random disks (never the Gate Disk)
 const DISMANTLE_WARN_GRADE := 3        ## Delta and up, Epic and up, or any Prime asks twice
 const DISMANTLE_WARN_RARITY := 2
-## Components a family's Prime upgrade to level 1..10 costs (about 24 to reach +10).
-const PRIME_COMPONENT_COST := [1, 1, 1, 2, 2, 2, 3, 3, 4, 5]
 ## Armor stats scale with grade like weapon attack does.
 const ARMOR_GRADE_MULT := [1.0, 2.0, 3.5, 5.5, 8.0, 11.0, 15.0]
 ## Step 128: an armor family's own resistance grows with grade too, more gently than its stats, so
@@ -1867,7 +1857,7 @@ const GLASS_PERKS := {
 }
 ## Early corruption at the Blightwell (GDD 22, step 169): once per item, never shatters. Odds sum to 1.
 ## "reroll" changes one random perk or affix, "twist" swaps the perk for a glass one, "none" spends the price
-## and changes nothing (the item stays open to try again). Price by grade: gold plus a Sapstone of its tier.
+## and changes nothing (the item stays open to try again). Price by grade: gold plus Sapstones (SAPSTONE_COST).
 const CORRUPT_ODDS := {"reroll": 0.45, "twist": 0.40, "none": 0.15}
 const CORRUPT_GOLD := [200, 400, 800, 1300, 2000, 3000, 4500]
 ## Haste from chips and gear together never passes this (the Scout Board's own haste adds on top of it).

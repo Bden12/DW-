@@ -101,14 +101,14 @@ func test_portal_sweeps_up_loot() -> void:
 	var area := Rect2(-10, -10, 20, 20)
 	var prime := SliceContent.prime_longblade()
 	var take_gear := func(p, g): return p.progress.inventory.add_gear(g)
-	var core := _drop(Vector3(2, 0, 3), {"type": "material", "name": "Spire Core"},
-		func(p): p.progress.inventory.add_material(&"spire_core"); return true)
+	var core := _drop(Vector3(2, 0, 3), {"type": "material", "name": "Prime Heart"},
+		func(p): p.progress.inventory.add_material(&"prime_heart"); return true)
 	var blade := _drop(Vector3(-1, 0, 2), {"type": "gear", "name": "Prime"}, take_gear.bind(prime))
 	var far := _drop(Vector3(50, 0, 0), {"type": "material", "name": "elsewhere"},
 		func(p): p.progress.inventory.add_material(&"far"); return true)
 	var left := Pickup.sweep([core, blade, far], pc, area)
 	eq(left.size(), 0, "nothing left behind")
-	eq(inv.materials.get(&"spire_core", 0), 1, "the Spire Core came along")
+	eq(inv.materials.get(&"prime_heart", 0), 1, "the Prime Heart came along")
 	check(inv.gear.has(prime), "and so did the Prime")
 	check(not inv.materials.has(&"far"), "loot outside the dungeon is left alone")
 	check(core.is_queued_for_deletion() and blade.is_queued_for_deletion() and not far.is_queued_for_deletion(),

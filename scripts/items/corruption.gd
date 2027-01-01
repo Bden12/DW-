@@ -1,7 +1,7 @@
 class_name Corruption
 extends RefCounted
 ## Step 169 (Builds B11, GDD 22 Crafting and targeting, GDD 06): EARLY corruption, the lighter gamble
-## before the endgame's full one (GDD 11), done at the camp's Blightwell (step 398; at the Forge before). Once per item, paid with gold and a Sapstone of the item's tier. The
+## before the endgame's full one (GDD 11), done at the camp's Blightwell (step 398; at the Forge before). Once per item, paid with gold and Sapstones. The
 ## result is rolled (`Tuning.CORRUPT_ODDS`) and lands at once; it NEVER destroys, shatters or locks the item:
 ##   reroll: one random perk or affix changes (built on `Reroll.roll_new` / `Reroll.apply`),
 ##   twist:  the perk becomes a GLASS perk (`GlassPerks`): a big upside with a real downside,
@@ -22,8 +22,8 @@ static func blocker(p: PlayerProgress, g: GearItem) -> String:
 		return "already stirred"
 	if p.gold < gold_cost(g):
 		return "needs %d gold" % gold_cost(g)
-	if Sapstones.count(p, Reroll.stone_grade(g)) < 1:
-		return "needs a %s" % Sapstones.name_of(Reroll.stone_grade(g))
+	if not Sapstones.can_pay(p, g):
+		return "needs %s" % Sapstones.words(Sapstones.cost(g))
 	return ""
 
 
@@ -31,7 +31,7 @@ static func pay(p: PlayerProgress, g: GearItem) -> bool:
 	if blocker(p, g) != "":
 		return false
 	p.gold -= gold_cost(g)
-	p.items_held[Sapstones.item_id(Reroll.stone_grade(g))] = Sapstones.count(p, Reroll.stone_grade(g)) - 1
+	Sapstones.pay(p, g)
 	return true
 
 

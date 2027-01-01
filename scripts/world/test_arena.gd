@@ -1289,14 +1289,11 @@ func _on_siege_won() -> void:
 				drop_item(at + Vector3(2.0, 0, 2.0), _make_loot(d, mode))
 		else:
 			_drop_currency(at + Vector3(0, 0.5, 2.0), 20 + 6 * lvl, 0)
-	var stones: Array = rw.get("stones", [0, 0, 0])
-	var told: Array[String] = []
-	for g in 3:
-		if int(stones[g]) > 0:
-			Sapstones.add(progress, g, int(stones[g]))
-			told.append("%d %s" % [int(stones[g]), Sapstones.name_of(g)])
-	if not told.is_empty():
-		hud.message("Sapstones: %s. They reroll gear at the Forge and stir it at the Blightwell." % ", ".join(told), 9.0)
+	var stones := int(rw.get("stones", 0))
+	if stones > 0:
+		Sapstones.add(progress, stones)
+		hud.message("%s (you have %d). They reroll gear at the Forge and stir it at the Blightwell." % [
+			Materials.amount(Sapstones.ID, stones), Sapstones.count(progress)], 9.0)
 	hud.banner("SIEGE WON")
 	_stinger(&"cleared")
 	get_tree().create_timer(5.0, false).timeout.connect(func(): hud.banner(""))
@@ -2123,18 +2120,16 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Gloam Matriarch":
 			# Step 157 (GDD 18), as the Leviathan: her kill and sac counters, an Epic or better on the
-			# first clear, a Gloam Core, and a second core and one more roll for a burst sac.
+			# first clear, a Prime Heart, and a second one and one more roll for a burst sac.
 			var gm := e as GloamMatriarch
 			progress.add_kill(&"gloam_matriarch")
 			if gm.sac_broken:
 				progress.add_kill(&"sac_burst")
 			if DungeonRun.is_first_clear(progress, BlightrootHollow.ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, {"type": "material", "item": Tuning.GLOAM_CORE, "name": "Gloam Core",
-				"color": Color(0.55, 0.9, 0.35)})
+			drop_item(at, Materials.heart_drop())
 			if gm.sac_broken:
-				drop_item(at, {"type": "material", "item": Tuning.GLOAM_CORE, "name": "Gloam Core",
-					"color": Color(0.55, 0.9, 0.35)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
@@ -2151,9 +2146,9 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"mane_broken")
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			drop_item(at, {"type": "material", "item": Tuning.SUN_SEAL, "name": "Sun Seal", "color": Color(1.0, 0.8, 0.35)})
-			drop_item(at, {"type": "material", "item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)})
+			drop_item(at, Materials.heart_drop())
 			if so.is_mane_broken:
-				drop_item(at, {"type": "material", "item": Tuning.SUN_CORE, "name": "Sun Core", "color": Color(1.0, 0.7, 0.3)})
+				drop_item(at, Materials.heart_drop())
 			var sun_def := current_def().dungeon("sun")
 			if sun_def != null and sun_def.seal_flag != &"":
 				progress.quests_done[sun_def.seal_flag] = true
@@ -2163,18 +2158,16 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				(dungeon as DawnSanctum).grant_sunlens(player)
 		"Specimen Zero":
 			# Step 247 (R3-16) and 258 (R3-17), as the Matriarch: the kill and array counters, an Epic or better on
-			# the Crucible's first clear, a Zero Core, and a second core and one more roll for a broken array.
+			# the Crucible's first clear, a Prime Heart, and a second one and one more roll for a broken array.
 			# (Uniques roll below, as every boss's; records and goals read the counters and the clear.)
 			var sz := e as SpecimenZero
 			progress.add_kill(&"specimen_zero")
 			if DungeonRun.is_first_clear(progress, AetherworksField.CRUCIBLE_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, {"type": "material", "item": Tuning.ZERO_CORE, "name": "Zero Core",
-				"color": Color(0.45, 0.75, 1.0)})
+			drop_item(at, Materials.heart_drop())
 			if sz.is_array_broken:
 				progress.add_kill(&"array_broken")
-				drop_item(at, {"type": "material", "item": Tuning.ZERO_CORE, "name": "Zero Core",
-					"color": Color(0.45, 0.75, 1.0)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
@@ -2182,26 +2175,24 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 		"Astrarch":
 			# Step 331 (R4-20), as Specimen Zero: the kill and crown counters, the Star seal (the Starfall Sanctum's
 			# `quests_done` flag, which opens the citadel's door with the other two), an Epic or better on the first clear,
-			# and a Star Core (a second core and one more roll for a broken crown). Its uniques roll below.
+			# and a Prime Heart (a second one and one more roll for a broken crown). Its uniques roll below.
 			var ar := e as Astrarch
 			progress.add_kill(&"astrarch")
 			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
 			drop_item(at, {"type": "material", "item": Tuning.STAR_SEAL, "name": "Star Seal", "color": Color(1.0, 0.9, 0.6)})
-			drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
-				"color": Color(1.0, 0.85, 0.5)})
+			drop_item(at, Materials.heart_drop())
 			if ar.crown_broken:
 				progress.add_kill(&"astrarch_crown")
-				drop_item(at, {"type": "material", "item": Tuning.STAR_CORE, "name": "Star Core",
-					"color": Color(1.0, 0.85, 0.5)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
 			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
 		"Zenith Sovereign":
 			# Step 334 (R4-22) the kill and gem counters; step 340 (R4-24) the rewards, as the Royals': an Epic or better on
-			# the citadel's first clear, a Zenith Core (a second and one more roll for the crown broken, all three gems).
+			# the citadel's first clear, a Prime Heart (a second and one more roll for the crown broken, all three gems).
 			# Its uniques and Blightseeds roll below. The mode chain is R4-26's.
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
@@ -2213,11 +2204,9 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"sovereign_crownless")
 			if DungeonRun.is_first_clear(progress, SkyreachField.CITADEL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, {"type": "material", "item": Tuning.ZENITH_CORE, "name": "Zenith Core",
-				"color": Color(1.0, 0.92, 0.7)})
+			drop_item(at, Materials.heart_drop())
 			if crownless:
-				drop_item(at, {"type": "material", "item": Tuning.ZENITH_CORE, "name": "Zenith Core",
-					"color": Color(1.0, 0.92, 0.7)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			if dungeon != null and dungeon.has_method("open_portal"):
 				dungeon.open_portal()
@@ -2235,9 +2224,9 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			progress.quests_done[SkyreachField.SEAL_MOONWELL] = true
 			drop_item(at, {"type": "material", "item": Tuning.MOON_SEAL, "name": "Moon Seal",
 				"color": Color(0.7, 0.8, 1.0)})
-			drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
+			drop_item(at, Materials.heart_drop())
 			if lu.disk_broken:
-				drop_item(at, {"type": "material", "item": Tuning.MOON_CORE, "name": "Moon Core", "color": Color(0.6, 0.75, 1.0)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
@@ -2262,19 +2251,17 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"crown_broken")
 			if _disk_base >= 0 and int(progress.kills.get(&"disk_used", 0)) == _disk_base:
 				progress.add_kill(&"leviathan_no_disk")
-			# The first clear always gives an Epic or better, plus the slice's Prime Longblade.
+			# The first clear always gives an Epic or better, plus a Prime of the weapon you hold.
 			if DungeonRun.is_first_clear(progress, DrownedSpire.ID):
 				if not drops.is_empty():
 					drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-				var pl := SliceContent.prime_longblade()
+				var pl := SliceContent.first_prime(progress)
 				drop_item(at, {"type": "gear", "item": pl, "name": pl.full_name(),
 					"color": Color(1.0, 0.85, 0.3)})
-			drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
-				"color": Color(0.4, 0.9, 1.0)})
-			# Its crown broken (GDD 18): a second Spire Core and one more roll.
+			drop_item(at, Materials.heart_drop())
+			# Its crown broken (GDD 18): a second Prime Heart and one more roll.
 			if (e as SpireLeviathan).crown_broken:
-				drop_item(at, {"type": "material", "item": &"spire_core", "name": "Spire Core",
-					"color": Color(0.4, 0.9, 1.0)})
+				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null

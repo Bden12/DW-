@@ -541,17 +541,17 @@ func test_brood_pays_nothing() -> void:
 	_free([e, pc])
 
 
-## Evolution requirements can point at her (step 157): the core in the bag, the kill, the Hollow's records.
+## Evolution requirements can point at her (step 157): the Heart in the bag, the kill, the Hollow's records.
 func test_evolution_requirements_read_her_rewards() -> void:
 	var p := PlayerProgress.new()
 	var stats := StatBlock.new()
-	var item := EvolutionRequirement.make(EvolutionRequirement.Kind.ITEM, 0, Tuning.GLOAM_CORE)
+	var item := EvolutionRequirement.make(EvolutionRequirement.Kind.ITEM, 0, Tuning.PRIME_MATERIAL)
 	var kill := EvolutionRequirement.make(EvolutionRequirement.Kind.KILLS, 1, &"gloam_matriarch")
 	var clear := EvolutionRequirement.make(EvolutionRequirement.Kind.DUNGEON_MODE, 0, BlightrootHollow.ID)
 	clear.mode = Enums.Mode.HARD
-	check(not EvolutionService.is_met(item, p, stats), "no core yet")
-	p.inventory.add_material(Tuning.GLOAM_CORE)
-	check(EvolutionService.is_met(item, p, stats), "a Gloam Core in the bag meets an ITEM requirement")
+	check(not EvolutionService.is_met(item, p, stats), "no Heart yet")
+	p.inventory.add_material(Tuning.PRIME_MATERIAL)
+	check(EvolutionService.is_met(item, p, stats), "a Prime Heart in the bag meets an ITEM requirement")
 	p.add_kill(&"gloam_matriarch")
 	check(EvolutionService.is_met(kill, p, stats), "her kill counter meets a KILLS requirement")
 	p.record_clear(BlightrootHollow.ID, 800.0, Enums.Mode.NORMAL)

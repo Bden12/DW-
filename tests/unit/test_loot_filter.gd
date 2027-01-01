@@ -52,19 +52,18 @@ func test_salvage_pays_like_a_dismantle_and_skips_the_bag() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 5
 	var out := LootFilter.salvage(p, g, rng)
-	eq(out.gold, Dismantle.gold(g))
-	eq(p.gold, Dismantle.gold(g), "gold paid")
+	eq(p.gold, 0, "a weapon pays no gold")
 	eq(p.shards_carried, Dismantle.shards(g), "shards paid")
-	eq(int(p.inventory.materials.get(Dismantle.component_id(g), 0)), Dismantle.components(g), "components paid")
+	eq(Materials.count(p, Materials.PARTS), Dismantle.parts(g), "Weapon Parts paid")
 	check(p.inventory.gear.is_empty(), "never enters the bag")
 	eq(p.inventory.chip_count(chip.id()), 1, "its chip goes to the bag")
 	check(LootFilter.hud_line(g, out).begins_with("Auto-dismantled"), "HUD line")
 	var a := GearItem.of_armor(SliceContent.armor("Bark Plate"), Enums.Rarity.COMMON)
 	var before := p.gold
 	var ao := LootFilter.salvage(p, a)
-	eq(p.gold - before, maxi(1, roundi(Dismantle.gold(a) * Tuning.LOOT_FILTER_ARMOR_SHARE)), "armor pays a small share of gold")
+	eq(p.gold - before, maxi(1, roundi(a.sell_price() * Tuning.LOOT_FILTER_ARMOR_GOLD)), "armor pays a small share of gold")
 	check(p.gold - before < a.sell_price(), "far less than selling it")
-	eq(ao.components, 0, "armor has no family component")
+	eq(ao.parts, 0, "armor has no Weapon Parts")
 	check(LootFilter.salvage(p, _w(0, Enums.Rarity.RARE)).is_empty(), "a non-match is left alone")
 	_filter(0, 0)
 

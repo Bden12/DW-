@@ -70,9 +70,8 @@ func test_upgrade_and_graft_keep_everything() -> void:
 	check(up.glass and up.graft == glass.graft and up.graft_grade == 1, "the upgrade keeps glass and graft")
 	var rend := ChipDef.make(ChipDef.Family.TRIGGER, 3, Enums.Element.NEUTRAL, &"rend")
 	p.inventory.add_chip(rend)
-	p.items_held[Sapstones.item_id(0)] = 1
-	var made := Sapstones.graft_chip(p, rend.id(), Sapstones.ORDER[0], 0)
-	check(made != null and made.trig == &"rend" and not made.rule().is_empty(), "a grafted trigger chip still triggers")
+	rend.graft = Sapstones.ORDER[0]
+	check(not rend.rule().is_empty(), "a grafted trigger chip still triggers")
 
 
 func test_delta_never_drops_and_saves() -> void:

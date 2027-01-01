@@ -1,26 +1,50 @@
 class_name Dismantle
-## Dismantling bag weapons (GDD 06): gold, shards and the weapon family's upgrade component.
-## Components live in Inventory.materials (no bag slots) and are spent by PrimeUpgrade.
+## Dismantling bag weapons (GDD 06): Weapon Parts and shards, never gold (step 706: selling is for gold). Parts live in
+## Inventory.materials (no bag slots) and raise Prime weapons (PrimeUpgrade).
 
 
-static func component_id(g: GearItem) -> StringName:
-	return SliceContent.component_id(g.weapon.family)
-
-
-static func component_name(g: GearItem) -> String:
-	return SliceContent.component_name(g.weapon.family)
-
-
-static func components(g: GearItem) -> int:
-	return Tuning.DISMANTLE_COMPONENTS[g.grade()] + Tuning.DISMANTLE_RARITY_BONUS[g.rarity] + (g.prime_level if g.prime else 0)
-
-
-static func gold(g: GearItem) -> int:
-	return maxi(1, roundi(g.sell_price() * Tuning.DISMANTLE_GOLD_RATIO))
+## Weapon Parts `g` is worth by its grade and rarity.
+static func parts(g: GearItem) -> int:
+	return roundi(Tuning.PARTS_BY_GRADE[g.grade()] * Tuning.RARITY_VALUE[g.rarity])
 
 
 static func shards(g: GearItem) -> int:
-	return roundi(Tuning.DISMANTLE_SHARDS[g.grade()] * Tuning.FODDER_RARITY_VALUE[g.rarity])
+	return roundi(Tuning.DISMANTLE_SHARDS[g.grade()] * Tuning.RARITY_VALUE[g.rarity])
+
+
+## What was put into `g` that comes back when it is dismantled, or shattered by a Blightseed (step 706: both give the same):
+## {"parts", "hearts", "glass"}. Every Prime Heart, a share of the Weapon Parts (`Tuning.PRIME_REFUND`) and the Faultglass.
+static func refund(g: GearItem) -> Dictionary:
+	var out := {"parts": 0, "hearts": 0, "glass": Tuning.AETHERFORGE_COST if g.aetherforged else 0}
+	if g.is_weapon() and g.prime:
+		var spent := 0
+		for l in range(1, g.prime_level + 1):
+			spent += PrimeUpgrade.parts_needed(l)
+			if PrimeUpgrade.needs_material(l):
+				out.hearts += 1
+		out.parts = floori(spent * Tuning.PRIME_REFUND)
+	return out
+
+
+## Everything a dismantle of `g` gives but the disks: {"shards", "parts", "hearts", "glass"}.
+static func gains(g: GearItem) -> Dictionary:
+	var out := refund(g)
+	out.parts += parts(g)
+	out["shards"] = shards(g)
+	return out
+
+
+## "12 shards, 8 Weapon Parts, 1 Prime Heart" for `gains`, or a `pay` or a bulk sum of them.
+static func text(out: Dictionary) -> String:
+	var bits: Array[String] = []
+	if int(out.parts) > 0:
+		bits.append(Materials.amount(Materials.PARTS, out.parts))
+	if int(out.hearts) > 0:
+		bits.append(Materials.amount(Materials.HEART, out.hearts))
+	if int(out.glass) > 0:
+		bits.append(Materials.amount(Aetherforge.GLASS, out.glass))
+	bits.append("%d shards" % out.shards)
+	return ", ".join(bits)
 
 
 ## True for anything the player may regret losing: high grade, high rarity, or a Prime.
@@ -54,7 +78,7 @@ static func destroy_blocker(p: PlayerProgress, g: GearItem) -> String:
 	return ""
 
 
-## Destroys `g` for nothing (no gold, shards, components or disks). Its chips return to the bag first.
+## Destroys `g` for nothing (no Parts, shards or disks). Its chips return to the bag first.
 ## Returns true on success.
 static func destroy(p: PlayerProgress, g: GearItem) -> bool:
 	if destroy_blocker(p, g) != "":
@@ -86,8 +110,8 @@ static func roll_disks(rng: RandomNumberGenerator = null) -> Array:
 	return out
 
 
-## Dismantles `g`. Socketed chips go back to the bag. Returns {gold, shards, components, id, disks}
-## (disks: an Array of disk ids that were added) or an empty dictionary if refused (nothing changes then).
+## Dismantles `g`. Socketed chips go back to the bag. Returns `gains` and {"disks"} (an Array of disk ids that were added),
+## or an empty dictionary if refused (nothing changes then).
 static func dismantle(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
 	if blocker(p, g) != "":
 		return {}
@@ -96,25 +120,22 @@ static func dismantle(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator
 
 
 ## Pays out a dismantle of `g` (already out of the bag, or never in it: the loot filter) without any
-## check: gold, shards, components, bonus disks, and its socketed chips back to the bag.
+## check: `gains`, bonus disks, and its socketed chips back to the bag.
 static func pay(p: PlayerProgress, g: GearItem, rng: RandomNumberGenerator = null) -> Dictionary:
-	var out := {"gold": gold(g), "shards": shards(g), "components": components(g), "id": component_id(g),
-		"disks": roll_disks(rng)}
+	var out := gains(g)
+	out["disks"] = roll_disks(rng)
 	for id in out.disks:
 		p.inventory.add_disk(SliceContent.disk(id))
 	for c in g.chips:
 		if c:
 			p.inventory.add_chip(c)
-	p.gold += out.gold
 	p.shards_carried += out.shards
-	p.inventory.add_material(out.id, out.components)
+	give(p, out)
 	return out
 
 
-## Components a family's upgrade to `level` costs.
-static func upgrade_cost(level: int) -> int:
-	return Tuning.PRIME_COMPONENT_COST[clampi(level - 1, 0, Tuning.PRIME_COMPONENT_COST.size() - 1)]
-
-
-static func count(p: PlayerProgress, family: String) -> int:
-	return p.inventory.materials.get(SliceContent.component_id(family), 0)
+## Adds the materials of a `refund` or `gains` to the bag.
+static func give(p: PlayerProgress, out: Dictionary) -> void:
+	for k in [[Materials.PARTS, out.parts], [Materials.HEART, out.hearts], [Aetherforge.GLASS, out.glass]]:
+		if int(k[1]) > 0:
+			p.inventory.add_material(k[0], int(k[1]))

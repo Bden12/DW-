@@ -12,7 +12,7 @@ func _gamma_rifle() -> GearItem:
 	return GearItem.of_weapon(SliceContent.weapon("Rifle", Enums.Grade.GAMMA), Enums.Rarity.RARE)
 
 
-func test_costs_climb_and_milestones_take_a_stone() -> void:
+func test_costs_climb_and_gold_is_all_it_takes() -> void:
 	var g := _gamma_rifle()
 	var first := Masterwork.gold_cost(g)
 	eq(first, roundi(Tuning.PRICE_WEAPON[2] * Tuning.MASTERWORK_GOLD_SHARE / 10.0) * 10)
@@ -21,14 +21,10 @@ func test_costs_climb_and_milestones_take_a_stone() -> void:
 	var p := _p()
 	for i in 4:
 		check(Masterwork.upgrade(p, g), "Mk %d" % (i + 1))
-	check(Masterwork.needs_stone(g), "Mk 5 takes a Sapstone")
-	eq(Masterwork.blocker(p, g), "needs a Radiant Sapstone")
-	Sapstones.add(p, 2, 1)
 	var before := p.gold
 	var cost := Masterwork.gold_cost(g)
-	check(Masterwork.upgrade(p, g), "Mk 5 with the stone")
+	check(Masterwork.upgrade(p, g), "Mk 5")
 	eq(p.gold, before - cost)
-	eq(Sapstones.count(p, 2), 0, "the stone is spent")
 	check(Masterwork.gold_cost(g) > cost, "the price climbs")
 	var poor := _p(10)
 	eq(Masterwork.blocker(poor, g), "needs %d gold" % Masterwork.gold_cost(g))
@@ -43,13 +39,13 @@ func test_bonus_and_no_gold_loop() -> void:
 	var atk0 := g.atk()
 	var price0 := g.price()
 	var sell0 := g.sell_price()
-	var dis0 := Dismantle.gold(g)
+	var dis0 := Dismantle.gains(g)
 	g.masterwork = Tuning.MASTERWORK_MAX
 	near(g.atk(), atk0 * (1.0 + Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX), 0.001, "+20% ATK at the top")
 	check(Tuning.MASTERWORK_PER_LEVEL * Tuning.MASTERWORK_MAX <= 0.25, "a full masterwork stays under a grade step")
 	eq(g.price(), price0, "buy price unchanged")
 	eq(g.sell_price(), sell0, "sell price unchanged")
-	eq(Dismantle.gold(g), dis0, "dismantle gold unchanged")
+	eq(Dismantle.gains(g), dis0, "a dismantle gives no more")
 	check(Dismantle.needs_warning(g), "dismantling a masterworked piece asks twice")
 	var a := GearItem.of_armor(SliceContent.armor(SliceContent.ARMOR_FAMILIES[0], Enums.Grade.BETA))
 	var hp0 := a.stat_bonus().hp
@@ -76,19 +72,23 @@ func test_save_round_trip() -> void:
 	eq(SaveService._gear_from(d).masterwork, 0, "older saves read 0")
 
 
-func test_forge_stock_sells_stones_and_components() -> void:
+func test_cost_between_adds_up() -> void:
+	var g := _gamma_rifle()
+	eq(Masterwork.cost_between(g, 0, 4) + Masterwork.cost_between(g, 4, Tuning.MASTERWORK_MAX), Masterwork.cost_to_max(g))
+	eq(Masterwork.cost_between(g, 3, 3), 0)
+	eq(g.masterwork, 0, "asking changes nothing")
+
+
+func test_forge_stock_sells_sapstones_alone() -> void:
 	var p := _p(20000)
 	var s := Shop.forge_stock()
-	var stone: Dictionary = s.entries.filter(func(e): return e.type == "material" and e.mat == "stone" and e.grade == 1)[0]
+	eq(s.entries.map(func(e): return e.name), ["Sapstone"], "never Weapon Parts: gold would buy Prime levels")
+	var stone: Dictionary = s.entries[0]
 	eq(Shop.buy(p, stone, 2), "")
-	eq(Sapstones.count(p, 1), 2)
-	eq(p.gold, 20000 - 2 * Tuning.FORGE_SAPSTONE_PRICE[1])
+	eq(Sapstones.count(p), 2)
+	eq(p.gold, 20000 - 2 * Tuning.FORGE_SAPSTONE_PRICE)
 	eq(Shop.owned(p, stone), 2)
-	var comp: Dictionary = s.entries.filter(func(e): return e.type == "material" and e.mat == "component")[0]
 	var gold := p.gold
-	eq(Shop.buy(p, comp), "")
-	eq(int(p.inventory.materials.get(comp.id, 0)), 1)
-	eq(p.gold, gold - Tuning.FORGE_COMPONENT_PRICE)
 	var bogus := {"name": "?", "price": 10, "type": "mystery", "make": func(): return null}
 	gold = p.gold
 	check(Shop.buy(p, bogus) != "", "an unknown type is refused")
