@@ -50,7 +50,8 @@ func _next() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	vp.add_child(cam)
-	var model := ModelLibrary.item_shape(job[1])
+	var g: GearItem = job[1]
+	var model := ModelLibrary.item_shape(g) if g.is_weapon() else ArmorShapes.item_shape(g, true)
 	vp.add_child(model)
 	GearArt.frame(cam, model)
 	for i in 3:   # a few frames: an Ascended layer's materials are not ready on the first

@@ -7,14 +7,26 @@ extends RefCounted
 
 const ART_DIR := "res://art/armor/"
 
-## Part name -> the joint it hangs from ("hips" or "arms": one per arm, the left one mirrored).
-const PARTS := {&"chest": "hips", &"shoulder": "arms", &"belt": "hips", &"back": "hips"}
+## Part name -> how it hangs (docs/art/armor.md "Parts"): on the torso or the arms, and whether it is a mirrored pair.
+const PARTS := {
+	&"chest": {"on": "torso", "pair": false},
+	&"shoulder": {"on": "torso", "pair": true},
+	&"cap": {"on": "arms", "pair": true},
+	&"belt": {"on": "torso", "pair": false},
+	&"back": {"on": "torso", "pair": false},
+	# Deep gear's one mark, shown on Deep pieces only: on the left or right pauldron (modelled in the right one's
+	# space), or on a board.
+	&"mark_l": {"on": "torso", "pair": false, "deep": true},
+	&"mark_r": {"on": "torso", "pair": false, "deep": true},
+	&"mark": {"on": "torso", "pair": false, "deep": true},
+}
 const NODE_PREFIX := "Armor_"   ## every node `dress` adds is named with this
 
-## The reference torso the parts are modelled round (tools/blender/armor_kit.py): the shoulder joint
-## and the hips' height under the chest origin.
-const REF_SHOULDER := 0.21
-const REF_HIPS_Y := -0.26
+## The reference body the parts are modelled round (tools/blender/armor_kit.py).
+const REF_SHOULDER_X := 0.28
+const REF_ARM_X := 0.21
+const REF_HIPS_Y := -0.29
+const BOARD_TILT := deg_to_rad(30.0)   ## a worn board leans its top away from the back
 
 static var _meshes := {}   ## "family" -> {part: ArrayMesh}; "family/part@grade" -> ArrayMesh
 
@@ -81,30 +93,50 @@ static func _piece(a: ArmorDef, part: StringName, mats: Dictionary) -> MeshInsta
 
 ## Slot -> material. A family without a LOOKS row wears plain steel.
 static func materials(a: ArmorDef) -> Dictionary:
-	var look: Dictionary = LOOKS.get(a.family, LOOKS[""])
+	var look: Dictionary = LOOKS.get(a.family, LOOKS["Bark Plate"])
 	var grade := int(a.grade)
-	var p := ModelLibrary.grade_polish(grade)
+	var omega := grade == Enums.Grade.OMEGA
+	var trim: Color = ModelLibrary.GRADE_TRIM[grade] if omega else look.trim[grade]
 	var metal: Color = look.metal
-	var trim: Color = ModelLibrary.GRADE_TRIM[grade] if grade == Enums.Grade.OMEGA else look.trim[grade]
+	# Satin, coloured: weapons stay the polished steel.
 	return {
-		"metal": ModelLibrary._weapon_mat(metal, look.get("metallic", 0.5), lerpf(0.5, 0.3, p), 0.0),
-		"edge": ModelLibrary._weapon_mat(look.edge, look.get("metallic", 0.5), lerpf(0.4, 0.2, p), lerpf(0.0, 0.12, p)),
-		"dark": ModelLibrary._weapon_mat(trim, 0.5 if grade == 0 else 0.75, 0.45 if grade == 0 else 0.3,
-			0.8 if grade == Enums.Grade.OMEGA else 0.0),
-		"grip": ModelLibrary._weapon_mat(look.grip, 0.0, 0.8, 0.0),
+		"metal": ModelLibrary._weapon_mat(metal, 0.3, 0.55, 0.0),
+		"edge": ModelLibrary._weapon_mat(look.edge, 0.35, 0.45, 0.0),
+		"dark": ModelLibrary._weapon_mat(trim, 0.45 if grade == 0 else 0.65, 0.5 if grade == 0 else 0.35, 0.8 if omega else 0.0),
+		"grip": ModelLibrary._weapon_mat(look.grip, 0.0, 0.75, 0.0),
 		"cloth": ModelLibrary._weapon_mat(look.cloth, 0.0, 0.9, 0.0),
-		"glow": ModelLibrary._weapon_mat(look.glow, 0.0, 0.3, 1.1),
-		"bone": ModelLibrary._weapon_mat(look.get("bone", Color(0.86, 0.8, 0.66)), 0.0, 0.7, 0.0),
+		"glow": ModelLibrary._weapon_mat(ModelLibrary.GRADE_TRIM[Enums.Grade.OMEGA], 0.0, 0.3, 1.1),
+		"bone": ModelLibrary._weapon_mat(Color(0.86, 0.8, 0.66), 0.0, 0.7, 0.0),
 	}
 
 
-## Family -> {metal, edge, grip, cloth, glow, trim: [Alpha..Zeta]} (docs/art/armor.md). No saturated red, and
-## no blue glow but aether's.
+## Family -> metal, edge, grip, cloth and the trim ladder Alpha -> Zeta (docs/art/armor.md "Palettes"). No saturated
+## red, and no blue glow but aether's.
 const LOOKS := {
-	"": {"metal": Color(0.6, 0.64, 0.7), "edge": Color(0.85, 0.88, 0.94), "grip": Color(0.28, 0.19, 0.12),
-		"cloth": Color(0.35, 0.33, 0.4), "glow": Color(0.3, 0.85, 1.0),
-		"trim": [Color(0.25, 0.25, 0.28), Color(0.35, 0.36, 0.4), Color(0.75, 0.78, 0.82), Color(0.8, 0.65, 0.3),
-			Color(0.25, 0.2, 0.3), Color(0.95, 0.9, 0.75)]},
+	"Bark Plate": {"metal": Color("#6B5A3A"), "edge": Color("#A4915E"), "grip": Color("#332A1F"), "cloth": Color("#4F6137"),
+		"trim": [Color("#3A3630"), Color("#85572C"), Color("#9AA0A6"), Color("#B8923A"), Color("#3F7A52"), Color("#1F1A14")]},
+	"Tide Mail": {"metal": Color("#3F7F72"), "edge": Color("#A5D3C0"), "grip": Color("#1D3836"), "cloth": Color("#2E5A55"),
+		"trim": [Color("#38424A"), Color("#8A5E34"), Color("#B9C4C8"), Color("#C58A78"), Color("#5A4C8A"), Color("#15272A")]},
+	"Cinder Coat": {"metal": Color("#5F514B"), "edge": Color("#C08A52"), "grip": Color("#251F1E"), "cloth": Color("#7A4A2A"),
+		"trim": [Color("#3A3434"), Color("#95562E"), Color("#A5A29E"), Color("#C89432"), Color("#6A4A6E"), Color("#141010")]},
+	"Storm Harness": {"metal": Color("#4B5578"), "edge": Color("#D5CB8C"), "grip": Color("#23273A"), "cloth": Color("#39415F"),
+		"trim": [Color("#34363E"), Color("#8E6230"), Color("#C4C9D2"), Color("#C9A84A"), Color("#2E7A80"), Color("#111320")]},
+	"Gloam Shroud": {"metal": Color("#5D5066"), "edge": Color("#A595A8"), "grip": Color("#27222C"), "cloth": Color("#453A4E"),
+		"trim": [Color("#36333A"), Color("#7C5A40"), Color("#98949E"), Color("#8F8A5A"), Color("#4A6A62"), Color("#120F16")]},
+	"Bloodrust Cage": {"metal": Color("#7D5236"), "edge": Color("#BC906A"), "grip": Color("#30221B"), "cloth": Color("#57483A"),
+		"trim": [Color("#3B332E"), Color("#9A6434"), Color("#8C9094"), Color("#B08A3C"), Color("#4C6470"), Color("#1A100C")]},
+	"Scout Board": {"metal": Color("#5F7A4A"), "edge": Color("#BCD092"), "grip": Color("#222B20"), "cloth": Color("#42573A"),
+		"trim": [Color("#34383A"), Color("#8E6030"), Color("#B5BCC0"), Color("#C29A38"), Color("#2F6E70"), Color("#10150F")]},
+	"Sage Board": {"metal": Color("#9B8455"), "edge": Color("#DCC890"), "grip": Color("#2C2720"), "cloth": Color("#6E5C7A"),
+		"trim": [Color("#3C3834"), Color("#8C5C30"), Color("#C2C4CC"), Color("#C9A040"), Color("#3E4A88"), Color("#17130E")]},
+	"Bulwark Board": {"metal": Color("#7A7D70"), "edge": Color("#BABEAE"), "grip": Color("#2A2D2A"), "cloth": Color("#55604E"),
+		"trim": [Color("#353535"), Color("#90602F"), Color("#ACB2B8"), Color("#B89240"), Color("#35587A"), Color("#121312")]},
+	"Catalyst Board": {"metal": Color("#7E8A3A"), "edge": Color("#C6CF6C"), "grip": Color("#272B18"), "cloth": Color("#56632E"),
+		"trim": [Color("#393A30"), Color("#986A2E"), Color("#A9B0A4"), Color("#C4A244"), Color("#2E7C6A"), Color("#13160A")]},
+	"Siege Board": {"metal": Color("#6E6450"), "edge": Color("#B3A27A"), "grip": Color("#26231D"), "cloth": Color("#4E4434"),
+		"trim": [Color("#33312E"), Color("#86502A"), Color("#93989E"), Color("#AE8434"), Color("#3C4C66"), Color("#100E0B")]},
+	"Longsight Board": {"metal": Color("#56606A"), "edge": Color("#AEB9C0"), "grip": Color("#20252B"), "cloth": Color("#5E5140"),
+		"trim": [Color("#2F3134"), Color("#946634"), Color("#BFC6CC"), Color("#BE983E"), Color("#286068"), Color("#0E1013")]},
 }
 
 
@@ -134,68 +166,94 @@ static func _wear(model: CreatureModel, g: GearItem) -> void:
 	var a := g.armor
 	var mats := materials(a)
 	var fit: Dictionary = FIT.get(model.id, FIT[&"cindrel"])
-	var shoulder_y := _local(model.arms[0], model.hips).y if not model.arms.is_empty() else 0.3
 	for part: StringName in _family(a.family):
-		var f: Array = fit.get(part, [Vector3.ZERO, Vector3.ONE])
-		var offset: Vector3 = f[0]
-		var scale: Vector3 = f[1]
-		var joints: Array = model.arms if PARTS[part] == "arms" else [model.hips]
-		for i in joints.size():
+		var how: Dictionary = PARTS[part]
+		if how.get("deep", false) and not DeepGear.is_deep(g):
+			continue
+		for side: float in ([1.0, -1.0] if how.pair else [-1.0 if part == &"mark_l" else 1.0]):
 			var mi := _piece(a, part, mats)
 			if mi == null:
 				break
-			var joint: Node3D = joints[i]
-			var side := 1.0
-			if PARTS[part] == "arms":
-				side = 1.0 if joint.position.x >= 0.0 else -1.0
-			mi.name = "%s%s_%s_%d" % [NODE_PREFIX, ArmorDef.Slot.keys()[a.slot], part, i]
-			mi.position = Vector3(offset.x * side, offset.y, offset.z)
-			if part == &"chest" or part == &"back":
-				mi.position.y += shoulder_y
-			mi.scale = Vector3(scale.x * side, scale.y, scale.z)
-			joint.add_child(mi)
+			var at := Node3D.new()
+			at.name = "%s%d_%s_%s" % [NODE_PREFIX, a.slot, part, "l" if side < 0.0 else "r"]
+			var joint: Node3D = model.hips
+			var arm := _arm(model, side)
+			match part:
+				&"chest":
+					at.position = Vector3(0.0, fit.core[2], fit.core[3])
+					at.scale = Vector3.ONE * fit.core[0]
+				&"shoulder", &"mark_l", &"mark_r":
+					at.position = Vector3(fit.core[1] * side, fit.core[2], fit.core[3])
+					at.scale = Vector3(fit.core[0] * side, fit.core[0], fit.core[0])
+					if arm:
+						at.set_script(ArmorRoll)
+						at.arm = arm
+						at.side = side
+				&"cap":
+					if arm == null:
+						mi.free()
+						at.free()
+						continue
+					joint = arm
+					at.scale = Vector3(fit.core[0] * side, fit.core[0], fit.core[0])
+				&"belt":
+					at.scale = fit.belt
+				&"back", &"mark":
+					at.position = Vector3(0.0, fit.board[1], fit.board[2])
+					at.rotation.x = BOARD_TILT
+					at.scale = Vector3.ONE * fit.board[0]
+			joint.add_child(at)
+			at.add_child(mi)
 			_layers(mi, g)
 
 
-## `n`'s position in `of`'s space (an ancestor).
-static func _local(n: Node3D, of: Node3D) -> Vector3:
-	var t := n.transform
-	var p := n.get_parent() as Node3D
-	while p != null and p != of:
-		t = p.transform * t
-		p = p.get_parent() as Node3D
-	return t.origin
+## The arm on `side` (+1 right), or null.
+static func _arm(model: CreatureModel, side: float) -> Node3D:
+	for arm: Node3D in model.arms:
+		if arm.position.x * side > 0.0:
+			return arm
+	return null
 
 
-## form -> part -> [offset from the joint, scale]. "chest" and "back" are also lifted to shoulder height.
+## form -> "core": [scale, pauldron x, y, z], "board": [scale, y, z], "belt": scale. Metres from the hips joint
+## (docs/art/armor.md "Per-form fit").
 const FIT := {
-	&"cindrel": {},
-	&"pyrefang": {},
-	&"magmaul": {},
-	&"flarelock": {},
-	&"ashveil": {},
+	&"cindrel": {"core": [0.95, 0.33, 0.29, 0.0], "board": [0.70, 0.08, 0.24], "belt": Vector3(1.0, 0.85, 1.0)},
+	&"pyrefang": {"core": [1.1, 0.42, 0.70, 0.0], "board": [1.1, 0.40, 0.27], "belt": Vector3(1.05, 1.2, 0.8)},
+	&"magmaul": {"core": [1.3, 1.00, 1.00, 0.0], "board": [1.7, 0.55, 0.66], "belt": Vector3(2.4, 1.6, 1.6)},
+	&"flarelock": {"core": [1.15, 0.46, 0.47, 0.0], "board": [1.0, 0.22, 0.31], "belt": Vector3(1.35, 1.1, 1.1)},
+	&"ashveil": {"core": [1.0, 0.30, 0.41, 0.0], "board": [0.9, 0.18, 0.22], "belt": Vector3(0.95, 1.1, 0.7)},
 }
 
 
 # --- The item on its own -------------------------------------------------------------------------
 
-## The piece standing alone: its parts on the reference torso, as meshes under one node.
-static func item_shape(g: GearItem) -> Node3D:
+## The piece standing alone: a core as it is worn on the reference body, a board showing its outer face.
+## `small` (Bag rows, slots): a core shows one pauldron, large enough to read.
+static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 	var root := Node3D.new()
 	root.name = "Armor"
+	root.set_meta(&"family", g.armor.family)
 	var a := g.armor
 	var mats := materials(a)
 	for part: StringName in _family(a.family):
-		var sides := [1.0, -1.0] if PARTS[part] == "arms" else [1.0]
-		for side: float in sides:
+		if PARTS[part].get("deep", false) and not DeepGear.is_deep(g):
+			continue
+		if small and a.slot == ArmorDef.Slot.CORE and part != &"shoulder":
+			continue
+		var both: bool = PARTS[part].pair and not (small and part == &"shoulder")
+		for side: float in ([1.0, -1.0] if both else [-1.0 if part == &"mark_l" else 1.0]):
 			var mi := _piece(a, part, mats)
 			if mi == null:
 				break
-			if PARTS[part] == "arms":
-				mi.position = Vector3(REF_SHOULDER * side, 0.0, 0.0)
-				mi.scale.x = side
-			elif part == &"belt":
-				mi.position.y = REF_HIPS_Y
+			match part:
+				&"shoulder", &"mark_l", &"mark_r":
+					mi.position.x = REF_SHOULDER_X * side
+				&"cap":
+					mi.position.x = REF_ARM_X * side
+				&"belt":
+					mi.position.y = REF_HIPS_Y
+			mi.scale.x = side
 			root.add_child(mi)
 			_layers(mi, g)
 	return root
@@ -208,7 +266,7 @@ static func _layers(mi: MeshInstance3D, g: GearItem) -> void:
 		return
 	var m := ShaderMaterial.new()
 	m.shader = ModelLibrary.LAYER_SHADER
-	m.set_shader_parameter("veins", 1.0 if g.is_ascended() else 0.0)
+	m.set_shader_parameter("veins", 0.6 if g.is_ascended() else 0.0)
 	m.set_shader_parameter("vein_color", ModelLibrary.VEIN_COLORS.get(g.implicit, Color(0.95, 0.9, 0.7)))
 	m.set_shader_parameter("forged", 1.0 if g.aetherforged else 0.0)
 	m.set_shader_parameter("lantern", 1.0 if DeepGear.is_deep(g) else 0.0)

@@ -50,7 +50,7 @@ class Armor:
 
 def build(fid, builder):
     """Builds one family to art/armor/<fid>.glb; returns the triangles shown at each grade (all parts together,
-    the shoulder counted twice)."""
+    the shoulder and cap counted twice)."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bp._mats.clear()
     a = Armor(fid)
@@ -58,8 +58,10 @@ def build(fid, builder):
     tris = [0] * (bw.OMEGA + 1)
     for name, w in a.parts.items():
         ob = w.build()
+        if name.startswith("mark"):   # Deep gear only, and small: outside the budget
+            continue
         for g, n in enumerate(bw.shown_tris(ob)):
-            tris[g] += n * (2 if name == "shoulder" else 1)
+            tris[g] += n * (2 if name in ("shoulder", "cap") else 1)
     os.makedirs(SRC, exist_ok=True)
     open(os.path.join(SRC, ".gdignore"), "a").close()   # Godot must not import the .blend files
     bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, fid + ".glb"), export_format="GLB",
