@@ -1,7 +1,7 @@
 class_name GearThumbs
 extends Node
 ## The small weapon pictures on the Bag's rows (step 688): each look is rendered once, one at a time,
-## and kept as a texture, so sixty rows cost nothing to draw. Armor keeps its icon.
+## and kept as a texture, so sixty rows cost nothing to draw. Armor without a model keeps its icon.
 
 const SIZE := Vector2i(112, 112)
 
@@ -14,7 +14,7 @@ var _busy := false
 
 ## Fills `into` with the piece's picture, now or once it is drawn; the icon behind it then goes.
 func ask(g: GearItem, into: TextureRect) -> void:
-	if not g.is_weapon() or DisplayServer.get_name() == "headless":
+	if not GearArt.has_model(g) or DisplayServer.get_name() == "headless":
 		return
 	var key := GearArt.look_key(g)
 	if _cache.has(key):
@@ -50,7 +50,8 @@ func _next() -> void:
 	var cam := Camera3D.new()
 	cam.projection = Camera3D.PROJECTION_ORTHOGONAL
 	vp.add_child(cam)
-	var model := ModelLibrary.item_shape(job[1])
+	var g: GearItem = job[1]
+	var model := ModelLibrary.item_shape(g) if g.is_weapon() else ArmorShapes.item_shape(g, true)
 	vp.add_child(model)
 	GearArt.frame(cam, model)
 	for i in 3:   # a few frames: an Ascended layer's materials are not ready on the first

@@ -1141,6 +1141,16 @@ func _show_info(e: Dictionary) -> void:
 	_preview_wait = 0.15 if want != _held_preview else 0.0
 
 
+## The model in the hero column wears what you wear (nothing to do while it already does).
+func _wear_armor() -> void:
+	var at := _model_pivot.get_child_count() - 1
+	if at < 0:
+		return
+	var m := _model_pivot.get_child(at) as CreatureModel
+	if m:
+		ArmorShapes.dress(m, hero.progress.equipment.core, hero.progress.equipment.board)
+
+
 ## The model in the hero column holds `_preview`, or what you really hold.
 func _hold_preview() -> void:
 	if hero == null or _model_pivot.get_child_count() == 0 or _model_key.begins_with("who/") or _model_key.begins_with("form/"):
@@ -1419,7 +1429,7 @@ func _refresh_hero() -> void:
 	_hp_bar.tooltip_text = "HP %d / %d" % [hero.hp, hero.max_hp]
 	_mp_bar.max_value = hero.caster.max_mp
 	_mp_bar.value = hero.caster.mp
-	# The model: rebuilt only when the form, coat or weapon changes.
+	# The model: rebuilt only when the form, coat or weapon changes; armor is dressed onto it.
 	var key := "%s/%s/%d/%s" % [hero.form.id, Coats.worn(p), hero.weapon_item.uid if hero.weapon_item else -1, hero.weapon_item.aetherforged if hero.weapon_item else false]
 	if key != _model_key:
 		_model_key = key
@@ -1438,6 +1448,7 @@ func _refresh_hero() -> void:
 	elif _paper == 0 and _held_preview != null:
 		_preview = null
 		_hold_preview()   # leaving a Bag page: your own weapon back in hand
+	_wear_armor()
 	_show_compare({})
 
 

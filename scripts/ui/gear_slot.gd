@@ -37,6 +37,7 @@ func show_slot(g: GearItem, kind: String, color: Color) -> void:
 	_ring.add_theme_stylebox_override("panel", st)
 	if g and _art == null:
 		_art = GearArt.new()
+		_art.small = true
 		_art.set_anchors_preset(Control.PRESET_FULL_RECT)
 		_art.offset_left = 8
 		_art.offset_top = 8

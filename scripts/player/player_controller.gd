@@ -311,6 +311,13 @@ func _dress(f: CreatureFormDef) -> void:
 	attach_model(ModelLibrary.build(f.id, f.color, f.element, Coats.color(progress)), f.body_height)
 	if model:
 		_arm_model()
+		_armor_model()
+
+
+## The worn Armor Core and Board on the model (ArmorShapes).
+func _armor_model() -> void:
+	if model and progress:
+		ArmorShapes.dress(model, progress.equipment.core, progress.equipment.board)
 
 
 ## Puts on a coat (step 468): the model is made again in its colour.
@@ -335,6 +342,7 @@ func _held_shape() -> Node3D:
 func refresh_weapon_look(g: GearItem) -> void:
 	if model and g == weapon_item:
 		_arm_model()
+	_armor_model()
 
 
 ## The equipped weapon family's moves (MoveSets).
@@ -372,6 +380,7 @@ func recompute_stats(refill: bool = false) -> void:
 	caster.set_max_mp(stats.mp, refill, form.stats_at(progress.level).mp)
 	refresh_spells()
 	_sync_chip_rules()
+	_armor_model()
 
 
 func move_speed() -> float:

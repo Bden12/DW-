@@ -46,6 +46,7 @@ func _make_ghost() -> void:
 	if m != null:
 		m.mover = ghost
 		ghost.add_child(m)
+		ArmorShapes.dress(m, p.progress.equipment.core, p.progress.equipment.board)
 		var dark := StandardMaterial3D.new()   # a violet-black shape with a lit edge, on any floor
 		dark.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_DEPTH_PRE_PASS
 		dark.albedo_color = Color(0.1, 0.04, 0.2, 0.85)

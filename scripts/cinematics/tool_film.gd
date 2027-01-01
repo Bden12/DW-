@@ -31,7 +31,7 @@ var _face := Vector3.FORWARD
 
 ## Who is playing now, from the player in the world.
 static func who_is(p: PlayerController) -> Dictionary:
-	return {"form": p.form, "coat": Coats.color(p.progress), "weapon": p.weapon}
+	return {"form": p.form, "coat": Coats.color(p.progress), "weapon": p.weapon, "armor": [p.progress.equipment.core, p.progress.equipment.board]}
 
 
 func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> void:
@@ -39,6 +39,7 @@ func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> voi
 	var form: CreatureFormDef = who.get("form", null) if who.get("form", null) != null else SliceContent.pyrefang()
 	me = cast(form, who.get("coat", Color.WHITE))
 	tall = form.body_height
+	wear_armor()
 	var w: WeaponDef = who.get("weapon", null)
 	if w != null:
 		var held := ModelLibrary.weapon_shape(w)
@@ -231,3 +232,9 @@ func on_glass(on: Control, at: Vector3) -> Variant:
 		return null
 	var px := Vector2((camera.get_viewport() as SubViewport).size)
 	return camera.unproject_position(at) * on.size / px
+
+
+## The player's own Core and Board, as they walk into the film.
+func wear_armor() -> void:
+	var worn: Array = who.get("armor", [null, null])
+	ArmorShapes.dress(me.model, worn[0], worn[1])

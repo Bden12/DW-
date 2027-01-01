@@ -225,6 +225,11 @@ func _process(_delta: float) -> bool:
 				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Greatblade", Enums.Grade.BETA), Enums.Rarity.LEGENDARY, 2, 1.1))
 				inv.add_gear(GearItem.of_weapon(SliceContent.weapon("Longblade", Enums.Grade.GAMMA), Enums.Rarity.EPIC, 3, 0.98))
 				inv.add_gear(GearItem.of_armor(SliceContent.armor("Bark Plate", Enums.Grade.BETA), Enums.Rarity.EPIC, 1))
+				if OS.get_environment("CORE") != "":   # CORE="Tide Mail": one worn, at Delta (docs/art/armor.md)
+					var core := GearItem.of_armor(SliceContent.armor(OS.get_environment("CORE"), Enums.Grade.DELTA), Enums.Rarity.EPIC, 1)
+					inv.add_gear(core)
+					p.equipment.equip(core, p)
+					p.equipment.core = core   # whatever the level gate says, for the picture
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
 				for g in inv.gear.slice(2):   # step 377: the extra pieces are fresh loot

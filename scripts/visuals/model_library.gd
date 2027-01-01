@@ -3150,6 +3150,8 @@ const LAYER_SHADER := preload("res://scripts/visuals/shaders/weapon_layers.gdsha
 
 ## The weapon of a gear item, wearing its layers: Ascended veins, the Aetherforged rim and gleam, Deep gear's lamplight (null = bare hands).
 static func item_shape(g: GearItem) -> Node3D:
+	if g and g.armor:
+		return ArmorShapes.item_shape(g)
 	var root := weapon_shape(g.weapon if g else null)
 	if g:
 		dress_layers(root, g)

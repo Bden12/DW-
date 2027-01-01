@@ -1,10 +1,11 @@
 class_name GearArt
 extends Control
-## The picture at the head of a gear card (GDD 16 "The gear card", step 686): a weapon is its own model,
-## lit and held still in a small viewport; armor has no model, so it is an emblem drawn here. Behind both
+## The picture at the head of a gear card (GDD 16 "The gear card", step 686): a piece is its own model,
+## lit and held still in a small viewport; armor without one yet is an emblem drawn here. Behind both
 ## lie the rarity's light and rings: one more ring from Epic up, so the shelf says rarity by shape too.
 
 var gear: GearItem
+var small := false   ## a round gear slot: a core shows one pauldron
 var color := UiStyle.AQUA
 var _box: SubViewportContainer
 var _vp: SubViewport
@@ -27,7 +28,7 @@ func show_gear(g: GearItem) -> void:
 	if key == _key:
 		return
 	_key = key
-	if not g.is_weapon():
+	if not has_model(g):
 		if _box:
 			_box.visible = false
 		return
@@ -38,14 +39,19 @@ func show_gear(g: GearItem) -> void:
 	for c in _stage.get_children():
 		_stage.remove_child(c)
 		c.queue_free()
-	var model := ModelLibrary.item_shape(g)
+	var model := ArmorShapes.item_shape(g, small) if not g.is_weapon() else ModelLibrary.item_shape(g)
 	_stage.add_child(model)
 	frame(_cam, model)
 
 
+static func has_model(g: GearItem) -> bool:
+	return g.is_weapon() or ArmorShapes.has_model(g.armor)
+
+
 static func look_key(g: GearItem) -> String:
 	if not g.is_weapon():
-		return "armor/%d/%d" % [g.armor.slot, g.rarity]
+		return "armor/%s/%d/%d/%s/%s/%s" % [g.armor.family, g.armor.grade, g.rarity, g.implicit, g.aetherforged,
+			g.perk if DeepGear.is_deep(g) else &""]
 	return "%s/%d/%s/%s/%s" % [g.weapon.family, g.weapon.grade, g.implicit, g.aetherforged, g.perk if DeepGear.is_deep(g) else &""]
 
 
@@ -83,6 +89,9 @@ static func frame(cam: Camera3D, model: Node3D) -> void:
 		box = b if first else box.merge(b)
 		first = false
 	var at := box.get_center()
+	if model.name == "Armor":
+		_frame_armor(cam, model)
+		return
 	var dir := Vector3(1, 0.12, 0.25) if box.size.y >= box.size.x else Vector3(0.25, 1.0, 0.0)
 	dir = dir.normalized()
 	var up := Vector3(0, 0, -1) if absf(dir.y) > 0.9 else Vector3.UP
@@ -90,6 +99,39 @@ static func frame(cam: Camera3D, model: Node3D) -> void:
 	# A negative roll of the camera turns the point up and to the right.
 	cam.transform = Transform3D(basis.rotated(basis.z, deg_to_rad(-45.0)), at + dir * 10.0)
 	cam.size = maxf(box.size.z, maxf(box.size.x, box.size.y)) * 0.86
+
+
+## Armor's views (docs/art/armor.md "Palettes"): [yaw from the front, pitch down], degrees. Cores face -z, a
+## board's face +z.
+const ARMOR_VIEWS := {
+	"Bark Plate": [35.0, 30.0], "Tide Mail": [35.0, 22.0], "Cinder Coat": [60.0, 25.0], "Storm Harness": [20.0, 28.0],
+	"Gloam Shroud": [35.0, 20.0], "Bloodrust Cage": [45.0, 30.0], "Scout Board": [180.0, 12.0], "Sage Board": [180.0, 0.0],
+	"Bulwark Board": [155.0, 15.0], "Catalyst Board": [150.0, 35.0], "Siege Board": [150.0, -5.0], "Longsight Board": [180.0, 0.0],
+}
+
+
+static func _frame_armor(cam: Camera3D, model: Node3D) -> void:
+	var view: Array = ARMOR_VIEWS.get(model.get_meta(&"family", ""), [35.0, 25.0])
+	var pitch := deg_to_rad(view[1])
+	var dir := Vector3(0, sin(pitch), -cos(pitch)).rotated(Vector3.UP, deg_to_rad(view[0]))
+	var basis := Basis.looking_at(-dir, Vector3.UP)
+	# The box as this camera sees it, so a wide piece fills the card and a deep one is not cut.
+	var lo := Vector3.INF
+	var hi := -Vector3.INF
+	for n in model.get_children():
+		var mi := n as MeshInstance3D
+		if mi == null or mi.mesh == null:
+			continue
+		var box := mi.mesh.get_aabb()
+		for i in 8:
+			var p := basis.inverse() * (mi.transform * box.get_endpoint(i))
+			lo = lo.min(p)
+			hi = hi.max(p)
+	var at := basis * ((lo + hi) * 0.5)
+	cam.transform = Transform3D(basis, at + dir * 10.0)
+	var view_size := cam.get_viewport().get_visible_rect().size if cam.is_inside_tree() else Vector2.ONE
+	var aspect := view_size.x / view_size.y if view_size.x > 1.0 and view_size.y > 1.0 else 1.0
+	cam.size = maxf(hi.y - lo.y, (hi.x - lo.x) / aspect) * 1.12
 
 
 func _draw() -> void:
@@ -107,7 +149,7 @@ func _draw() -> void:
 			var a := TAU * k / 48.0
 			pts.append(Vector2(c.x + cos(a) * half.x, size.y * 0.84 + sin(a) * half.y))
 		draw_polyline(pts, Color(color, 0.55 - i * 0.12), 2.0, true)
-	if not gear.is_weapon():
+	if not has_model(gear):
 		_emblem(c, size.y * 0.38)
 
 

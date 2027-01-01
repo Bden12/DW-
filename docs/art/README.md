@@ -231,6 +231,8 @@ To edit a creature, change its builder in `build_creatures.py` and rebuild it; t
 
 A model at `art/models/<id>.glb` replaces the recipe and its animation entirely, and it needs its own clips. Prefer §5, which keeps the procedural animation.
 
+**Armor** (step 697) has its own page: [armor.md](armor.md).
+
 ## 6. Environment notes
 
 Built in step 13 for the Drowned Spire (see [GDD 09, The look](../gdd/09-world-dungeons.md#the-look-step-13)); the camp's look was built after the hub became its own area.
