@@ -58,7 +58,7 @@ shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 3, -38), ("s_
 shots("modes-1", "NORMAL  ·  HARD  ·  VERY HARD  ·  NIGHTMARE", ("m_stone", 1.8, 1, -38))
 shots("modes-2", "BOSSES LEARN A NEW ATTACK, UP TO THREE IN A ROW", ("m_rings", 0.6, 3, -29), ("m_wedge", 0.8, 2, -29))
 shots("modes-3", "BETTER GEAR GRADES IN EVERY MODE", ("v_fight", 0.3, 1, -30), ("f_astrarch", 1.6, 1, -30))
-shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("b_fall", 0.4, 1, -28), ("b_stair", 0.6, 1, -36))
+shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("b_fall", 1.3, 1, -28), ("b_stair", 0.6, 1, -36))
 shots("below-2", "THREE PUZZLES, THREE CHIMES, ONE KNELLBORN", ("b_locks", 0.9, 3, -34), ("b_tolmarrow", 1.9, 3, -28), ("b_vesper", 0.7, 2, -29))
 shots("distorted-1", "MODIFIERS AND CURSES, ONE REROLL", ("d_page", 1.0, 4, -38), ("d_dark", 0.2, 4, -31), ("b_klaxon", 0.3, 2, -30))
 shots("distorted-2", "PAYS IN AETHER CORES", ("d_court", 0.4, 3, -29), ("v_fight", 3.6, 2, -29))

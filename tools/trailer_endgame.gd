@@ -247,6 +247,9 @@ func _frail(share := 0.16) -> void:
 ## Plays like a person: closes in, a few blows, a charged one, a spell, slips round to a flank, parries now and then. `pack`: the flare when it
 ## is surrounded (the parry chain's burst), as in trailer.gd's p_burst.
 func _fight(pc: PlayerController, delta: float, reach := 2.2, pack := false) -> void:
+	for e in get_nodes_in_group("enemies"):
+		if e is Enemy and e.shield > 0.0:
+			_no_bubble(e)   # a big foe's shield hides it whole
 	if frames < rec_at - 6:
 		return
 	var act := PlayerInput.action(0, "block")
@@ -577,21 +580,24 @@ func s_b_stair() -> void:
 
 ## The Spire Leviathan falls in its own hall, as it does in a run.
 func s_b_fall() -> void:
-	var pc := await _distorted([], "cindrel", "Lance")
+	var pc := await _distorted([], "pyrefang", "Greatblade")
 	var room: AmbushRoom = arena.dungeon.rooms[4]
 	_put(pc, room.global_position + Vector3(0, 0, 2.5), room.global_position)
 	await _until(func(): return _leviathan() != null and _leviathan().stage == SpireLeviathan.Stage.SURFACED, 2400)
 	var yaw := _behind(pc, _leviathan())
+	var l := _leviathan()
+	var spot := l.global_position
 	_rec(func(tc: float, delta: float):
-		var l := _leviathan()
-		if l and not l.is_dead():
-			l.hp = maxf(l.hp, l.max_hp * 0.5) if tc < 0.9 else minf(l.hp, 1.0)
-		if tc > 1.3 and l and not l.is_dead():
+		if tc < 0.9:
+			l.hp = maxf(l.hp, l.max_hp * 0.5)
+			_fight(pc, delta, 4.5)
+		elif not _did.has("fell"):
+			_did["fell"] = true
+			_steer(pc, Vector3.ZERO)
 			l.phase = 3
 			l.hp = 0.0
 			l._on_died()
-		_fight(pc, delta, 4.5)
-		_ride(tc, delta, _between(pc, l, 0.5), [yaw - 80, 27, 14.5, 44, 1.6], [yaw - 58, 24, 12.0, 42, 1.6]))
+		_ride(tc, delta, pc.global_position.lerp(spot, 0.5), [yaw - 80, 27, 14.5, 44, 1.6], [yaw - 58, 24, 11.5, 42, 1.6]))
 
 
 func s_b_locks() -> void:
@@ -706,7 +712,7 @@ func s_d_court() -> void:
 # --- The Lantern Deep -----------------------------------------------------------------------------------------------
 
 func _deep(cave: int, best := 0, form := "cindrel", family := "Longblade") -> PlayerController:
-	var pc := await _world(form, family, Enums.Grade.DELTA, Enums.Mode.NORMAL, "Bark Plate", func(p): p.deep_best = best)
+	var pc := await _world(form, family, Enums.Grade.ZETA, Enums.Mode.NORMAL, "Bark Plate", func(p): p.deep_best = best)
 	if cave < 0:
 		arena.enter_deep(pc)
 	else:
@@ -1036,7 +1042,7 @@ func s_c_run() -> void:
 	_put(pc, at, at + Vector3.RIGHT)
 	_foe_list([["Gristlehop", 3.0, 0.0], ["Gristlehop", 4.4, 1.8], ["Gristlehop", 4.8, -1.6], ["Rustcarapace", 7.0, 0.4]], at, 1.2, Enums.Mode.NORMAL, 4)
 	_rec(func(tc: float, delta: float):
-		arena.hud._messages.clear()
+		arena.hud._log.hide()
 		arena.director._last_us = Time.get_ticks_usec() - int(delta * 1e6)   # a slow recording, and the run's clock is the real one
 		if tc > seconds * 0.5 and not _did.has("turn"):
 			_did["turn"] = true
