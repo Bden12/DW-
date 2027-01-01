@@ -172,3 +172,112 @@ def c_board(m, b, top):
 
 
 DESIGNS = {"a": (a_core, a_board), "b": (b_core, b_board), "c": (c_core, c_board)}
+
+
+# ============ B (replaces Halo): ARENA (bold rounded sport-of-the-future armor with a power pack) ============
+def d_core(m, b, top):
+    S, k, x, z = b.S, b.k, b.sx, b.sz
+    for s in SIDES:
+        # dark under-shell, the big rounded pad, a raised crest plate with its light strip
+        def pad(scale, dx, dy, a0, a1, slot, pipe, th=0.03):
+            r = 0.168 * k * scale
+            st = [(z - 0.135 * k * scale, x + dx, S - 0.07 * k + dy, r * 0.62, a0 + 12, a1 - 12),
+                  (z - 0.085 * k * scale, x + dx, S - 0.07 * k + dy, r * 0.96, a0, a1),
+                  (z + 0.04 * k, x + dx + 0.01 * k, S - 0.065 * k + dy, r * 1.04, a0, a1),
+                  (z + 0.13 * k * scale, x + dx + 0.015 * k, S - 0.055 * k + dy, r * 0.9, a0 + 4, a1 - 4),
+                  (z + 0.18 * k * scale, x + dx + 0.02 * k, S - 0.045 * k + dy, r * 0.52, a0 + 20, a1 - 20)]
+            m.dome(s, st, thick=th, slot=slot, pipe=pipe, pr=0.009)
+            return st
+        pad(1.0, 0.0, -0.035 * k, 20, 125, "grip", "")
+        main = pad(1.04, 0.0, 0.0, -48, 98, "metal", "edge")
+        crest = pad(0.80, 0.035 * k, 0.05 * k, -22, 64, "accent", "edge")
+        m.dome_line(s, crest, 0.55, r=0.013)
+        m.dome_line(s, main, 0.9, r=0.007)
+        if top:
+            fin = pad(0.62, 0.085 * k, 0.095 * k, -8, 55, "metal", "edge")
+            m.dome_line(s, fin, 0.5, r=0.009)
+            m.blade([(s * (x + 0.08 * k), S + 0.08 * k, z + 0.03 * k), (s * (x + 0.17 * k), S + 0.17 * k, z + 0.13 * k),
+                     (s * (x + 0.23 * k), S + 0.23 * k, z + 0.24 * k)], [0.055 * k, 0.045 * k, 0.012 * k], up=(s * 0.7, 0.7, 0), t=0.022, line=0.9)
+    # a thick raised collar and a wide chest yoke
+    t = [(-135, S - 0.06), (-90, S + 0.045), (0, S + 0.085), (90, S + 0.045), (135, S - 0.06)]
+    o = [(-148, S - 0.13), (-90, S - 0.035), (0, S - 0.035), (90, S - 0.035), (148, S - 0.13)]
+    m.shell(t, o, off=0.026, bulge=0.022, thick=0.03)
+    m.line(t, o, 0.28, off=0.026, bulge=0.022, r=0.008, u0=0.22, u1=0.78)
+    H = b.H
+    t = both([(0, H * 0.615), (60, H * 0.62), (150, H * 0.612)])
+    o = both([(0, H * 0.575), (60, H * 0.578), (150, H * 0.57)])
+    m.shell(t, o, off=0.02, slot="grip", pipe="edge")
+    if top:
+        for s in SIDES:
+            t = [(s * 128, H * 0.655), (s * 158, H * 0.65), (s * 180, H * 0.63)]
+            o = [(s * 128, H * 0.585), (s * 158, H * 0.57), (s * 180, H * 0.55)]
+            m.shell(t, o, off=0.03, slot="metal")
+
+
+def pod(m, p0, p1, r, glow=True):
+    """A smooth thruster pod from p0 (front, up) to p1 (the nozzle)."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    u = d.orthogonal().normalized()
+    v = d.normalized().cross(u)
+    def ring(f, rr):
+        return [p0 + d * f + (u * math.cos(2 * math.pi * i / 12) + v * math.sin(2 * math.pi * i / 12)) * rr for i in range(12)]
+    m.grid([ring(0.0, r * 0.05), ring(0.06, r * 0.6), ring(0.2, r * 0.95), ring(0.42, r), ring(0.43, r * 0.9)], "accent", closed=True)
+    m.grid([ring(0.43, r * 0.9), ring(0.75, r * 0.82), ring(0.92, r * 0.95)], "metal", closed=True)
+    m.grid([ring(0.92, r * 0.95), ring(1.0, r * 0.78), ring(0.94, r * 0.6)], "grip", closed=True)
+    m.grid([ring(0.94, r * 0.6), ring(0.945, r * 0.02)], "glow" if glow else "grip", closed=True)
+    m.tube(ring(0.42, r * 1.03), r * 0.1, "edge", closed=True)
+    m.tube(ring(0.75, r * 0.86), r * 0.08, "glow", closed=True)
+
+
+def d_board(m, b, top):
+    S, k, H = b.S, b.k, b.H
+    y = H * 0.69
+    zc = b.zc(y)
+    bz = b.radius(0, y, zc) + zc
+    t = both([(0, y + 0.12 * k), (18, y + 0.10 * k), (34, y + 0.02 * k)])
+    o = both([(0, y - 0.13 * k), (14, y - 0.10 * k), (32, y - 0.05 * k)])
+    m.shell(t, o, off=0.035, bulge=0.05, thick=0.035)
+    m.line(t, o, 0.5, off=0.035, bulge=0.05, r=0.018, u0=0.34, u1=0.66)
+    for s in SIDES:
+        if top:
+            pod(m, (s * 0.14 * k, y + 0.12 * k, bz + 0.04), (s * 0.27 * k, y - 0.17 * k, bz + 0.17 * k), 0.096 * k)
+            m.blade([(s * 0.20 * k, y + 0.05 * k, bz + 0.09 * k), (s * 0.42 * k, y + 0.12 * k, bz + 0.14 * k),
+                     (s * 0.62 * k, y + 0.24 * k, bz + 0.20 * k)], [0.085 * k, 0.068 * k, 0.014 * k], up=(0, 0.4, 1), t=0.022, line=0.92)
+            m.blade([(s * 0.23 * k, y - 0.06 * k, bz + 0.11 * k), (s * 0.40 * k, y - 0.07 * k, bz + 0.16 * k),
+                     (s * 0.53 * k, y - 0.04 * k, bz + 0.21 * k)], [0.052 * k, 0.04 * k, 0.01 * k], up=(0, 0.4, 1), t=0.018, line=0.85)
+        else:
+            pod(m, (s * 0.11 * k, y + 0.09 * k, bz + 0.035), (s * 0.19 * k, y - 0.13 * k, bz + 0.13 * k), 0.078 * k)
+
+
+DESIGNS["b"] = (d_core, d_board)
+
+
+def d_board(m, b, top):
+    """One sculpted pack: the canisters sunk into it, broad fins growing out of its sides."""
+    S, k, H = b.S, b.k, b.H
+    y = H * 0.745
+    zc = b.zc(y)
+    bz = b.radius(0, y, zc) + zc
+    # the pack body: a rounded shield of a shell, then a raised spine plate on it
+    t = both([(0, y + 0.20 * k), (24, y + 0.18 * k), (52, y + 0.05 * k)])
+    o = both([(0, y - 0.22 * k), (20, y - 0.15 * k), (50, y - 0.04 * k)])
+    m.shell(t, o, off=0.04, bulge=0.075, thick=0.05, pr=0.011)
+    t2 = both([(0, y + 0.165 * k), (9, y + 0.11 * k), (17, y + 0.03 * k)])
+    o2 = both([(0, y - 0.18 * k), (7, y - 0.09 * k), (16, y - 0.02 * k)])
+    m.shell(t2, o2, off=0.115, bulge=0.028, thick=0.04, slot="accent")
+    m.line(t2, o2, 0.5, off=0.115, bulge=0.028, r=0.017, u0=0.28, u1=0.72)
+    for s in SIDES:
+        pod(m, (s * 0.12 * k, y + 0.10 * k, bz + 0.045 * k), (s * 0.20 * k, y - 0.17 * k, bz + 0.12 * k), 0.062 * k)
+        root = (s * 0.17 * k, y + 0.04 * k, bz + 0.05 * k)
+        if top:
+            m.blade([root, (s * 0.42 * k, y + 0.13 * k, bz + 0.12 * k), (s * 0.68 * k, y + 0.29 * k, bz + 0.19 * k)],
+                    [0.125 * k, 0.105 * k, 0.018 * k], up=(0, 0.4, 1), t=0.028, line=0.9)
+            m.blade([(root[0], y - 0.07 * k, root[2]), (s * 0.40 * k, y - 0.09 * k, bz + 0.13 * k),
+                     (s * 0.55 * k, y - 0.06 * k, bz + 0.18 * k)], [0.085 * k, 0.062 * k, 0.012 * k], up=(0, 0.4, 1), t=0.022, line=0.85)
+        else:
+            m.blade([root, (s * 0.31 * k, y + 0.06 * k, bz + 0.09 * k), (s * 0.44 * k, y + 0.12 * k, bz + 0.13 * k)],
+                    [0.095 * k, 0.07 * k, 0.018 * k], up=(0, 0.4, 1), t=0.024, line=0.8)
+
+
+DESIGNS["b"] = (d_core, d_board)

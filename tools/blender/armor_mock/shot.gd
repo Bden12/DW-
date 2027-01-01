@@ -75,14 +75,15 @@ func _mock(m: CreatureModel, v: String, form: String, top: int) -> void:
 	var finish := {
 		# metal, edge, grip, metallic, roughness
 		"a": [Color("#2F4A86"), Color("#E9EEF6"), Color("#151A28"), 0.65, 0.22],
-		"b": [Color("#37425C"), Color("#4FC6FF"), Color("#1A2032"), 0.7, 0.28],
+		"b": [Color("#2E4374"), Color("#D5DDEB"), Color("#161A26"), 0.55, 0.3],
 		"c": [Color("#46557C"), Color("#E6CF8A"), Color("#1A1E2E"), 0.55, 0.3],
 	}
 	var l: Array = finish[v]
 	var mats := {
 		"metal": ModelLibrary._weapon_mat(l[0], l[3], l[4], 0.0),
-		"edge": ModelLibrary._weapon_mat(l[1], 0.3, 0.3, 0.55 if v == "b" else 0.0),
+		"edge": ModelLibrary._weapon_mat(l[1], 0.3, 0.3, 0.0),
 		"grip": ModelLibrary._weapon_mat(l[2], 0.1, 0.6, 0.0),
+		"accent": ModelLibrary._weapon_mat(Color("#C9A855"), 0.75, 0.28, 0.0),
 		"glow": ModelLibrary._weapon_mat(Color("#36BFFF"), 0.0, 0.3, 0.8 if top else 0.6),
 	}
 	var back := ModelLibrary.rest_in_model(m.hips, m).affine_inverse()

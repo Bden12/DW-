@@ -4,13 +4,15 @@ S="/home/user/DW-/docs/art/armor_sleek_%s.png"
 def font(n,b=True):
     return ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans%s.ttf"%("-Bold" if b else ""),n)
 W=1080
+import sys
+PICK=sys.argv[1] if len(sys.argv)>1 else ""
 NAMES={"a":("A","SLIPSTREAM","Aero shells and swept blades, like a fast jet"),
-       "b":("B","HALO","Thin glowing rings and floating light"),
+       "b":("B","ARENA","Bold rounded pads and a power pack, sci-fi sports armor"),
        "c":("C","CARAPACE","Smooth layered plates that hug the body")}
 def load(n,w,h):
     im=Image.open(D+n+".png").convert("RGB")
     if n.startswith("pyrefang"):
-        cw,ch=470,int(470*h/w)
+        cw,ch=520,int(520*h/w)
         im=im.crop(((560-cw)//2,(620-ch)//2,(560+cw)//2,(620+ch)//2))
     return im.resize((w,h),Image.LANCZOS)
 for v,(letter,name,line) in NAMES.items():
@@ -22,7 +24,7 @@ for v,(letter,name,line) in NAMES.items():
     d.text((30,100),line,font=font(32,False),fill=(170,220,255))
     d.text((CW//2,190),"TODAY",font=font(40),fill=(170,170,170),anchor="mm")
     d.text((CW+CW//2,190),"NEW: "+name,font=font(40),fill=(115,217,255),anchor="mm")
-    if v=="a":
+    if v==PICK:
         d.rounded_rectangle((W-300,30,W-24,92),14,fill=(115,217,255))
         d.text((W-162,61),"MY PICK",font=font(34),fill=(10,20,30),anchor="mm")
     y=230

@@ -1,2 +1,2 @@
 Rough mocks behind docs/art/armor_sleek_{a,b,c}.png (step 699). Paths point at a session scratch folder: change them before rerunning.
-Art director: pick A, but as a finish: keep each family's signature shape; fewer broader blades, an outline change per grade, shoulders slightly proud.
+Owner style reference (relayed by the front desk): sleek arena armor in the spirit of Ratchet: Deadlocked, not a copy. Look B is now "Arena" (the d_ functions; replaced Halo) and is the pick of the art director and the builder. Arena, when built: one sculpted pack per board family carrying that family's own shape, not canisters for all.
