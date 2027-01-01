@@ -1,7 +1,7 @@
 class_name GearArt
 extends Control
-## The picture at the head of a gear card (GDD 16 "The gear card", step 686): a weapon is its own model,
-## lit and held still in a small viewport; armor has no model, so it is an emblem drawn here. Behind both
+## The picture at the head of a gear card (GDD 16 "The gear card", step 686): a piece is its own model,
+## lit and held still in a small viewport; armor without one yet is an emblem drawn here. Behind both
 ## lie the rarity's light and rings: one more ring from Epic up, so the shelf says rarity by shape too.
 
 var gear: GearItem
@@ -27,7 +27,7 @@ func show_gear(g: GearItem) -> void:
 	if key == _key:
 		return
 	_key = key
-	if not g.is_weapon():
+	if not has_model(g):
 		if _box:
 			_box.visible = false
 		return
@@ -43,9 +43,14 @@ func show_gear(g: GearItem) -> void:
 	frame(_cam, model)
 
 
+static func has_model(g: GearItem) -> bool:
+	return g.is_weapon() or ArmorShapes.has_model(g.armor)
+
+
 static func look_key(g: GearItem) -> String:
 	if not g.is_weapon():
-		return "armor/%d/%d" % [g.armor.slot, g.rarity]
+		return "armor/%s/%d/%d/%s/%s/%s" % [g.armor.family, g.armor.grade, g.rarity, g.implicit, g.aetherforged,
+			g.perk if DeepGear.is_deep(g) else &""]
 	return "%s/%d/%s/%s/%s" % [g.weapon.family, g.weapon.grade, g.implicit, g.aetherforged, g.perk if DeepGear.is_deep(g) else &""]
 
 
@@ -83,6 +88,12 @@ static func frame(cam: Camera3D, model: Node3D) -> void:
 		box = b if first else box.merge(b)
 		first = false
 	var at := box.get_center()
+	if model.name == "Armor":
+		# Three-quarter from above and behind, where the game's camera sees the back and shoulders.
+		var from := Vector3(0.55, 0.6, 0.75).normalized()
+		cam.transform = Transform3D(Basis.looking_at(-from, Vector3.UP), at + from * 10.0)
+		cam.size = box.size.length() * 0.82
+		return
 	var dir := Vector3(1, 0.12, 0.25) if box.size.y >= box.size.x else Vector3(0.25, 1.0, 0.0)
 	dir = dir.normalized()
 	var up := Vector3(0, 0, -1) if absf(dir.y) > 0.9 else Vector3.UP
@@ -107,7 +118,7 @@ func _draw() -> void:
 			var a := TAU * k / 48.0
 			pts.append(Vector2(c.x + cos(a) * half.x, size.y * 0.84 + sin(a) * half.y))
 		draw_polyline(pts, Color(color, 0.55 - i * 0.12), 2.0, true)
-	if not gear.is_weapon():
+	if not has_model(gear):
 		_emblem(c, size.y * 0.38)
 
 

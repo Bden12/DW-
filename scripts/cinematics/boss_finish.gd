@@ -73,6 +73,8 @@ func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> voi
 	me = cast(form, who.get("coat", Color.WHITE))
 	tall = form.body_height
 	_arm(form)
+	var worn: Array = who.get("armor", [null, null])
+	ArmorShapes.dress(me.model, worn[0], worn[1])
 	_cast_boss(who.get("boss", boss_kind))
 	_rock = ShaderMaterial.new()
 	_rock.shader = ROCK

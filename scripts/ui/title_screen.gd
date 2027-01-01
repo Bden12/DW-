@@ -282,6 +282,7 @@ func _build_hero() -> void:
 	pivot.global_position = _hero_pos
 	pivot.rotation.y = SHOT_YAW + PI + HERO_TURN
 	pivot.add_child(hero)
+	ArmorShapes.dress(hero, progress.equipment.core, progress.equipment.board)
 	var g: GearItem = progress.equipment.weapon
 	if g and g.weapon:
 		hero.hold(ModelLibrary.item_shape(g))

@@ -1,7 +1,7 @@
 class_name GearThumbs
 extends Node
 ## The small weapon pictures on the Bag's rows (step 688): each look is rendered once, one at a time,
-## and kept as a texture, so sixty rows cost nothing to draw. Armor keeps its icon.
+## and kept as a texture, so sixty rows cost nothing to draw. Armor without a model keeps its icon.
 
 const SIZE := Vector2i(112, 112)
 
@@ -14,7 +14,7 @@ var _busy := false
 
 ## Fills `into` with the piece's picture, now or once it is drawn; the icon behind it then goes.
 func ask(g: GearItem, into: TextureRect) -> void:
-	if not g.is_weapon() or DisplayServer.get_name() == "headless":
+	if not GearArt.has_model(g) or DisplayServer.get_name() == "headless":
 		return
 	var key := GearArt.look_key(g)
 	if _cache.has(key):
