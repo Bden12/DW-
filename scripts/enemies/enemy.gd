@@ -349,7 +349,7 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	var g := StatBlock.make(d.growth[0], d.growth[1], d.growth[2], d.growth[3], d.growth[4], d.growth[5], d.growth[6])
 	var at := StatBlock.at_level(s, g, level)
 	var m := VariantRoller.mults(variant)
-	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.rank_hp_mult(variant, mode) * Difficulty.overload_hp_mult(overload)
+	at.hp *= m.hp * Difficulty.mode_hp_mult(mode) * Difficulty.rank_hp_mult(variant, mode) * Difficulty.overload_hp_mult(overload) * Tuning.by_mode(Tuning.BOSS_HP, p_kind, mode)
 	if d.get("boss", "") == "" and Encounter.ROLES.has(p_kind):
 		at.hp *= float(Tuning.KIND_HP.get(p_kind, Tuning.ROLE_HP.get(Encounter.role(p_kind), 1.0)))
 	at.defense *= m.def
