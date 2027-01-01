@@ -40,6 +40,8 @@ section for the area you touch, not the whole page.
    button, a line in `GameMenus.controls_text()` and a hint on the page.
 6. **The Compendium:** if the feature adds a stat, status, mode, enemy, hazard or weapon family, add its text to
    `scripts/ui/compendium_text.gd` (numbers are read from `Tuning` etc., never typed). `test_compendium.gd` fails otherwise.
+   A new field or dungeon event, wayside, walled-off room, ward or boss phase needs its row there too (`test_compendium_lists.gd`), and a boss that calls helpers a line in
+   `CompendiumPages.boss_calls`. "See X" must name a page's exact title (tested).
 7. **A new option** for it (show/hide, size): use the `settings-option` skill.
 8. **Test:** a unit test in `tests/unit/test_<feature>.gd` (any `test_*` method in that folder runs).
    Text and layout changes need only the unit tests (`tools/sh/check.sh`); a new HUD element in play needs `--smoke`.
