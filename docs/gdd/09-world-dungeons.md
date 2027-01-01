@@ -666,7 +666,7 @@ stuck; the bot never circles), and the bot checks it was stuck and hit while stu
 - **Briars**, from 3 s in: a red strip from wall to wall through where you stand (1.0 s on every mode), then thorns run down it at 14 m/s: step off, or hop the front.
   8% of max HP, x the mode as every hazard. The next runs the other way across, after 2.6 s of quiet (1.8 s from half health). None starts while two red marks are on you or during
   Hard's *Grasping roots*, and a bound player isn't cut.
-- **Openings:** each time he is stuck or kneels one comes through him, on the side you stand.
+- **Openings:** each time he is stuck or kneels one comes through him, on the side you stand; one already running that will still pass him counts as it, so two never cross at his side (step 695).
 - **Overgrowth** (half health; he had no phases before): a briar leaves root clumps in its wake for 7 s, solid to you and to shots, with gaps to walk through and never on you, him or a bulb.
   A charge into one breaks it and holds him 3.5 s instead of 2.5 ("Tangled!").
 - **Three rot bulbs:** burst within 4 m of him, by your blow or by his charge running it over, one rots his bark: 5 s on his knees, open from every side, +50% damage, the room at half pace.
@@ -1551,7 +1551,7 @@ The round rebuilt fourteen boss rooms after step 651 had set the numbers. Skille
 - Hard, sanity only (10 Spires): rooms 1.3x Normal's, the Leviathan 1.4x, disks 1.1x, against a wish of 1.5 to 2.5x. The disk line is clearly low: the 20 s wait (step 651) caps how many can be used. 5.0 falls a run, in line.
 - Left out: one Hollow run whose bot got stuck, two runs that died to Godot's sound crash (skill `test-scope`); the Spire seed was played again.
 - Tools: `balance_batch.py` for the pairs, `gulper_hands.gd` for the Wickgulper's real cave.
-- **Open, found by the unit sweep (`TEST_SWEEP=1`), from step 680:** the Thornwarden stuck or kneeling in the corner (15.8, -15.8) while an earlier briar still runs has 19% of his edge safe, where the standard wants a third (`test_step680.gd`, 4 of its cases).
+- **Found by the unit sweep (`TEST_SWEEP=1`), fixed in step 695:** the Thornwarden opening in a corner while an earlier briar still ran had 19% of his edge safe, where the standard wants a third.
 - The wide run, 48 jobs: 45 passed at once, the Aetherworks and Gloamfen fields and the Spire on a second go (a stuck bot, 3 jump links missed, a Leviathan felled before her lightning).
 
 ## Distorted dungeons (step 161 / 166)
