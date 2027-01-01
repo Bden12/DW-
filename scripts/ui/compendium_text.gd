@@ -175,7 +175,7 @@ static func stat_body(id: String) -> String:
 			out += B.table(["Rarity", "Item roll", "Chip slots", "Affixes"], rr)
 		"HP":
 			out += B.h("The rule")
-			out += B.p("You fall at 0. A knock-out costs %s of the shards you carry (banked shards are safe) and sends you back to camp." % B.pct(Tuning.KO_SHARD_LOSS))
+			out += B.p("You fall at 0. A knock-out costs %s of the shards you carry (banked shards are safe), and you wake at the last shrine you used, or in camp." % B.pct(Tuning.KO_SHARD_LOSS))
 			out += B.p("Raise it with levels, armor and the passive trees (HP nodes at the Shardkeeper)." )
 		"MP":
 			out += B.h("The rule")
@@ -299,34 +299,34 @@ const REACTION_TEXT := {
 ## strengths are read from Tuning.STATUSES by Compendium.
 const STATUS_TEXT := {
 	Enums.Status.BURN: {"what": "Fire eats at you: a share of the hit that lit it is dealt again every second.",
-		"from": "Ember Bolt and Flare Burst, the Burner, Ember-affinity enemies and their fields, steam.",
+		"from": "Ember Bolt and Flare Burst, Ember-affinity enemies and their fields, lasers, steam.",
 		"cure": "Cure Disk, Purge Disk or Minor Mend. A high Fire resistance shortens it."},
 	Enums.Status.BLEED: {"what": "A wound that keeps costing blood: a share of the hit, every second.",
-		"from": "Honed Axe and Talons hits; some enemy bites.",
+		"from": "Rend chips, Brittle and Rupture, and some enemy bites.",
 		"cure": "Cure Disk, Purge Disk or Minor Mend. No resistance helps."},
 	Enums.Status.POISON: {"what": "Venom ticks every second. Each stack has its own timer, so stacking keeps it going.",
 		"from": "Venom-affinity enemies, spore traps, Mirebulb clouds.",
 		"cure": "Cure Disk removes all stacks; Purge Disk or Minor Mend one stack. Dark resistance shortens it."},
 	Enums.Status.CHILL: {"what": "Cold slows your run. At full stacks it turns into Numb.",
-		"from": "Frost-affinity enemies and their fields, Torpor sigils, frost wards.",
+		"from": "Frost-affinity enemies and their fields, coolant, Torpor sigils, frost wards.",
 		"cure": "Cure Disk or Purge Disk. Water resistance shortens it. Moving out of the field stops new stacks."},
 	Enums.Status.NUMB: {"what": "Numbness slows every swing, shot and wind-up.",
-		"from": "Full Chill, Torpor sigils.",
+		"from": "Full Chill, Torpor sigils, and the reactions Conduct, Black Ice and Deep Freeze.",
 		"cure": "Cure Disk or Purge Disk. Water resistance shortens it."},
 	Enums.Status.SHOCK: {"what": "Charge builds with each stack. At full stacks you are jolted: a short stagger, and the stacks reset.",
-		"from": "Thunder wards in the gate siege and other Thunder effects.",
+		"from": "Static chips, Spark Coils in the gate siege, shock puddles and other Thunder effects.",
 		"cure": "Cure Disk or Purge Disk. Thunder resistance shortens it. Keep out of reach before the third stack."},
 	Enums.Status.WEAKEN: {"what": "Your blows (or its blows, on an enemy) deal less.",
-		"from": "Shade-affinity enemies and their fields, a commander's blight flask.",
+		"from": "Crush chips, Shade-affinity enemies and their fields, a commander's blight flask. Overload, Cauterize, Immolate, Lightning Rod, Septic and Blister leave it.",
 		"cure": "Cure Disk or Purge Disk. No resistance helps; it also wears off by itself."},
 	Enums.Status.EXPOSED: {"what": "You take extra damage from everything while it lasts.",
-		"from": "The Shatter reaction, a shell torn off with the Starhook, wards and some special effects.",
+		"from": "Mark chips, a counterburst (your third parry in a row), an enemy caught out while it waits for its turn, and a shell torn off with the Starhook. Shatter, Slag, Short Out and Exsanguinate leave it.",
 		"cure": "Cure Disk or Purge Disk. No resistance helps; avoid blows until it ends."},
 	Enums.Status.BIND: {"what": "You cannot move, though you can still swing and cast.",
-		"from": "A pack's pinning play (Mirebulb and friends).",
+		"from": "A pack's pinning play (Mirebulb and friends), grasping roots and snares. On an enemy, the Frostbite reaction.",
 		"cure": "It is short. Ground resistance shortens it, and disks end it."},
 	Enums.Status.BLIND: {"what": "Sight lost for a moment: it starts no new attack and stumbles at a slower pace.",
-		"from": "The Sunlens' beam on an enemy (no damage; 1.5 s, once per 6 s per enemy).",
+		"from": "The Sunlens' beam on an enemy (no damage), and the Neurotoxin reaction.",
 		"cure": "It is short and wears off by itself."},
 	Enums.Status.RALLIED: {"what": "An enemy buff: faster swings and faster movement.",
 		"from": "A commander's rally horn and war banner.",
@@ -609,7 +609,7 @@ const ENEMY_TEXT := {
 		"tell": "It lowers its antlers and the nodes rise; each line shows red 0.9 seconds before it goes live.",
 		"answer": "Break a node (a blow, a shot or the Starhook) and its lines go dark. Watch the order: step out of each lane in turn."},
 	"Patient Nine": {"what": "The Crucible's first mini-boss: the ninth subject, a long-limbed grafted hopper years in a tank. An experiment: Burn lasts half again as long on it.",
-		"special": "The pipe run, a chain of three pounces and, once hurt, the graft surge.",
+		"special": "The pipe run, a chain of three pounces, blasts from three tanks at once, a wide slam in the middle of the pen and, once hurt, the graft surge.",
 		"tell": "A bulge and sparks run along the pipes, then a red circle at the tank it will burst from; a red line before each pounce; it gulps at a tank before it heals.",
 		"answer": "Stay out of the circle: a burst that misses leaves it stuck in the tank. Smash the tanks so it has nothing to drink."},
 	"Bellwether": {"what": "The Rot Shepherd, the Knellborn of the Wether Barrow: a colossal rotting ram that led its flock underground with a piece of the great sky bell yoked on its shoulders.",
@@ -625,7 +625,7 @@ const ENEMY_TEXT := {
 		"tell": "A red cone before the wings, and a second just after through the same cone; a red circle for every blast. A silver ring left on the floor marks a spot that will sound again.",
 		"answer": "Whatever it rings sounds again in the same place, a little wider. Keep walking on in one direction and let the first pass draw the marks behind you; don't step back onto a silver ring. When Resound is over its voice is spent: strike then, and keep walking round it, ahead of the comets. Anywhere else, jump them."},
 	"Custodian": {"what": "The Crucible's second mini-boss: a security mech twice a Bulwark's size, guarding generator 3 on the Reactor's gantry. A robot: plated all round but its back.",
-		"special": "Lockdown, a low sweeping beam and the heat vent.",
+		"special": "Lockdown, a low sweeping beam, a stomp that marches at you, static rain once hurt, and the heat vent.",
 		"tell": "A red circle fills the floor before its laser posts rise; a red circle round it before the beam turns; steam pours from its back as it vents.",
 		"answer": "Break a post to step through the closing square; jump the low beam. After a Lockdown it vents for 2.5 s: hit its open back. Shock short-circuits it."},
 	"Spire Leviathan": {"what": "The boss of the Drowned Spire: a storm-serpent in four wells round a pylon.",
@@ -675,8 +675,8 @@ const ENEMY_TEXT := {
 const BOSS_TEXT := {
 	"Sluiceguard": {"phases": "It rotates three telegraphed specials: Shield Charge (a long line, then it barrels down it), Floodgate (a wide circle round itself) and Sluice Jets (four jets in a cross or an X). Its armour takes half damage unless you parried it in the last few seconds, and it drops the Spire Key."},
 	"Thornwarden": {"phases": "It rotates three telegraphed specials: a root ring (red circles round it; the roots bind), thorn lines (three red lines fanning toward you) and Uproot (a long red line, then it charges down it and sticks in the mud for 2.5 s: its bark is open and it takes half again as much). Its bark takes half damage from the front; its back is open. Its room fights too: a red strip lights from wall to wall where you stand and thorns race down it, and one comes through it whenever it is open: hit, step, hit. Below half health those briars leave a hedge of roots behind for a few seconds; stand behind it and a charge tangles in it for longer. Burst a rot bulb beside it, or lure its charge over one: its bark rots and it kneels for five seconds, open from every side. Clearing its room drops the Rot Key."},
-	"Patient Nine": {"phases": "It dives into a tank and runs through the overhead pipes (a bulge and sparks show where) to the tank nearest you; a red circle shows there for 0.8 s before it bursts out. If the burst catches nobody it is stuck half out of the tank for 2.5 s: it takes half again as much and its break gauge fills twice as fast. Three pounces (short, short, long) leave Shock puddles. Lasers in the pen's walls line up with you and fire, more of them as the fight goes on, and one crosses it whenever it is stuck or toppled: hit, step, hit. Below half health the pen's coolant vents wake and it drinks from an unbroken tank to heal a tenth of its health: smash the tank first, or stand in line with it and let the laser do it. At three quarters of its health it calls Elites, at a quarter a Super Elite, and nothing hurts it until they fall. Clearing its pen drops the Override Key."},
-	"Custodian": {"phases": "It rotates a Lockdown (a red circle, then four laser posts rise on a square round the gantry and close in for nine seconds; each post breaks in two blows, and breaking one darkens its two beams) and a low sweep (a red circle round it, then a beam from its chest turns once: jump it). When a Lockdown ends, however it ends, it vents heat for 2.5 s: the plates and shield are down, it takes half again as much damage and its break gauge fills twice as fast. Below half health the square closes tighter and the beam turns faster. A Shock at full stacks short-circuits it into the break gauge. The gantry cleans itself: a curtain of coolant crosses it from end to end, with one dry gap whose lane is blue, and it comes to the Custodian whenever it vents or topples: hit, step into the gap, hit. Shock plates go live by turns, two at first and four from half health. The curtain soaks it: lure it onto a live plate while it is wet and it short-circuits. Clearing the gantry frees generator 3."},
+	"Patient Nine": {"phases": "It dives into a tank and runs through the overhead pipes (a bulge and sparks show where) to the tank nearest you; a red circle shows there for 0.8 s before it bursts out. If the burst catches nobody it is stuck half out of the tank for 2.5 s: it takes half again as much and its break gauge fills twice as fast. Three pounces (short, short, long) leave Shock puddles. The pipes also overload: red circles at the three tanks nearest you, then they blast. And it hops to the middle for a wide slam that sends puddles out along three spokes: run to the rim. Lasers in the pen's walls line up with you and fire, more of them as the fight goes on, and one crosses it whenever it is stuck or toppled: hit, step, hit. Below half health the pen's coolant vents wake and it drinks from an unbroken tank to heal a tenth of its health: smash the tank first, or stand in line with it and let the laser do it. At three quarters of its health it calls Elites, at a quarter a Super Elite, and nothing hurts it until they fall. Clearing its pen drops the Override Key."},
+	"Custodian": {"phases": "It rotates a Lockdown (a red circle, then four laser posts rise on a square round the gantry and close in for nine seconds; each post breaks in two blows, and breaking one darkens its two beams) and a low sweep (a red circle round it, then a beam from its chest turns once: jump it). Between them it stomps: three red circles march toward you, so walk sideways. Below half health static rains on five red circles at once, one of them on you. When a Lockdown ends, however it ends, it vents heat for 2.5 s: the plates and shield are down, it takes half again as much damage and its break gauge fills twice as fast. Below half health the square closes tighter and the beam turns faster. A Shock at full stacks short-circuits it into the break gauge. The gantry cleans itself: a curtain of coolant crosses it from end to end, with one dry gap whose lane is blue, and it comes to the Custodian whenever it vents or topples: hit, step into the gap, hit. Shock plates go live by turns, two at first and four from half health. The curtain soaks it: lure it onto a live plate while it is wet and it short-circuits. Clearing the gantry frees generator 3."},
 	"Gloam Matriarch": {"phases": "A loop, not a timer: she croaks and swells (a red shadow fills where you stand), leaps, belly-flops (a pool of gloom is left) and sinks to the hips in the mud: that is your opening (more damage, the break gauge fills twice as fast, the venom sac can be hit from any side; from behind it can be hit at any time). Her tongue lashes down a red lane and drags you in; a miss lodges it for a short opening, and if it meets a root pillar she hauls the pillar down on herself: your longest opening, at double damage, once per pillar. Stay in front of her and she bites: a miss sticks her fangs. Each flop sends a low mudwave out: jump it. All the while she spits slow venom: each shot swells first, red arrows on the floor showing its way, then flies slower than you run. Fans come at you (step aside), rings have three gaps (walk to one), a spiral turns (walk round with it). A jump clears a shot, a guard stops it, pillars and walls eat it. After a long pattern she is winded: strike. Her gloom creeps, and pools that meet join up. Fire burns away everything that is joined: a fire spell, a fire weapon, or a coal from one of the two ember blooms (blue rings), which any blow knocks loose. If she is in the blaze she takes a heavy hit, more for a bigger web; the red circles show where not to stand. Left alone it dries up. Frogs left alive are eaten, and each one heals her. A full break gauge topples her. Lily (100–65% HP); Bloom (below 65%: the mere rises along the walls, spore blooms open on the islands in waves, the sac drives venom in from the far wall, row after row with open lanes, her pools spit at you, spores and her wake spread the gloom until she floods the floor and drowns it, she leaps twice in a row, and she dives to hunt you from under the mud: run from the wake, leave the red circle, strike as she sinks); Rot Tide (below 30%: a toxic tide rises on every side up to the outer islands; a valve on each side's dry edge drains it back to mud; gloom the tide feeds never dries, but fire runs along it and burns that side of the tide off for a while; she slams root lines toward you, erupts twice in a row and leaps three times, sinking only after the last). While the sac is whole, an egg clutch drops behind her at every 20% of her health as she heaves up: smash it before it hatches. Bursting the sac thins the rain, stops the brood, shrinks her pools, and pays a second Gloam Core."},
 	"Bellwether": {"phases": "The Tolling (100-65% HP): horn hook, poison rain, the Drive and the roots, then a Knell. The Rot (below 65%, opened by a Knell): the ground sours behind it as it walks and charges, a ghost ram runs beside each charge, the Rot Tide takes one half of the hall and then the other, and rings come in pairs. The Lost Flock (below 30%, opened by a Knell): its dead cross the hall from wall to wall with one gap, twice in a row, and once more while it tolls. The Knell works as every Knellborn's does: every different status on its shell helps, and unbroken it takes 35, 45 or 55% of your health by phase. The bell on its shoulders can be broken while it is open: the Knell is thinner from then on and the kill pays one more roll. The other Knellborn you have beaten ring back from the second phase on."},
 	"Klaxon": {"phases": "The Tolling (100-65% HP): pincer snap, the rails, Hammerfall and the low sweep, then a Knell; six plates of the deck go live together, again and again. Live Floor (below 65%, opened by a Knell): six more plates take turns with them, and the rest never go live; its core vents in marching spokes, and rings of a Knell come in pairs. The current keeps running while it is stuck, and at half pace while it is toppled: hit it from a dark plate. The Hammer Never Stops (below 30%, opened by a Knell): its bell beats time every two and a half seconds under everything else, and on each beat the deck arcs where you stand; Hammerfall is four blows, and the rails light while it tolls. The Knell works as every Knellborn's does: every different status on its shell helps, and unbroken it takes 35, 45 or 55% of your health by phase. The bell in its back can be broken while it is open: the Knell is thinner from then on and the kill pays one more roll. The other Knellborn you have beaten ring back from the second phase on."},
@@ -684,7 +684,7 @@ const BOSS_TEXT := {
 	"Tolmarrow": {"phases": "The Tolling (100-65% HP): claw slam, geysers, Bell Roll, a blow on a bell and the crossing tides, then a Knell. One of the hall's bells tolls every six seconds, and the nearest one as it falls; a roll that ends at a bell rings it. After it strikes a bell its claw is numb and it is open. High Water (below 65%, opened by a Knell): the hall floods along its walls, rings come in pairs, the bell across the hall answers each one, and a roll that hits a wall rings off it. The Drowned Peal (below 30%, opened by a Knell): rolls leave deep water behind, and the storm grid falls while it tolls. The Knell's bell breaks 12% faster for every different status on it, up to four; broken in time, it topples. Not broken, the third toll takes 35, 45 or 55% of your health by phase and no guard stops it. The piece of the bell on its back can be broken while it is open: the Knell is thinner from then on and the kill pays one more roll. A bell you strike beside it fills 22% of its break gauge, then needs twelve seconds before it can again. Every other Knellborn you have beaten rings back from the second phase on: it borrows their signature move, and pays more for it."},
 	"Wickgulper": {"phases": "Hungry (100-50% HP): Gulp, Snap, false lamps and Lunge among four glowcaps, which grow back a while after it eats them; it never takes the last. While it chokes it takes half again as much damage and its break gauge fills twice as fast, and its lure can be broken: after that it flings one false lamp instead of several, and pays an extra drop. Dark Water (below 50%): it drinks the Glimmerwick's lamp, all four of the cave's hazards are awake along the walls (two are from the start), and it lunges twice. A full break gauge topples it for five seconds, and it coughs the lamp up again. On Nightmare it drops a Fault Key as strong as its depth."},
 	"Lode Warden": {"phases": "Lamplight (100-65% HP): Rush, Rake and Slam under four lit posts. A post in the Rush's lane catches it for four seconds: your main opening (half again as much damage, the break gauge fills twice as fast, its lamps can be broken). A caught post goes dark; caught again, it comes down. All through the fight ore carts run the rails across the hall and loose iron is dragged through where you stand, also while it is open. A cart that runs into it while it is open hurts it, fills its gauge and cracks a lamp: get it caught across a rail. The Pull (below 65%): it hums, the iron on the walls flies to it down red lanes and you are dragged with it; walk away from it and be out of the ring when its hands meet. It wears the iron and takes about half damage until it throws it off, then lies open for three seconds. Every lamp you have broken weakens the Pull. It also goes for the posts that still burn and eats their light. When a post dies, creatures crawl in with lamps on their backs: kill one and its light burns where it fell for a while, holds off the Hush, and draws the next Rush. Lights Out (below 30%): it drinks the posts and the Glimmerwick's lamp. Only the lamps you freed and those the creatures drop hold off the Hush, and more creatures come whenever no light is left. The roof starts to fall. It dives and follows you: step out of the red ring, and if the last leap misses it is stuck half out of the ground. A full break gauge topples it."},
-	"Zenith Sovereign": {"phases": "A loop: one of its own moves, then the ring nearest the north line glows, eases onto it with a chime, and the Sovereign borrows that Royal's signature move; afterwards the ring locks to it for three seconds and the core is open (more damage, the break gauge fills twice as fast). Its crown has three gems, one per Royal: each can be struck only in its own ring's lock, and a broken gem takes that Royal's moves out of the rotation and darkens its ring. A full break gauge topples it. Phase 1 here: Alignment (100-65% HP)."},
+	"Zenith Sovereign": {"phases": "A loop: one of its own moves, then the ring nearest the north line glows, eases onto it with a chime, and the Sovereign borrows that Royal's signature move; afterwards the ring locks to it for three seconds and the core is open (more damage, the break gauge fills twice as fast). Its crown has three gems, one per Royal: each can be struck only in its own ring's lock, and a broken gem takes that Royal's moves out of the rotation and darkens its ring. A full break gauge topples it. Alignment (100–65% HP): one ring at a time. When a gem breaks the other two seal until the next phase, so each phase can silence one Royal. Conjunction (below 65%): the two rings nearest north line up together and their moves come as a pair: a pull, then the sweeping beam; falling stars over a low wave; or star lines, then a charge through them. Each blow of a pair is weaker, and the ring that came first stays locked for longer. At half health and again near a fifth, a pale echo of a Royal stands on a ring and winds up that Royal's move: kill it first and the move never comes. The Orrery Breaks (below 30%): the floor cracks red for three seconds, then all but the isles falls. A fall costs some health and puts you back on the last isle. It is shielded then, and your blows only spark: turn the Sunlens on the marked Sun isle's mirror, so the light bounces onto its crown. Straight light does nothing. The longer this phase lasts the faster the rings turn, but no warning gets shorter."},
 	"Astrarch": {"phases": "A loop, not a timer: Starfall (red rings, then craters), Constellation Lines (low, then tall, three at a time), Comet Charge (a red lane, then it runs on to the wall). After Starfall it kneels; a miss at the wall pins its antlers: both are your openings (more damage, the break gauge fills faster). Hook-pull a burning star into the antler crown, or strike the crown while it is pinned: broken, the lines go live two at a time. The stars on the walls fire a line at a time from the start, through its openings too (slower while it is toppled). Second phase: the stars circle the hall and fire two lines out of one star, some of them tall. Third: the lines cross where you stand, and stars keep falling, even while it kneels."},
 	"Specimen Zero": {"phases": "A loop, not a timer: its core flares (the beam's start lies red on the floor, a blue ring marks the gap), then the beam sweeps a full turn low (jump it) and a full turn tall with a gap (stand in the blue ring); then the harness overheats and vents: that is your opening (more damage, the break gauge fills twice as fast, the emitter array can be hit from any side; from behind it can be hit at any time). It lunges twice in a row (three times in Meltdown), each down a red lane into a slam that leaves a shock puddle and spits sparks, one where you stand; if the last lunge hit nothing its arm is pinned in the floor for a short opening. The containment line, a low beam from wall to wall, swings to and fro over it from the start, also while it is open: hit from one side, hop the line, hit from the other (it runs at half pace while it is toppled). A prism and the coolant receiver stand from the start: a blow turns the prism, a blue line on the floor shows where it would send a beam, and when that line reaches the receiver its next sweep over the prism floods the harness for a long vent. A full break gauge topples it. Containment (100–65% HP); Breach (below 65%: coolant channels split the floor into four platforms with rails across them, and three more prisms rise). Meltdown (below 30%): it tears free, faster and feral, and every blow sets you burning; reactor lasers cross the floor between its moves and belts drag you toward the coolant. While the array is whole, repair drones fly in as it weakens and tether to the harness: break them before the red line has held 5 s or the break gauge drains by half. Breaking the emitter array ends the full sweeps (only a short arc remains), sends the drones off, and the south wall's emitter fires through the prisms instead."},
 	"Lunarch": {"phases": "A loop, not a timer: wells and tide rings; after a tide ring it folds its wings and sinks to the isle: that is your opening (more damage, the break gauge fills twice as fast, and a star anchor appears over its back: hook up and strike the moon-disk). A full break gauge topples it. Waxing (100–65% HP); Gibbous (below 65%: the bridges fade sooner, it flies between the isles, and Mirror Phase splits it into two copies that hit but take no damage: the real one casts a shadow, and the Sunlens shows the copies at once); Full Moon (below 30%: low gravity over every isle, jumps float, and two tide rings come one after the other). Breaking the moon-disk ends Mirror Phase and pays one more roll. No move pushes you off an isle."},
@@ -764,3 +764,79 @@ const ELITE_TRAIT_TEXT := {
 	EliteTraits.Trait.FRENZIED: "Late in its life it hits harder and moves faster.",
 	EliteTraits.Trait.WARDED: "Resists every element strongly: elements barely help against it.",
 }
+
+# --- Fields and dungeons: what can turn up (step 713) ----------------------------------------------------------
+## Every kind a trip or a run can roll has a row: [what to do, what it pays]. Names come from the kits' own TITLES;
+## tests/unit/test_compendium_lists.gd holds each table to its kit, so a kind added there fails until it has a row here.
+
+## FieldEventKit.TITLES.
+const FIELD_EVENT_TEXT := {
+	&"meteor": ["Stay off the red circles while the stars fall, then break the crust in the crater.", "a rich aether bloom"],
+	&"traveler": ["Drive off the enemies round the traveller, then choose their thanks.", "disks, gold, or a while of taking less damage"],
+	&"elite": ["Break the war banner first: while it stands the pack is tougher and faster.", "shards and a chest"],
+	&"rockslide": ["Two waves drop in while rocks fall on red circles. Then break the crystal seam.", "shards"],
+	&"burrow": ["Move off the red circle as the first digger comes up, then beat them all.", "shards and gold"],
+	&"colour": ["A pack of one affinity feeds a crystal as it falls. Use the element it is weak to.", "shards and gold"],
+	&"surge": ["Stand in the ring until it is full. Smash the root pods on its rim: each one left adds an enemy to the next wave.", "a very rich bloom"],
+	&"scout": ["Beat the guards, then hit the cage until it breaks.", "disks, and the scout shows you a chest"],
+	&"cairns": ["Light all three cairns before the time runs out.", "a good chest"],
+	&"trader": ["Look over three things at half price. You may take one.", "a bargain"],
+	&"satchel": ["Something drags a chest about under the ground. Hit it each time it surfaces; only the true mound sheds gold.", "shards, gold and the chest"],
+	&"well": ["Drink for one of three boons, or pay for a wish.", "a boon for a few minutes; a wish may bring a chest or an Elite that holds one"],
+	&"wisp": ["Touch it, then run through its rings of light. Each ring buys a little time.", "shards, and a good chest for all of them"],
+	&"hunt": ["A named Rare roams the field. Follow its orange tracks on the map.", "double rewards and a rich bloom"],
+	&"supply": ["Clear the robots round the drop pod.", "a chest"],
+	&"specimen": ["Beat the Elite experiment that got loose.", "a researcher's note that studies a kind"],
+	&"malfunction": ["A Bulwark is stuck against a wall. Hit it while it can't fight back.", "shards and gold"],
+	&"cache": ["Turn the prism until its beam reaches the receiver and the laser fence goes off.", "an armor schematic"],
+}
+
+## DungeonEventKit.TITLES, CrucibleEvents.TITLES and WanderEvents.TITLES.
+const DUNGEON_EVENT_TEXT := {
+	&"runaway": ["Hit the chest each time it surfaces, three times in all.", "shards, gold and the chest"],
+	&"motes": ["Stand in the blue rings to catch the lights, and keep off the red ones.", "shards, and a chest if you catch enough"],
+	&"wager": ["Beat a wave, then take the pot or feed the flame for a harder one. The third brings an Elite.", "the pot, and a good chest after all three"],
+	&"altar": ["Give one thing: part of your health, a limp until you leave, or gold.", "a chest, a better chest, or shards"],
+	&"jaws": ["Stand in the skull's mouth to pull a jewel. Get out when the ring turns red.", "shards a jewel, then a chest"],
+	&"bound": ["An Elite in three chains. Every chain you break pays, and wakes it stronger.", "shards a chain, and a chest"],
+	&"clutch": ["Smash the egg clusters before they hatch.", "shards, and a chest if none hatched"],
+	&"bloom": ["Hold the blue ring until it is full, and step off the red circles.", "shards"],
+	&"cocoon": ["Clear the pack, then cut the delver free.", "Cure Disks and gold"],
+	&"tide": ["The floor turns red, then hurts. Climb onto the crates and fight from there.", "a chest on the top crate"],
+	&"stumps": ["Watch which stump hides the gold as they trade places, then pick.", "the cache, or a Hollowstump"],
+	&"hermit": ["Trade with him.", "Cure Disks and chips at half price"],
+	&"breach": ["Smash the cracked tanks before the brood inside hatches.", "shards, and a chest if none hatched"],
+	&"surge": ["The floor goes live after a red warning. Fight from the crates.", "shards and a chest on the crates"],
+	&"researcher": ["Clear the robots, then free the person under the rack.", "disks, gold and a lab log"],
+	&"racks": ["One Bulwark in the row is awake: its eye glows faintly. Leave the others asleep, or wake them for more of a fight.", "the rack's cache"],
+	&"drone": ["Trade with it. Its blue light means it is friendly.", "Cure Disks and chips at half price"],
+	&"overclock": ["Use the cover against an Elite Sentry and its squad.", "an extra drop when it falls"],
+}
+
+## DungeonEventKit.SEALED_KINDS: [name, what to do].
+const SEALED_TEXT := {
+	&"vault": ["Cave-in vault", "Opening the first chest starts the collapse. Take what you can, keep off the red circles and be out before the way in is blocked: caught inside, you limp until you leave the dungeon."],
+	&"hoard": ["Mimic hoard", "Some chests are mimics. Look for a lid that breathes, drool at the seam or a lock without a glint, and hit those before you open them."],
+	&"sands": ["Quicksand", "You sink while you stand still. Keep moving, jump, and rest on the stone slabs."],
+	&"den": ["Beast's den", "One named Elite in a room that fights beside it. Breaking a part of it weakens it."],
+	&"rift": ["Rift", "A short jump course that crumbles behind you. Reach the far end before the rift closes."],
+}
+
+## Wayside.KINDS: [name, what to do].
+const WAYSIDE_TEXT := {
+	&"launch": ["Launch pads", "Stay on a pad and it throws you onto the next, through a trail of shards."],
+	&"gust": ["Gust lane", "Run with the wind along the line of lights: it carries you much faster."],
+	&"hops": ["Hop trail", "Pads rise one after another up to a ledge with a small chest. Don't stop on them: they sink."],
+	&"herd": ["Stampede", "Harmless critters bolt when you come near. Touch the golden one before they dive into their burrows; it stumbles now and then."],
+	&"ruin": ["Leaning ruin", "Climb the broken steps to the crystal on top. Each step cracks as you land. Some towers are taller: the tallest has a ledge halfway that catches you and a chest on its crown."],
+}
+
+
+## "shard meteor" -> "Shard meteor".
+static func cap(s: String) -> String:
+	return s.left(1).to_upper() + s.substr(1)
+
+
+## A key the menus fix for themselves (it can't be rebound), by the device last used.
+static func menu_key(key_name: String, pad_token: String) -> String:
+	return "[b]%s[/b]" % PlayerInput.prompt_text(key_name, pad_token)

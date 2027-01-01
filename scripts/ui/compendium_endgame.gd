@@ -50,7 +50,7 @@ static func commas(n: int) -> String:
 static func activities(p: PlayerProgress) -> Array:
 	var hard := p.mode_unlocked(Enums.Mode.HARD)
 	return [
-		{"name": "Distorted dungeons", "open": hard, "opens": "Hard mode", "pays": "Aether Cores, shards, ascendancy feats", "why": "the only way to fill the element trees"},
+		{"name": "Distorted dungeons", "open": hard, "opens": "Hard mode", "pays": "Aether Cores, shards, ascendancy feats", "why": "the only source of the cores that element trees need"},
 		{"name": "Second floors", "open": hard, "opens": "Hard mode", "pays": "Bell Shards, good gear, Blightseeds", "why": "weapon tech in lumps, which %s and %s weapons ask for" % [Enums.GRADE_NAMES[Enums.Grade.ZETA], Enums.GRADE_NAMES[Enums.Grade.OMEGA]]},
 		{"name": "The Lantern Deep", "open": p.deep_open, "opens": "the Lode Shaft, once the Spire Leviathan falls", "pays": "deepglass, chests, its own gear, Blightseeds", "why": "an endless climb with a lamp that grows with you"},
 		{"name": "The Long Wager", "open": p.wager_open(), "opens": "the Zenith Sovereign falls, any mode", "pays": "Wagermarks, a best wave", "why": "a test of your build; its marks have no shop yet"},
@@ -398,7 +398,7 @@ static func _deep(c: Dictionary) -> Dictionary:
 	b += _why([
 		["Deepglass", "Marrow, the lampwright at the foot of the shaft, trades it for a wider lamp, slower Hush and bigger packs. That is what lets you go deeper. Each depth pays %s more of it." % B.pct(Tuning.DEEP_DEPTH.glass)],
 		["Chests on demand", "You pick the cave, so you can walk from cache to cache. Deep caves roll loot as Overload does, and that can start before you open Overload."],
-		["Gear found nowhere else", "Two boards, two cores and three weapons with perks made for the dark. See Lantern Deep gear on the gear pages."],
+		["Gear found nowhere else", "Two boards, two cores and three weapons with perks made for the dark. See Lantern Deep gear, under Armor, chips and relics."],
 		["Blightseeds", "The Lode Warden drops seeds for %s." % ", ".join(BlightSeeds.pool(&"lode_warden").map(func(t): return String(t).capitalize()))],
 		["Fault Keys", "On Nightmare the Wickgulper, in one cave of every %dth depth below the Gate, drops a key worth its depth's Overload level." % DeepChart.COLOSSUS_EVERY],
 		["A record", "Your deepest lampstead hangs on the records plaque in camp."]])

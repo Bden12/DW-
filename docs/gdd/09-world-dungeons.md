@@ -1592,7 +1592,7 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 - **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
 
 ### The Gloam Matriarch's overhaul (step 711)
-Owner: "much harder". Normal 169 to 440% of max HP a fight, Hard 104 to 318, Very Hard 117 to 500, Nightmare 174 to 498; all won. The table is in GDD 18 "The venom weave".
+Owner: "much harder". Normal 169 to 303% of max HP a fight, Hard 104 to 197, Very Hard 117 to 425, Nightmare 174 to 467; all won. The table is in GDD 18 "The venom weave".
 `tools/balance_targets.json` `gloamfen_boss` is set again around it.
 
 ## Distorted dungeons (step 161 / 166)

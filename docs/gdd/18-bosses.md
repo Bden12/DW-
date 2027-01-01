@@ -390,12 +390,12 @@ Slow shots are threaded through everything she does. They replace the falling ra
 
 | Mode (hands) | Damage | Falls | Fight | Hardest plain blow |
 |---|---|---|---|---|
-| Normal (average) | 169 to 440 | 0 to 1.0 | 85 to 128 s | 31 to 39 (a crit 54) |
-| Hard (skilled) | 104 to 318 | 0 to 0.75 | 86 to 164 s | 24 to 28 |
-| Very Hard (skilled) | 117 to 500 | 0 to 1.0 | 95 to 227 s | 19 to 28 |
-| Nightmare (skilled) | 174 to 498 | 0 to 0.25 | 120 to 223 s | 30 to 29 |
+| Normal (average) | 169 to 303 | 0 to 0 | 85 to 120 s | 31 to 38 (a crit 47) |
+| Hard (skilled) | 104 to 197 | 0 to 0 | 86 to 135 s | 24 to 26 |
+| Very Hard (skilled) | 117 to 425 | 0 to 0.25 | 95 to 210 s | 19 to 28 |
+| Nightmare (skilled) | 174 to 467 | 0 to 0.5 | 120 to 213 s | 30 to 32 |
 
-  Every fight was won. Dead air (`matriarch_lab.gd pace`) by phase: Normal 30 / 19 / 18 to 8 / 5 / 8%, Hard 31 / 21 / 18 to 10 / 5 / 9%. HP unchanged; her blows on Normal x1.3 to x1.6, above Normal
+  Every fight was won. Dead air (`matriarch_lab.gd pace`) by phase: Normal 30 / 19 / 18 to 9 / 6 / 9%, Hard 31 / 21 / 18 to 11 / 7 / 9% (the aim was 10; Hard's Lily misses by one). HP unchanged; her blows on Normal x1.3 to x1.6, above Normal
   x1.0 to x1.2 (`MATRIARCH_DMG_MULT`). On Nightmare over half of the damage is poison from the floor (tide, flood, gloom, spore clouds); the shots carry none.
   One whole pattern on a player who stands still is at most 2.7 shots' worth, about 47% of a bar on Normal (a shot is 17% unguarded).
 
