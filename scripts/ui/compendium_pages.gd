@@ -184,7 +184,7 @@ static func _rarity_entry(_c: Dictionary) -> Dictionary:
 		var better: Array = []
 		for r in d.mults:
 			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
-		drows.append([String(k).replace("_", " ").capitalize(), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
 			", ".join(better) if not better.is_empty() else "-"])
 	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
@@ -436,7 +436,7 @@ static func chip_entries(c: Dictionary) -> Array:
 ## which keeps the ones you haven't found secret.
 static func relic_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var rb := B.p("Relics are chosen by hand, in two slots. Slot 1 reshapes one weapon type (waves, rings, splits, echoes) and works only with that type; each weapon remembers the relic you gave it, and the game never swaps it for you. The relics of a type are trade-offs, not upgrades. Slot 2 holds a universal trigger relic (on parry, on kill, on a spell hit...) that works with any weapon; it opens after your first Spire Leviathan clear. Mark up to four favourite weapons on the weapons page (F, or L3 on a pad) and cycle them in play (Z, or D-pad left); you cannot swap mid-swing.")
+	var rb := B.p("Relics are chosen by hand, in two slots. Slot 1 reshapes one weapon type (waves, rings, splits, echoes) and works only with that type; each weapon remembers the relic you gave it, and the game never swaps it for you. The relics of a type are trade-offs, not upgrades. Slot 2 holds a universal trigger relic (on parry, on kill, on a spell hit...) that works with any weapon; it opens after your first Spire Leviathan clear. Mark up to %d favourite weapons on the weapons page (%s) and swap between them in play (%s); you cannot swap mid-swing." % [p.fav_weapons.size(), T.menu_key("F", "L3"), T.key("weapon_swap")])
 	var name_of := func(r): return r.display_name + (" ◄ worn" if (p.equipment.relic != null and p.equipment.relic.id == r.id)
 		or (p.equipment.relic2 != null and p.equipment.relic2.id == r.id) else "")
 	var all := SliceContent.relics()
@@ -450,13 +450,13 @@ static func relic_entries(c: Dictionary) -> Array:
 		"Your %s is a %s weapon." % [(c.w as WeaponDef).family, Enums.WEAPON_TYPE_NAMES[(c.w as WeaponDef).type]]])
 	var ub := B.p("These work with any weapon and go in slot 2, which opens with your first Spire Leviathan clear. Bosses drop more of them: see Boss uniques.")
 	ub += B.table(["Relic", "Effect"], all.filter(func(r): return r.slot == 2 and r.boss == &"").map(func(r): return [name_of.call(r), r.description]))
-	return [_e("Relics for one weapon type", "relic", rb, "SLOT 1"), _e("Relics for any weapon", "relic", ub, "SLOT 2"), _uniques_entry(c)]
+	return [_e("Relics for one weapon type", "relic", rb, "SLOT 1", {"names_buttons": true}), _e("Relics for any weapon", "relic", ub, "SLOT 2"), _uniques_entry(c)]
 
 
 ## Armor perks, cores and boards on a page each (step 554).
 static func armor_perk_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work. From Hard a drop may roll a glass perk instead (see Glass gear), and the Forge can reroll a perk or twist it into a glass one.")
+	var pb := B.p("Every armor piece that drops rolls one perk from its family's list. A perk changes how the piece plays, not just its numbers; the item's name and page say which it has. Shop armor has none. Perks on your core and your board both work. From Hard a drop may roll a glass perk instead (see Glass gear), and the Forge can reroll a perk. Stirring at the Blightwell may turn it into a glass one.")
 	var out: Array = []
 	for board in [false, true]:
 		var b := pb if not board else B.p("The same rules as for cores: a dropped board rolls one perk from its family's list.")
@@ -491,10 +491,10 @@ static func deep_gear_entry(c: Dictionary) -> Dictionary:
 ## Weapon perks, a page for each weapon type (step 554): 23 families on one page ran to 39 screens.
 static func weapon_perk_entries(c: Dictionary) -> Array:
 	var p: PlayerProgress = c.p
-	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop has a %s chance of a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name; from Hard it may be a glass perk instead, and the Forge can reroll it. Press P (pad Select) on the weapons page to choose your mastery perk." % [" / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))), B.pct(Tuning.MASTERY_SECOND_CHANCE)])
+	var wb := B.p("Weapons have two kinds of perk. MASTERY perks are fixed per family and unlock as your tech with that weapon type rises (%s). You pick which one is active on each weapon; a weapon has one slot, and an Epic or better drop has a %s chance of a second. A ROLLED perk comes with every weapon that drops (shop weapons have none) and shows after its name; from Hard it may be a glass perk instead, and the Forge can reroll it. Press %s on the weapons page to choose your mastery perk." % [" / ".join(Tuning.MASTERY_TECH.map(func(t): return str(t))), B.pct(Tuning.MASTERY_SECOND_CHANCE), T.menu_key("P", "Select")])
 	wb += B.p("The pages below list every perk by weapon type. A weapon's own page has the same list for that weapon alone.")
 	wb += B.table(["Mastery perk", "Opens at"], range(Tuning.MASTERY_TECH.size()).map(func(i): return ["No. %d" % (i + 1), "%d tech with the weapon's type" % Tuning.MASTERY_TECH[i]]))
-	var out: Array = [_e("How weapon perks work", "book", wb, "WEAPON EFFECTS")]
+	var out: Array = [_e("How weapon perks work", "book", wb, "WEAPON EFFECTS", {"names_buttons": true})]
 	for t in Enums.WeaponType.values():
 		var b := ""
 		var icon := "slash"
@@ -547,7 +547,7 @@ static func disk_entries(c: Dictionary) -> Array:
 	for id in SliceContent.DISK_IDS:
 		var d := SliceContent.disk(id)
 		dr.append([d.display_name, d.description, "%d gold" % d.price, str(p.inventory.disk_count(id))])
-	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them in the bag under Quick slots. After using one there is a %s pause before the next disk of any kind (%s after an HP Disk, %s after a Gate Disk)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"hp_disk_a")), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
+	var db := B.p("Disks are one-use items on quick slots (keys 1–4, D-pad down plus a button on a pad). Choose them under Equipment, Quick slots. After using one there is a %s pause before the next disk of any kind (%s after an HP Disk, %s after a Gate Disk)." % [B.secs(Tuning.DISK_COOLDOWN_DEFAULT), B.secs(Tuning.disk_cooldown(&"hp_disk_a")), B.secs(Tuning.disk_cooldown(&"gate_disk"))])
 	db += B.table(["Disk", "Effect", "Price", "You have"], dr)
 	db += B.note("The bag holds at most %d of each disk; more are lost. There are %d quick slots." % [Inventory.DISK_MAX, Tuning.QUICK_SLOTS])
 	out.append(_e("Disks", "disk", db, "CONSUMABLES"))
@@ -620,7 +620,7 @@ static func _affix_entry(c: Dictionary) -> Dictionary:
 		["Stat share ×"] + Tuning.AFFIX_PCT_GRADE_MULT.map(func(v): return B.mult(v)),
 		["Resistance ×"] + Tuning.ARMOR_GRADE_MULT.map(func(v): return B.mult(v))])
 	b += B.p("Each affix rolls %s to %s of its size. On armor, a stat or resistance affix leans to the family's own stats and element %s of the time, so a piece sharpens its archetype. All the shares on your gear and trees are added together, then multiply your flat stats once." % [B.mult(Tuning.AFFIX_ROLL[0]), B.mult(Tuning.AFFIX_ROLL[1]), B.pct(Tuning.AFFIX_FAMILY_LEAN)])
-	b += B.note("Gear from before shares came in had flat affixes; they turned into shares of the same worth when the save loaded. The Forge can reroll one affix (see The Forge).")
+	b += B.note("Gear from before shares came in had flat affixes; they turned into shares of the same worth when the save loaded. The Forge can reroll one affix (see Forge: reroll and masterwork).")
 	var sp := p.equipment.stat_pct()
 	b += B.example(["Your gear's shares now: " + ", ".join(Enums.Stat.values().filter(func(st): return sp.get_stat(st) != 0.0).map(func(st): return "%s +%s" % [GearItem.STAT_SHORT[st], B.pct(sp.get_stat(st))])) if Enums.Stat.values().any(func(st): return sp.get_stat(st) != 0.0) else "Your gear carries no stat shares yet."])
 	return _e("Affixes", "stats", b, "BONUS ROLLS")
@@ -629,7 +629,7 @@ static func _affix_entry(c: Dictionary) -> Dictionary:
 ## Glass chips and perks (step 169).
 static func _glass_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode the Blightwell's corruption can twist a perk into glass. Every downside adds up.")
+	var b := B.p("Glass gear is a trade: a big upside, and you take more damage from everything while you wear it. Glass chips and glass perks drop from Hard up; on any mode stirring a piece at the Blightwell can twist its perk into glass. Every downside adds up.")
 	var prow := []
 	for id in Tuning.GLASS_PERKS:
 		prow.append([GlassPerks.display_name(id), String(Tuning.GLASS_PERKS[id].slot).capitalize(), GlassPerks.describe(id).trim_prefix("GLASS: ")])
@@ -654,7 +654,7 @@ static func _glass_entry(c: Dictionary) -> Dictionary:
 ## Utility spells granted by armor (step 155).
 static func _spell_gear_entry(c: Dictionary) -> Dictionary:
 	var p: PlayerProgress = c.p
-	var b := B.p("Some armor grants a utility spell while you wear it. You put it in one of your two spell slots on the gear page's Spells row; take the armor off and that slot falls back to a spell of your form. Shop armor never grants one.")
+	var b := B.p("Some armor grants a utility spell while you wear it. You put it in one of your two spell slots under Equipment, Spells; take the armor off and that slot falls back to a spell of your form. Shop armor never grants one.")
 	var rows := []
 	for id in SliceContent.UTILITY_SPELLS:
 		var fams := SpellGrants.POOLS.keys().filter(func(f): return SpellGrants.POOLS[f].has(id))
@@ -779,12 +779,12 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 	b += B.table(["Layer", "Where", "Costs", "Can you change it?"], [
 		["Form", "Evolution Shrine (camp, or a rested shrine)", "meet its requirements", "No: evolving is for good. Earlier forms' trees and traits stay."],
 		["Minor trait", "Evolution Shrine", "free, once per form", "No"],
-		["Weapon and favourites", "Bag, weapons page (F marks a favourite, Z cycles)", "drops, shops", "Any time outside a swing"],
-		["Mastery perk", "Weapons page (P)", "tech with the type", "Any time"],
-		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll, Blightwell corruption"],
-		["Chips", "Bag, gear sockets", "drops, Chip Shop, fusion", "Free to take out"],
-		["Relics", "Gear page, two slots", "goals, drops", "Any time; slot 2 after the first Leviathan clear"],
-		["Spells", "Gear page, Spells row", "form spells, armor grants", "Any time"],
+		["Weapon and favourites", "Equipment, weapons page (%s marks a favourite, %s swaps)" % [T.menu_key("F", "L3"), T.key("weapon_swap")], "drops, shops", "Any time outside a swing"],
+		["Mastery perk", "Weapons page (%s)" % T.menu_key("P", "Select"), "tech with the type", "Any time"],
+		["Rolled perk, affix", "Comes with the drop", "-", "Forge reroll, or stirring at the Blightwell"],
+		["Chips", "Equipment, Socket chips", "drops, Chip Shop, fusion", "Free to take out"],
+		["Relics", "Equipment, two slots", "goals, drops", "Any time; slot 2 after the first Leviathan clear"],
+		["Spells", "Equipment, Spells", "form spells, learned spells, armor grants", "Any time"],
 		["Prime effects", "Forge", "first pick free", "Switch for %d / %d / %d gold" % Tuning.PRIME_SWITCH_FEE],
 		["Passive tree", "Shardkeeper", "shards", "Refund %s, or a respec stone for all" % B.pct(Tuning.TREE_REFUND)],
 		["Element trees", "Shardkeeper", "shards and Aether Cores", "Refund (all cores back), or a respec stone"],
@@ -795,7 +795,7 @@ static func _guide_entry(c: Dictionary) -> Dictionary:
 	b += B.example(["%s Lv %d on %s, holding a %s (%s, applies %s)." % [(c.form as CreatureFormDef).display_name, c.level, Enums.MODE_NAMES[c.mode], w.family, Enums.WEAPON_TYPE_NAMES[w.type], Enums.STATUS_NAMES[w.status] if w.status != Enums.Status.NONE else "no status"],
 		"Element on hits: %s. Relics: %s / %s." % ["none" if el[0] == Enums.Element.NEUTRAL else ChipDef.ELEMENT_NAMES[el[0]], p.equipment.relic.display_name if p.equipment.relic else "none", p.equipment.relic2.display_name if p.equipment.relic2 else "none"],
 		"Passive nodes: %d. Ascendancy points: %d of %d. Shards banked: %d." % [PassiveTrees.lineage(p.form_id).reduce(func(a, f): return a + PassiveTree.held(p, f).size(), 0), Ascendancy.earned(p), Ascendancy.MAX_POINTS, p.shards_banked]])
-	return _e("How to build your character", "book", b, "GUIDE")
+	return _e("How to build your character", "book", b, "GUIDE", {"names_buttons": true})
 
 
 ## Step 184: the forms, their numbers, and how to reach each.
@@ -954,7 +954,7 @@ static func enemy_entries(c: Dictionary) -> Array:
 	if not out.is_empty():
 		out.push_front(enemy_overview(c))
 	if unmet > 0:
-		out.append(_e("? ? ?", "lock", B.p("%d kind%s you have not met yet. Find them in the field and the Spire; each is added here the first time you see it, with its numbers and how to answer it." % [unmet, "" if unmet == 1 else "s"]),
+		out.append(_e("? ? ?", "lock", B.p("%d kind%s you have not met yet. Find them in the fields and dungeons; each is added here the first time you see it, with its numbers and how to answer it." % [unmet, "" if unmet == 1 else "s"]),
 			"UNKNOWN", {"tag": "× %d" % unmet, "disabled": true, "group": "Not met yet"}))
 	return out
 
@@ -1144,7 +1144,7 @@ static func hazard_entries(c: Dictionary) -> Array:
 # --- The camp, the world and the rest ------------------------------------------------------------------------------------
 
 static func _more(c: Dictionary, id: String) -> Dictionary:
-	return _e(T.MORE_TITLES[id][0], T.MORE_TITLES[id][1], more_body(id, c), "GUIDE")
+	return _e(T.MORE_TITLES[id][0], T.MORE_TITLES[id][1], more_body(id, c), "GUIDE", {"names_buttons": true} if id in ["tools", "kit"] else {})
 
 
 ## Camp, regions and goals.
@@ -1182,19 +1182,23 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.table(["Rule", "Value"], [
 				["Commander chance", B.pct(Tuning.COMMANDER_CHANCE) + " of field packs"],
 				["Underlings", "Warden %s / Mender %s" % [B.pct(Tuning.UNDERLING_ODDS.Warden), B.pct(Tuning.UNDERLING_ODDS.Mender)]],
+				["Elite in the ranks", "%s of field packs with a commander bring one for certain, in every region after the first" % B.pct(Tuning.LED_PACK_ELITE)],
+				["Time between two blows on you", "at least %s (%s), so each can be parried; now and then two land together on purpose" % [" / ".join(Tuning.CONTACT_GAP.map(func(v): return "%.2f s" % v)), " / ".join(Enums.MODE_NAMES)]],
 				["Melee attackers at once", str(EnemyProfiles.MELEE_TOKENS)],
 				["Ranged attackers at once", str(EnemyProfiles.RANGED_TOKENS)],
 				["Telegraphed specials at once", "%d (a third waits its turn)" % EnemyProfiles.SPECIAL_TOKENS],
 				["Orders last", B.secs(Tuning.ORDER_TIME)],
 				["Commander falls", "the squad staggers for %s" % B.secs(Tuning.BROKEN_STAGGER)],
 				["Mender", "heals %s of max HP every %s within %s m" % [B.pct(Tuning.MENDER_HEAL), B.secs(Tuning.MENDER_PULSE), B.num(Tuning.MENDER_RADIUS)]]], true)
+			b += B.h("What the others do while one attacks") + B.p("They don't just stand there. In a group of %d or more some block your open side and some raise a fence of light. Most kinds also have a trick of their own: it is on the enemy's page, with how to spoil it. An enemy whose trick you spoil sprawls, Exposed, for %s." % [Tuning.JOB_CROWD, B.secs(Tuning.JOB_OPEN)])
+			b += B.p("A fence warns for %s and stands for %s. Jump it, walk round it, or break it with %d blows. Running through costs %s of your HP (more on Hard and up) and slows you for a moment. There is always a way out." % [B.secs(Tuning.FENCE_WARN), B.secs(Tuning.FENCE_TIME), Tuning.FENCE_BLOWS, B.pct(Tuning.FENCE_SHARE)])
 			return b
 		"forge":
 			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from any main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
 			b += B.table(["A weapon gives, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Parts"] + Tuning.PARTS_BY_GRADE.map(func(v): return str(v))])
 			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Parts ×"] + Tuning.RARITY_VALUE.map(func(v): return B.mult(v))])
 			b += B.note("A Prime Heart is needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
-			b += B.p("The Forge does more: it switches a Prime weapon's effects (see Prime gear), rerolls one perk or affix on any piece, masterworks any piece, crafts lab schematics, sells Sapstones, and opens targeted chests. Those are under Chips, relics, tech and disks: The Forge: reroll and masterwork, and Targeted chests and the Curio Trader. Late on it also imprints a Prime, Aetherforges and Pure Cuts: The endgame, The road to a top weapon, puts it all in order.")
+			b += B.p("The Forge does more: it switches a Prime weapon's effects (see Prime gear), rerolls one perk or affix on any piece, masterworks any piece, crafts lab schematics, sells Sapstones, and opens targeted chests. See Forge: reroll and masterwork, and Chests and the Curio Trader. Late on it also imprints a Prime, Aetherforges and Pure Cuts: see The road to a top weapon, under The endgame, for the whole order.")
 			return b
 		"shardkeeper":
 			var rows := []
@@ -1214,12 +1218,9 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.example(["%s Lv %d needs %d XP to the next level." % [f.display_name, c.level, Leveling.xp_to_next(c.level)]])
 			return b
 		"siege":
-			var deals := SiegeOffers.new()
-			return B.p("The gate siege is a defence fight at the field's gate: rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. Waves overlap (the next comes out a little after the last, or at once if you use the Wardheart for bonus sap), and a sap-swollen walker pays extra if it does not leak. Every second wave the Wardheart may offer deals: a boon with a drawback, one or none, until the siege ends. In the Gloamfen's Blight Siege one lane floods before a wave, burrowing columns surface mid-lane, leeches latch onto wards, and the Blightheart's tether chokes a ward until you cut its knot. In the Aetherworks' Lockdown Siege drop pods land walkers mid-lane (a purple ring warns first), a switch beside each lane raises a laser fence that holds walkers for a few seconds (it blocks you too), and the Door Core fires sweeper beams and a Reboot pulse that stands wrecks up again unless you break its relay coil. Walkers are %s faster on Hard, up to %s on Nightmare. Leftover sap becomes sapstones, which graft passives onto chips at the Forge." % [
-				B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)]) \
-				+ B.table(["Wardheart deal", "You get", "It costs you"], SiegeOffers.ORDER.map(func(id): return [SiegeOffers.deal_name(id), deals.boon_text(id), deals.price_text(id)]))
+			return _siege_body()
 		"saving":
-			return B.p("The game saves by itself in camp and at shrines, and from Save game on the pause menu's first page. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe) and sends you back." % B.pct(Tuning.KO_SHARD_LOSS))
+			return B.p("The game saves by itself in camp and at shrines, and from Save game on the pause menu's first page. A run in progress is not saved: loading starts you in camp. A knock-out costs %s of the shards you carry (banked ones are safe), and you wake at the last shrine you used, or in camp." % B.pct(Tuning.KO_SHARD_LOSS))
 		"camp":
 			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
 			b += B.table(["Station", "What it is for"], [
@@ -1261,30 +1262,14 @@ static func more_body(id: String, c: Dictionary) -> String:
 					"open" if d.is_open(c.p) else d.unlock_text])
 			var b := B.p("Every region is a field (an outdoor valley) leading to a dungeon at its far end. Your map uncovers cell by cell as you walk.")
 			b += B.table(["Region", "Field", "Dungeons", "Opens"], rows)
+			if RegionDef.by_key("skyreach").is_open(c.p):
+				b += B.p("The Orrery Citadel's gate stands on the Skyreach's middle isle. It opens when you bring back all three Royal seals: each of the other three dungeons there keeps one.")
 			b += B.p("From Hard up each region has a second floor as well: %s. See Second floors." % ", ".join(below))
 			return b
 		"field":
-			return B.p("Between the camp's portal and the dungeon's gate. None of it is needed to go on, and all of it pays.") + B.table(["Thing", "What it gives"], [
-				["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
-				["Aether bloom", "A handful of shards, once a trip."],
-				["Field events", "Star showers, bloom surges, caged scouts, cairn lights, a will-o'-wisp to chase, a trader's bargains, a wishing well, a chest that runs away under the ground: rewards for a detour."],
-				["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
-				["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
-				["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones."]], true)
+			return _field_body(c)
 		"dungeon":
-			return B.p("What stands in the rooms, and what to do with it.") + B.table(["Thing", "What it gives"], [
-				["Shrines", "Restore HP and MP, cure statuses, and become your return point after a knock-out. Rest, then use it again to open evolution."],
-				["Secret walls", "Faint cracks that glint blue; any hit breaks them. Each dungeon hides a few rooms."],
-				["Trials", "A sealed room with a clock: clear every wave in time for a rich chest."],
-				["Urns", "Smash for coins and the odd item. One may be a mimic: it breathes and drips."],
-				["Hazards", "The floor warns in red before it hurts (see Hazards)."],
-				["Levers, keys, gates", "Open the way on; keys drop from guards or sit in side rooms."],
-				["Valves", "Hold the interact button by a valve: a short turn switches off its hazards or drains a stage of the Vat. Walking away stops the turn."],
-				["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
-				["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
-				["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
-				["Dungeon events", "Every dungeon hides event alcoves, and each run rolls a few, on any difficulty: a flame that bets on you, a skull with jewels in its throat, a champion in chains, falling lights, a stone that bargains, stumps that trade places, and more. What you have not met lately comes up first. A mark on the map shows them."],
-				["Walled-off rooms", "Every dungeon has rooms behind plain walls, and one or two open each run as you walk past: a vault that caves in, a hoard with mimics in it, quicksand round a treasure, a beast's den, a rift with a jump course. No mark and no crack gives them away. When a wall shudders, stand back and look in."]], true)
+			return _dungeon_body(c)
 		"ledger":
 			var b := B.p("The Shardkeeper keeps a Ledger of small goals. Claim a finished one there for its reward. Many pay more than shards: relics, respec stones and targeted chests. Some goals stay hidden until you meet them.")
 			var rows: Array = []
@@ -1312,7 +1297,8 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Loadouts", "%d saved sets: weapon, core, board, both relics and both spells. Chips stay in the gear they sit in." % Loadouts.SLOTS],
 				["Favourite weapons", "Up to %d weapons to swap between with one key, in a fight too." % c.p.fav_weapons.size()],
 				["Lock", "A locked piece can't be sold, dismantled, destroyed or given a Blightseed."],
-				["Loot filter", "Your own rules, read from the top: the first that fits a drop decides. A rule dismantles gear as you pick it up, recolours it on the ground, or keeps it, by weapon type, core or board, rarity, grade, chip slots and bonuses. It never dismantles Primes, relics or chips."],
+				["Loot filter", "Your own rules, read from the top: the first that fits a drop decides. A rule dismantles gear as you pick it up, recolours it on the ground, or keeps it, by weapon type, core or board, rarity, grade, chip slots and bonuses. Up to %d rules, and one setting by rarity and grade for everything else. A rule never dismantles a Legendary, a Mythic or a Prime. It is under Options too." % LootRules.MAX],
+				["Full item card", "%s on a piece opens its whole card: every number, perk and chip, and how it compares with what you wear." % T.menu_key("V", "RT")],
 				["Mark to sell or dismantle", "Mark many pieces, then sell or dismantle them in one go."]], true)
 			b += B.p("Before you sell: spare weapons dismantle into Weapon Parts for a Prime, and a spare Prime of the right type can be imprinted onto a better weapon.")
 			return b + B.example(["Bag: %d of %d. It grows by %d with each mode you open. Loot filter: %s." % [c.p.inventory.gear.size(), c.p.inventory.capacity, Tuning.BAG_PER_MODE, LootFilter.summary()]])
@@ -1323,3 +1309,95 @@ static func more_body(id: String, c: Dictionary) -> String:
 		"controls":
 			return GameMenus.controls_text()
 	return ""
+
+
+# --- What fields, dungeons and sieges hold (step 713) ---------------------------------------------------
+
+static func _region_open(c: Dictionary, key: String) -> bool:
+	return RegionDef.by_key(key).is_open(c.p)
+
+
+static func _event_rows(kinds: Array, title_of: Callable, text: Dictionary) -> Array:
+	return kinds.map(func(k): return [T.cap(title_of.call(k)), text[k][0], T.cap(text[k][1])])
+
+
+static func _field_body(c: Dictionary) -> String:
+	var b := B.p("Between the camp's portal and the dungeon's gate. None of it is needed to go on, and all of it pays.") + B.table(["Thing", "What it gives"], [
+		["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
+		["Aether bloom", "A handful of shards, once a trip."],
+		["Field events", "A ! on the map once you are near. Each trip rolls a different few: see below."],
+		["Waysides", "Small things to do in open ground, %d to %d a trip, each under a thin blue beam. No enemies, and nothing lost if you walk past. They are not on the map." % [Tuning.WAYSIDE_MIN, Tuning.WAYSIDE_MAX]],
+		["Ordeal", "One in each region: a challenge you may try as often as you like (see Ordeals)."],
+		["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
+		["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
+		["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones (see The gate siege)."]], true)
+	var kinds: Array = FieldEventKit.TITLES.keys().filter(func(k): return not k in GroundsEvents.KINDS)
+	if _region_open(c, "aetherworks"):
+		kinds.append_array(GroundsEvents.KINDS)
+	b += B.h("Field events") + B.table(["Event", "What to do", "Pays"], _event_rows(kinds, FieldEventKit.title_of, T.FIELD_EVENT_TEXT))
+	b += B.h("Waysides") + B.table(["Wayside", "What to do"], Wayside.KINDS.map(func(k): return T.WAYSIDE_TEXT[k]))
+	b += B.note("All of them pay shards. %s of the time a finished field event sends out a blue light: follow it to one more wayside." % B.pct(Tuning.WAYSIDE_CHAIN_CHANCE))
+	var own: Array = [[SaltmereFlats.NAME, "The Broken Aqueduct, a jump course over the river beside its bridge. A chest waits at the end."]]
+	if _region_open(c, "gloamfen"):
+		own.append(["Gloamfen", "Three Bloom Idols, each behind a jump course. Light all three and planks rise to the dungeon's gate. By the west shore a giant lily leaf takes you for a ride across the water: steer, hop the roots and catch the lights. Hit two roots in a row and you fall in."])
+	if _region_open(c, "aetherworks"):
+		own.append(["Aetherworks", "Three power relays, each at the end of a laser run. Lighting all three powers the doors, and each wakes its district's guards. Tripwires and Sentries raise an alarm: at three marks robots drop in, and quiet lowers it. The Proving Range is a fight against the clock, if you want one."])
+		own.append(["Lab terminals", "Read them. One may hold an armor schematic, a hint, or a study: you deal %s more damage to that kind for good." % B.pct(LabStudy.BONUS)])
+	if _region_open(c, "skyreach"):
+		own.append(["Skyreach", "The Starhook's trial comes first. Star murals on the walls work as lab terminals do. The Orrery Citadel's gate on the middle isle asks for three Royal seals."])
+	return b + B.h("In one region only") + B.table(["Where", "What is there"], own, true)
+
+
+static func _dungeon_body(c: Dictionary) -> String:
+	var p: PlayerProgress = c.p
+	var b := B.p("What stands in the rooms, and what to do with it.") + B.table(["Thing", "What it gives"], [
+		["Shrines", "Restore HP and MP, cure statuses, and become your return point after a knock-out. Rest, then use it again to open evolution."],
+		["Secret walls", "Faint cracks that glint blue; any hit breaks them. Each dungeon hides a few rooms."],
+		["Trials", "A sealed room with a clock: clear every wave in time for a rich chest."],
+		["Urns", "Smash for coins and the odd item. One may be a mimic: it breathes and drips."],
+		["Hazards", "The floor warns in red before it hurts (see Hazards)."],
+		["Levers, keys, gates", "Open the way on; keys drop from guards or sit in side rooms."],
+		["Valves", "Hold the interact button by a valve: a short turn switches off its hazards or drains a stage of the Vat. Walking away stops the turn."],
+		["Bloom plates", "Step on every plate before the time runs out; the plates sink as you go. A missed set resets."],
+		["Rot bulbs", "Hit one with anything (a blow, a shot, a spell): after a red-ringed fuse it bursts and rots the vine wall beside it. Stay out of its ring."],
+		["Jump courses", "Pads over a pool: some sink, some crack, a spore vent lifts you. A ring under you shows where you will land. A fall returns you to the last solid pad."],
+		["Dungeon events", "A mark on the map shows them. Every dungeon rolls a few each run, on any difficulty; what you have not met lately comes up first."],
+		["Walled-off rooms", "One or two open each run as you walk past. No mark and no crack gives them away. When a wall shudders, stand back and look in."]], true)
+	var kinds: Array = []
+	for key in ["saltmere", "gloamfen", "aetherworks", "skyreach"]:
+		if _region_open(c, key):
+			for k in DungeonEventKit.kinds_for(key):
+				if not k in kinds:
+					kinds.append(k)
+	b += B.h("Dungeon events") + B.table(["Event", "What to do", "Pays"], _event_rows(kinds, DungeonEventKit.title_of, T.DUNGEON_EVENT_TEXT))
+	b += B.h("Walled-off rooms") + B.table(["Room", "What to do"], DungeonEventKit.SEALED_KINDS.map(func(k): return T.SEALED_TEXT[k]))
+	if _region_open(c, "aetherworks"):
+		var runs: Array = [
+			["Trial of the Grid", "A power floor fires in patterns. Be on a lit tile when it does, jump the laser bar, then run along the lit trail to the main fuse. A mistake costs one of your %d fuses, never health." % GridTrial.FUSES],
+			["Trial of the Swarm", "Hit a tank as it glows and swells, and its whole line bursts empty. A dull tank lets one creature out and is wasted; %d wasted tanks end the try. Be quick through three rounds and the brood-mother comes out." % SwarmTrial.BOIL]]
+		if p.quests_done.has(SkyreachField.SEAL_DAWN):   # a secret of the sanctum: told once its boss has fallen, and not where
+			runs.append(["Flare run", "Hidden in the Dawn Sanctum. Stand on the sun-plate and the dawn follows you down a long hall. Rest in a pillar's shade before it falls, pass the flares on their beat, and turn a mirror to hold the light back."])
+		b += B.h("Runs and trials you can repeat") + B.p("They start when you stand on the plate. Losing costs you nothing but the try. Any finish opens the chest, and a better one makes it a rich one: Bronze, Silver or Gold.")
+		b += B.table(["Run", "What to do"], runs, true)
+	return b
+
+
+static func _siege_body() -> String:
+	var b := B.p("The gate siege is a defence fight at the field's gate. Rot-touched walkers follow their lanes to the Wardheart, and you build wards on plinths to stop them, with sap you earn. When one gets through, a band on your screen names the lane. Lose the Wardheart and you can try again at once.")
+	b += B.table(["Part of the siege", "What to know"], [
+		["Waves", "They overlap: the next comes out a little after the last, or at once if you call it at the Wardheart for bonus sap. A sap-swollen walker pays extra if it doesn't get through."],
+		["Deals", "After every second wave the Wardheart may offer boons, each with a drawback. Take one or none; it lasts until the siege ends. A star on the map leads you to an open offer."],
+		["Leftover sap", "Becomes Sapstones, for rerolls at the Forge and stirring at the Blightwell."],
+		["Harder modes", "Walkers are %s faster on Hard, up to %s on Nightmare." % [B.pct(GateSiege.HARD_SPEED - 1.0), B.pct(GateSiege.NIGHTMARE_SPEED - 1.0)]]], true)
+	b += B.h("Wards") + B.table(["Ward", "What it does", "Top level, one of"], WardDef.ORDER.map(func(id):
+		var d: Dictionary = WardDef.DATA[id]
+		return [d.name, d.desc, " ".join(WardDef.forks(id).values().map(func(f): return "%s: %s" % [f.name, f.desc]))]))
+	b += B.note("A ward costs %s sap for each level. Selling one gives back %s of it." % [" / ".join(WardDef.COST.map(func(v): return str(v))), B.pct(WardDef.SELL_SHARE)])
+	b += B.h("The heart, the last stage") + B.p("A heart rises by the gate and attacks your wards as well as you. Only one side of it lies open at a time, marked with gold on the ground: stand there, because blows from anywhere else do %s. After %s or so that side moves on, so move with it. The first blow on a side that has just opened fills its break gauge faster." % [B.pct(RotHeart.CLOSED_MULT), B.secs(RotHeart.SIDE_TIME)])
+	b += B.p("Full, the gauge leaves it wide open for %s, and a root or a cable sweeps the ground round it: jump it, or walk ahead of it. Break its sacs to weaken its bursts, and pop the pods that grow on your wards. On Normal this last stage can't lose you the siege." % B.secs(RotHeart.OPEN_TIME))
+	b += B.h("In each region") + B.table(["Siege", "Its own tricks"], [
+		["Saltmere Flats", "The plain siege: learn the wards here."],
+		["Gloamfen, the Blight Siege", "One lane floods before a wave, burrowing columns surface mid-lane, and leeches latch onto wards. The Blightheart ties itself to a ward and chokes it until you cut the knot."],
+		["Aetherworks, the Lockdown Siege", "Drop pods land walkers mid-lane; a purple ring warns first. A switch beside each lane raises a laser fence that holds walkers for a few seconds (it blocks you too). The Door Core fires sweeping beams, and a Reboot pulse stands wrecks up again unless you break its relay coil."]], true)
+	var deals := SiegeOffers.new()
+	return b + B.h("The Wardheart's deals") + B.table(["Deal", "You get", "It costs you"], SiegeOffers.ORDER.map(func(id): return [SiegeOffers.deal_name(id), deals.boon_text(id), deals.price_text(id)]))

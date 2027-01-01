@@ -177,7 +177,7 @@ static func _problems(c: Dictionary) -> Dictionary:
 		["I can't wield a weapon", "It needs tech with its type. Every hit with that type raises it, %s as fast with your form's own weapons and %s as fast while it is far behind your best type." % [B.mult(Tuning.SPECIALTY_MULT), B.mult(Tuning.CATCHUP_TECH_MULT)]],
 		["I can't wear armor", "Armor asks for a level, not tech."],
 		["My relic says inactive", "A slot 1 relic works with one weapon type. Change the weapon or the relic; slot 2 relics work with all of them."],
-		["My bag is full", "Mark pieces to dismantle on the Equipment page, or set the loot filter to do it as you pick up. Lock what you want to keep."],
+		["My bag is full", "Mark pieces to sell or dismantle on the Equipment page, or set the loot filter to do it as you pick up. Lock what you want to keep."],
 		["I spent it wrong", "Tree nodes give back %s, or everything with a respec stone. Chips come out free. Only evolving and a minor trait are for good." % B.pct(Tuning.TREE_REFUND)]])
 	b += B.h("Finding your way") + B.table(["Trouble", "What helps"], [
 		["I don't know where to go", "The Quest log on the menu says the next step and how to get there. %s opens the map: go for the dark parts." % T.key("map")],
@@ -352,6 +352,9 @@ static func _screen(c: Dictionary) -> Dictionary:
 		["! in a dark circle", "an event you haven't done"],
 		["✓ in a dark circle", "an event you have finished"],
 		["Trail of small orange dots", "the tracks of something you are hunting; the freshest are the brightest"],
+		["Gold gateway", "a dungeon's door you have seen. Far off, it waits at the small map's edge"],
+		["Lantern in a ring of light", "the Glimmerwick, in the Lantern Deep, and how far its light reaches"],
+		["White star on blue", "in a siege: the Wardheart has an offer for you"],
 		["Outlined tile with a pattern", "a hazard on the floor. Each kind has its own pattern"],
 		["%s line, crosshair" % red.capitalize(), "in a siege: a lane the walkers follow, and what the Wardheart wants you to attack"],
 		["N, E, S, W", "the compass. North is always up on the big map; the small one turns with the camera"]])
@@ -360,7 +363,7 @@ static func _screen(c: Dictionary) -> Dictionary:
 		["The thin bar by your weapon", "how far your tech is from the next grade"],
 		["Top right", "the map, your gold and carried shards, a run's clock, and one line with your next goal. Pin another goal in the Ledger."],
 		["Top middle", "a boss's HP, the gold break gauge under it, and STRIKE NOW when it is open"],
-		["Bottom middle", "your four quick slots. Disks share one cooldown."],
+		["Bottom middle", "your four quick slots. Disks share one wait, and the slots count it down."],
 		["Bottom left", "messages: what you picked up, and what just happened"]])
 	b += B.h("Over an enemy") + B.table(["What you see", "What it means"], [
 		["A word before the name", "%s: its rank. Each is tougher than the last and pays more (%s)." % [", ".join(Enums.VARIANT_NAMES.slice(1)), " / ".join(range(1, 4).map(func(i): return B.mult(Tuning.VARIANT_MULTS[i].reward)))]],
@@ -464,6 +467,7 @@ const WORDS := [
 	["Trigger chip", "A chip that acts at a moment: a crit, a kill, a parry.", "gear", "Trigger chips"],
 	["Unique", "A relic only one boss drops, or the power a Mythic carries.", "gear", "Boss uniques"],
 	["Ward", "A post you build in a siege. A Warden's ward is a shield on its commander.", "world", "The gate siege"],
+	["Wayside", "A small thing to do in a field's open ground, under a thin blue beam.", "world", "What a field holds"],
 	["Weapon Parts", "What a dismantled weapon leaves. They raise a Prime weapon.", "craft", "Prices and dismantling"],
 ]
 
