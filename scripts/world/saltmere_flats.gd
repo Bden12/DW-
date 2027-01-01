@@ -88,7 +88,7 @@ const SCOUT_LINES: Array[String] = [
 	"Scout Tamsin: Chasms cut the valley in two places. The old trestle bridges still hold; don't go looking for another way down.",
 	"Scout Tamsin: Strange things happen out there: shard meteors, folk who've lost their way, Elites leading packs. Never the same twice.",
 	"Scout Tamsin: Packs roam the grass. They mind their own business till you get close, then the whole lot comes at once.",
-	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the Realm Portal in camp can set you down right beside it.",
+	"Scout Tamsin: Wake the waystone by the Spire's gate and win the siege it starts. After that, the Realm Portal in camp can set you down right beside it.",
 	"Scout Tamsin: See the blue crystals growing out of the ground? Aether blooms. Pick them for shards; they grow back.",
 ]
 ## The look: grey-green moor, pale sand, weathered rock, the Spire's dark stone in the ruins.

@@ -97,6 +97,7 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 				EventStage.payoff(h, ev.caught_at, EventStage.GOLD, 1)
 				h.say("It lets go. The chest is yours.")
 			else:
+				ev["failed"] = true   # step 719: not "Event complete"
 				h.say("The floor goes quiet. It got away with the chest.")
 		&"motes":
 			ev.bowl_light.light_energy = 2.4 if ev.caught >= MOTES_NEED else 0.0
@@ -105,6 +106,7 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 				EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 				h.say("%d lights caught. The bowl overflows!" % ev.caught)
 			else:
+				ev["failed"] = true
 				h.say("%d lights caught. The dark closes over again." % ev.caught)
 		&"wager":
 			var won: int = ev.beaten - 1

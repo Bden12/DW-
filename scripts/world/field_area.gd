@@ -1873,6 +1873,15 @@ func finish_event(ev: Dictionary, p: PlayerController = null) -> void:
 	WaysideChain.offer(self, ev)
 
 
+## An event that got away (the hoard, a wisp gone out): over for this trip, paid nothing, and never called complete (step 719).
+func lose_event(ev: Dictionary) -> void:
+	if ev.done:
+		return
+	ev.done = true
+	ev["failed"] = true
+	event_completed.emit(ev)
+
+
 ## The milestone chest at the portal home (the field's 100% map reward). Once per trip.
 func place_home_chest() -> Chest:
 	if home_chest:

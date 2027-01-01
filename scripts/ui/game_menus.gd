@@ -3196,6 +3196,14 @@ static func open_realm_portal(menu: MenuScreen, player: PlayerController, scene:
 		"Choose a region. Its dungeons lie out in its field: walk to their gates.")
 
 
+## How a region's gate waystone is won (step 719): in regions 1 to 3 touching it starts the siege, and only the win attunes it.
+static func attune_line(id: StringName, gate: String) -> String:
+	var def := RegionDef.by_id(id)
+	if def != null and def.siege_flag != &"":
+		return "Win the siege at the waystone by %s once, and the portal can set you down there." % gate
+	return "Touch the waystone by %s once, and the portal can set you down there." % gate
+
+
 static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var out: Array = []
 	for r in scene.regions():
@@ -3213,7 +3221,7 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		var attuned: bool = scene.gate_attuned(id)
 		out.append({"text": "%s: by %s%s" % [r.name, r.gate_name, "" if attuned else "  (attune its waystone first)"],
 			"desc": "Arrive at the waystone outside %s; walk in from there." % r.gate_name if attuned
-				else "Touch the waystone by %s once, and the portal can set you down there." % r.gate_name,
+				else attune_line(id, r.gate_name),
 			"disabled": not attuned,
 			"action": func():
 				menu.close()

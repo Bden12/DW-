@@ -1254,7 +1254,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
 			b += B.table(["Station", "What it is for"], [
 				["Quest log and scouts", "The story, on the pause menu and with the Shardkeeper. The Realm Portal marks where to go next."],
-				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
+				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have attuned. Regions open as you clear the last one."],
 				["Lantern Deep shaft", "Opens the Deep Chart. Boarded up until you have gone down under the Drowned Spire once."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
 				["Forge", "Prime upgrades, imprints and effect switches, rerolls, masterwork, schematics, targeted chests; late on, the Aetherforge and Pure Cuts."],

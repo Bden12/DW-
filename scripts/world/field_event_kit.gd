@@ -124,14 +124,12 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 		&"supply", &"specimen", &"malfunction", &"cache":
 			GroundsEvents.pay(f, ev, p)   # step 227 (R3-09)
 		&"satchel":
-			if ev.has("caught_at"):
-				_reward_chest(f, ev, ev.caught_at, "chest", 3.4)
-				EventStage.payoff(f, ev.caught_at, EventStage.GOLD, 1)
+			_reward_chest(f, ev, ev.caught_at, "chest", 3.4)
+			EventStage.payoff(f, ev.caught_at, EventStage.GOLD, 1)
 		&"wisp":
-			if ev.all:
-				var last: Vector3 = ev.node.rings[-1]
-				_reward_chest(f, ev, last, "hidden_chest")
-				EventStage.payoff(f, last, EventStage.AETHER, 2)
+			var last: Vector3 = ev.node.rings[-1]
+			_reward_chest(f, ev, last, "hidden_chest")
+			EventStage.payoff(f, last, EventStage.AETHER, 2)
 		&"elite", &"colour", &"burrow", &"rockslide":
 			FieldFights.pay(f, ev)
 
@@ -317,7 +315,7 @@ static func _satchel(f: FieldArea, ev: Dictionary) -> void:
 		f.finish_event(ev, f.nearest_player(at)))
 	h.escaped.connect(func():
 		f.field_event.emit(&"hoard", "The ground goes quiet. It got away with the chest.", ev.at)
-		f.finish_event(ev, null))
+		f.lose_event(ev))
 	ev.text = "A chest lies half buried in the grass, coins all round it. The earth under it is breathing."
 
 
@@ -336,6 +334,8 @@ static func _wisp(f: FieldArea, ev: Dictionary) -> void:
 		ev.all = all
 		if not all:
 			f.field_event.emit(&"wisp_out", "The wisp gutters out. You keep the light you caught.", ev.at)
+			f.lose_event(ev)
+			return
 		f.finish_event(ev, null))
 	ev.text = "A wisp hangs over the grass. Touch it, then run through every ring of light before it fades."
 

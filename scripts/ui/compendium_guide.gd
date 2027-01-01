@@ -432,7 +432,7 @@ const WORDS := [
 	["Affix", "A bonus stat rolled on a dropped piece.", "gear", "Affixes"],
 	["Ascend", "To give a finished piece a power and a name with a Blightseed. It can shatter.", "craft", "Blightwell: ascending"],
 	["Ascendancy", "A small elite tree for an evolved form, paid for with Ordeals and feats.", "builds", "Ascendancy and feats"],
-	["Attune", "To touch a waystone so the Realm Portal can bring you there.", "world", "What a field holds"],
+	["Attune", "To win a gate waystone for the Realm Portal: in most regions by winning its siege, in the Skyreach by a touch.", "world", "What a field holds"],
 	["Board", "The second armor slot: a module that shifts your stats.", "gear", "Armor"],
 	["Break gauge", "The gold bar under a boss's HP. Full, the boss topples.", "guide", "How boss fights work"],
 	["Charged blow", "Hold attack, then let go.", "damage", "Combos, charge and finishers"],

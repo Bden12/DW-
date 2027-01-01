@@ -1207,9 +1207,7 @@ func _make_dungeon() -> void:
 		var ev_host := dungeon.events
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
 		ev_host.message.connect(func(text): hud.message(text, 5.0))
-		ev_host.event_completed.connect(func(ev):
-			hud.message("Event complete: %s" % DungeonEventKit.title_of(ev.kind), 4.0)
-			Sfx.ui("ui_confirm", -2.0))
+		ev_host.event_completed.connect(func(ev): _say_event_over(ev, DungeonEventKit.title_of(ev.kind)))
 		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
 		ev_host.choice_requested.connect(_on_field_choice)
 		ev_host.shop_requested.connect(func(ev, p):
@@ -1348,6 +1346,12 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		"Siege won %d time%s." % [s.wins_before, "" if s.wins_before == 1 else "s"])
 
 
+## Your best time for the door's question ("" before the first clear). Step 719: it asked for "best", which no save has.
+static func best_time_line(rec: Dictionary) -> String:
+	var t: float = rec.get("best_time", INF)
+	return " Best time: %s." % DungeonRun.format_time(t) if is_finite(t) else ""
+
+
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return
@@ -1360,8 +1364,7 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 	var sub := "%s · enemies from Lv %d. The clock starts as you step in." % [_run_mode_name(), lo]
 	if is_instance_valid(dungeon) and dungeon.overload > 0:
 		sub += "\n" + OverloadLadder.describe(dungeon.overload)
-	if rec.has("best"):
-		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
+	sub += best_time_line(rec)
 	if is_instance_valid(dungeon) and dungeon.distortion:
 		sub += "\nDISTORTED (%d): %s" % [dungeon.distortion.value(), "  ·  ".join(dungeon.distortion.lines())]
 	menu.footer = Callable()
@@ -1686,7 +1689,15 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 ## Step 68: a field event is done: a check mark on the map (it reads `done`), a toast and a chime.
 func _on_event_completed(ev: Dictionary) -> void:
-	hud.message("Event complete: %s" % FieldEventKit.title_of(ev.kind), 4.0)
+	_say_event_over(ev, FieldEventKit.title_of(ev.kind))
+
+
+## Step 719: one that got away has already said so; it gets neither the toast nor the chime.
+func _say_event_over(ev: Dictionary, title: String) -> void:
+	if ev.get("failed", false):
+		Sfx.ui("ui_back", -4.0)
+		return
+	hud.message("Event complete: %s" % title, 4.0)
 	Sfx.ui("ui_confirm", -2.0)
 
 
