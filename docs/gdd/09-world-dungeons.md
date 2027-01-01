@@ -1168,7 +1168,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 |---|---|
 | Zone level | 3–17 (1–15 before step 209), scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
-| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m (1 + mode Sluiceguards, each rising with a Warden or Mender bound to it and a Rare Spire regular, step 240; an Elite with the first two from Hard up, step 704), C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
+| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m (1 + mode Sluiceguards, each rising with a Warden or Mender bound to it and a Rare Spire regular, step 240; an Elite with the first, and with the second from Hard up, steps 704 and 715), C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
 | Floor hazards | 10 shock panels, 8 geyser vents (3 in the Sluiceguard room, step 240), 6 mire cells (see above); on Hard 12 shock panels and 9 geyser vents |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
 | Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
@@ -1481,7 +1481,7 @@ Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
 ### Playtest 6: Normal hits harder (step 651)
 Owner: "it needs to be 25% harder overall straight up", "im basically never in a position to die against random groups of mobs". Enemies hurt more and have no more health; region 1's first hour is unchanged.
 The plan also set "about one fall a dungeon" as a goal; that was its own default, not the owner's words, and step 712 dropped it. `tools/balance_targets.json` is re-centred on the numbers below.
-**Not finished:** the Hollow's and the Crucible's rooms never got their 25% (the table), so the owner's ask is still open there.
+**Finished later:** the Hollow's rooms in step 710, the Crucible's in step 715.
 - **Blows of regulars and Elites** (`Enemy.raised_blow`; never a Super Elite or a boss): plain ones x`BLOW_PLAIN` 1.15 / 1.10 / 1 / 1 by mode, red specials x`BLOW_RED` 1.5 / 1.2 / 1 / 1; nothing up to enemy level 8, all of it at 22.
   From region 3 on (level 36 to 38) Normal climbs to 1.4 and 2.0. On Normal nothing is raised past 45% of max HP (`BLOW_CAP`); a few region 4 Elites already stood above it and stay where they were.
 - **HP Disk:** 20 s to the next disk, every mode (8 before). **Led packs:** one field pack in five with a commander has an Elite for certain, regions 2 to 4 (`LED_PACK_ELITE`).
@@ -1599,7 +1599,7 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 - **The Leviathan's one-shots:** her hardest plain blow is now 91% of a bar; 3 criticals in 6 fights still took a full one.
 - **Kept:** Zero with skilled hands on Normal goes 156 to 192, near the owner's 195. The Solarch stays 1.3x Zero. Warnings are not shorter.
 - **Missed** (fall goals, dropped since in step 712): the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
-- **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
+- **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up; put back in step 715).
 
 ### The Hollow, much harder (step 710)
 Owner: "I'd like for the second dungeon as a whole to be much harder". The whole dungeon without the Matriarch (step 711 rebuilt her), damage in % of max HP. Falls only to look for faults: the bot stands up on the spot, you go back to a shrine outside the fight.
@@ -1620,6 +1620,24 @@ Owner: "I'd like for the second dungeon as a whole to be much harder". The whole
 ### The Gloam Matriarch's overhaul (step 711)
 Owner: "much harder". Normal 169 to 303% of max HP a fight, Hard 104 to 197, Very Hard 117 to 425, Nightmare 174 to 467; all won. The table is in GDD 18 "The venom weave".
 `tools/balance_targets.json` `gloamfen_boss` is set again around it.
+
+### The Crucible's rooms, the Thornwarden and the Sluiceguard (step 715)
+Owner, after step 712 took the death limits away: "yes, include the harder Thornwarden and tougher Sluiceguard", and playtest 6's "25% harder overall". Same seeds before and after, damage in % of max HP; measured on `main` of step 712, so the Thornwarden's rows are without step 710's rooms.
+
+| Fight | Before | After |
+|---|---|---|
+| Crucible's nine rooms, skilled, Normal (5 and 6 runs) | 273 (183 to 527) | 437 (343 to 541) |
+| The same, Hard (3 and 3) | 614 (414 to 835) | 1074 (927 to 1220) |
+| Thornwarden, skilled, Very Hard (6 and 6) | 626, his biggest blow 17 | 767, 31 |
+| Thornwarden, skilled, Nightmare (6 and 6) | 1212, 21 | 1618, 42 |
+| Sluiceguard, average hands, Normal (8 and 8) | 153, 34 | 270, 65 |
+
+- **Rooms:** the waves used about half of what a wave may cost; now most of it, a second group drops into six of the nine mid-fight, an Elite Voltoad leads generator 1's second wave and an Elite Bulwark the reactor's. Each enemy pays ×0.7 (`Crucible.ROOM_REWARD`); you finish at level 46-47, as before. Warnings and lasers are unchanged.
+- **The rooms' 25% from playtest 6 (445 to 480 wished) is met** against what they cost before this step; 437 itself is just under the old range.
+- **Still easy on Normal:** the first hall (12) and the tank hall (18).
+- **Thornwarden ×2 above Hard** (`BOSS_OWN_DMG`): dropped in step 704 for its falls, which are no target since step 712.
+- **Sluiceguard:** his Elite is back on Normal and he keeps ×1.8, so he is the biggest danger in the room (89 of the 270, the next 50).
+- **Tried and dropped:** Mirebulbs and Sporewings in the rooms (640, a third of it poison and burn you can't answer); the Sluiceguard ×2.4 alone (186); stronger, quicker geysers and ×2.1 (156); ×2.2 with the Elite (283, one blow of 79).
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

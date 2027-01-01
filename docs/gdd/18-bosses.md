@@ -119,7 +119,7 @@ begins while two red marks are on you. What bursts beside a boss never throws yo
 ## The boss is the danger in its own room (step 703)
 The critic ([review](../reviews/2027-01-01-difficulty.md)): up to region 3 a boss's called Elites hit two to five times harder than the boss, so the lesson was "kill the hopper". The Elites stay (owner's wish), softer, and the boss hits harder.
 - `Tuning.BOSS_ADD_DMG`: called Elites' share of their damage, and of Normal's blow cap (`Enemy.blow_cap_share`): ×0.5 for the Thornwarden, Patient Nine and the Custodian, ×0.65 for Specimen Zero.
-- `Tuning.BOSS_OWN_DMG`: the boss's own blows: Thornwarden ×3.6 Normal, ×3.2 Hard (×2 before step 710), ×1.3 Very Hard, ×1 Nightmare, and `Tuning.BOSS_HP` ×1.7 / ×1.5 HP on the first two, Patient Nine and Custodian ×1.5, Sluiceguard ×1.8 on Normal (step 704). Zero's are in `SZ_DMG_MULT`.
+- `Tuning.BOSS_OWN_DMG`: the boss's own blows: Thornwarden ×3.6 Normal, ×3.2 Hard (×2 before step 710), ×2 Very Hard and Nightmare (×1.3 and ×1 before step 715), and `Tuning.BOSS_HP` ×1.7 / ×1.5 HP on the first two, Patient Nine and Custodian ×1.5, Sluiceguard ×1.8 on Normal (step 704; his Elite is back beside him since step 715). Zero's are in `SZ_DMG_MULT`.
 - A new boss that calls Elites: check in `balance_run.gd`'s `by` that it and its room deal more than they do. Numbers: GDD 09 "The critic's first three".
 
 ## Hard's extra attack (step 388)
