@@ -282,7 +282,7 @@ Drowning's rising water is what changes the fight.
 
 - **Playtest 1 tuning:** the Spire Leviathan has +20% base HP and +10% Defense on every mode (`Tuning.LEVIATHAN_HP_MULT`, `LEVIATHAN_DEF_MULT`); the break gauge and crown scale with its HP. From Hard up it has ×2 HP and the Gloam Matriarch ×1.75 (`Tuning.EARLY_BOSS_HP`, step 385, GDD 09). Chip drops are 15% more likely (`Tuning.CHIP_DROP_MULT`, GDD 07).
 
-## The Gloam Matriarch (steps 156-157, plan rows 137-138)
+## The Gloam Matriarch (steps 156-157, plan rows 137-138; shots, step 711)
 
 *A colossal toad queen in Blightroot Hollow's flooded arena (`M`), a venom sac swollen on her back. About 5 m tall (step 162:
 ×3.0 the toad rig, radius 2.7): a thorn crown, a fanged maw, a moss mantle hung with roots (art README §5).*
@@ -314,7 +314,7 @@ in the Bloom ("the mere rises").
   (the usual circle), roars, a **red circle fills the whole arena** (`FLOOD_WARN` 1.5 s), and then the floor is
   live rot (`TOXIC`, the Hollow's own pool: poison, a share of max HP cut by Dark resistance; no extra
   damage rules). Standing on a pad or in the air above one is safe (`safe_above`). The flood runs
-  `FLOOD_BEATS` 3 beats of 3.5 s; each beat **the set of up pads shifts** (three of six; the sets turn round the ring
+  `FLOOD_BEATS` 2 beats (step 711: was 3, most of it waiting) of 3.5 s; each beat **the set of up pads shifts** (three of six; the sets turn round the ring
   each flood, so the pattern is never the same twice) and the **new pads rise 1.2 s before the old ones go**; a pad
   about to sink shakes first (a cue besides colour). Every old pad has a new pad beside it, so the puzzle is a
   hop or two, never a long jump (unit-tested: gap at most `JUMP_GAP_MAX`, clear of the pillars, the flop
@@ -322,18 +322,17 @@ in the Bloom ("the mere rises").
   it, and her break gauge waits (a full gauge topples her at the next hit after the flood). When it drains she
   is **stranded** (`Tuning.MATRIARCH_BEACHED` 4 s: x1.5 damage, gauge x2, sac in reach: "Stranded!"): the
   opening this move makes, so surviving the pads pays. Hard and up shorten her gaps only, never the flood's times.
-- Rotation (step 391): Lily `leap, tongue, leap, bite, leap, tongue`; Bloom `flood, hunt, rain, tongue, leap, bite, hunt, tongue,
-  rain, leap`; Rot Tide `flood, leap, roots, hunt, tongue, rain, leap, bite, roots, hunt, tongue` (every phase after the first opens
-  with the flood; rain becomes a leap once the sac is burst). Too close for the tongue, she bites; too far for the bite, the
-  tongue. Gaps 1.0 / 0.85 / 0.7 s by phase (step 577: were 1.5 / 1.25 / 1.0; 0.4 of that after a rain or a brood call); Hard and up scale them by
-  the Leviathan's gap scale (`SpireLeviathan.mode_gap`); the warnings never change.
+- Rotation (step 711): Lily `leap, rings, tongue, leap, bite, fans`; Bloom `flood, spiral, hunt, rain, tongue, leap, rings, bite, rain, hunt,
+  fans, leap`; Rot Tide `spiral, roots, flood, rain, leap, hunt, tongue, spiral, roots, bite, leap, rain` (rain becomes a leap once the sac is
+  burst). Too close for the tongue, she bites; too far for the bite, the tongue. Gaps 0.5 / 0.5 / 0.45 s by phase (were 1.0 / 0.85 / 0.7), with a
+  light pattern in them; Hard and up scale them by the Leviathan's gap scale (`SpireLeviathan.mode_gap`); the warnings never change.
 
 ### The rework (step 391; owner: "more difficult and interesting … triple AAA feel")
 She used to fall in half Specimen Zero's time, and a strong build skipped whole phases. Now every phase is played, and each new
 move asks for something different and pays when you answer it.
 - **The hold:** she shares the Royals' (`RoyalPressure`, no guards): no phase ends before two of its moves are done ("Unbroken"),
   and she can't be toppled twice in a row.
-- **Mudwave:** after a flop or an eruption the mud heaps at the circle's edge (`WAVE_SWELL` 0.45 s), then a wave 0.6 m high runs out at
+- **Mudwave:** after a flop or an eruption the mud heaps at the circle's edge (`WAVE_SWELL` 0.65 s; 0.45 before step 711), then a wave 0.6 m high runs out at
   7.5 m/s to 11 / 13 / 15 m by phase. Jump it. Whoever the blow already hit is spared its first wave. The Rot Tide's last flop sends two.
 - **The pillar haul (her signature opening):** stand so that a pillar is in the tongue's lane and step out. The tongue wraps it,
   she hauls 1.7 s (a red lane from the pillar to her), and it comes down on her: **Crushed** 5 s at **×2** damage, the sac in reach.
@@ -345,7 +344,7 @@ move asks for something different and pays when you answer it.
 - **Frenzy:** 1 / 2 / 3 leaps in a row by phase (was 2 in the Rot Tide only), each with its full croak; only the last sinks her.
 - **Feast:** 9 s after a brood call she turns on the frogs still alive ("She hungers!", 1.8 s, a ring under each), then eats one
   every 0.4 s: +2.5% of max HP each, never past the top of the phase she is in. The frogs carry a mechanic now: kill them first.
-- **On screen:** a real tongue (`ToadTongue`), venom globs that fly from the sac, mud and venom splashes (`WaterSplash.MUD` / `VENOM`), an
+- **On screen:** a real tongue (`ToadTongue`), mud and venom splashes (`WaterSplash.MUD` / `VENOM`), an
   opening roar, and a 5 s death (she thrashes, the sac gives, she crashes over, the mud takes her) with the camera held on the room
   (`death_scene_left`). XP, loot and portal still come at the killing blow. Look at it: `tools/sh/render.sh screenshot_matriarch out.png reel`.
 
@@ -353,7 +352,7 @@ move asks for something different and pays when you answer it.
 Her pools are one thing now: **gloom** (`GloomPool`, one node and one shader sheet, so a new pool builds nothing). Standing in it is the Hollow's
 toxic pool as before (half speed, a 0.5 s warning, poison).
 - **It creeps and joins up.** A pool widens 0.1 m a second and puts out a strand to the nearest pool in reach (0.5 m/s, 1 m wide, a jump clears it).
-  Left alone, a pool dries up after 30 s (a flop's) or 18 s (a glob's, a drop's, a spore's). A heavy blow (finisher, charged, blunt or crushing) beats a small one back.
+  Left alone, a pool dries up after 30 s (a flop's) or 18 s (a spore's). A heavy blow (finisher, charged, blunt or crushing) beats a small one back.
 - **There is always a dry way across.** Pools, strands and the tide's edge never close a ring, and two pieces that are not joined keep 1.7 m between
   them (unit-tested on random fights with a flood fill). At most 2 / 8 / 7 pools by phase; none under a tide valve.
 - **Fire runs through all of it that is joined.** A fire spell, a fire weapon, anything burning that stands in it, or an **ember bloom's** coal
@@ -366,13 +365,27 @@ toxic pool as before (half speed, a 0.5 s warning, poison).
 - **Each phase uses it its own way.** *Lily* teaches: two pools at most, one tip on screen. *Bloom* spreads it: spore bursts seed it and the hunt's wake
   smears it, and the Bog Flood drowns it all, so burn it before the floor goes. *Rot Tide:* a strand that reaches the tide is fed by it and never dries, but
   fire runs back along it and burns that side's tide off for 10 s. Turning a valve drains that side for good and dries the gloom near it.
-- **Less waiting.** The gaps are a third shorter, she gets up in 0.65 s (was 0.8), and as she gets up she throws something small: the venom glob, then a low wave (to 8 m), by turns.
-  **The glob is no longer a move of its own** (it had its own wind-up and wait). Every warning is as long as it was. Measured with
+- **Less waiting.** The gaps are a third shorter and she gets up in 0.65 s (was 0.8). (The glob and low wave she threw as she got up, and the rain's falling
+  drops, became shots in step 711.) Measured with
   `tools/matriarch_lab.gd pace` (dead air: no threat and no opening): Normal 53 / 35 / 28% → 29 / 19 / 21% by phase, Hard 49 / 34 / 27% → 32 / 23 / 19%; the longest quiet 9.4 → 5.7 s.
 - **She is a harder fight than before, and that is accepted** (owner, 28 Dec 2026). Fight length is unchanged (`royal_run.gd`, Normal at 100 / 200 / 400 dps:
   169 / 94 / 80 → 170 / 87 / 70 s). `matriarch_lab.gd hurt` plays a careful player: one who stands on the lip of the creeping gloom takes about twice as much
   in the Bloom and the Rot Tide, most of it poison.
 - **No freezes:** `GloamWarmup` draws each of her effects once when the dungeon is new, and a big blow's pieces and bursts come over several frames (`docs/perf/README.md`).
+
+### The venom weave (step 711; owner: "much harder … light bullet hell attacks and very little downtime")
+Slow shots are threaded through everything she does. They replace the falling rain, the glob and the low wave she threw as she got up.
+- **A shot** (`GloamShots`, one node, at most 120 in the air) buds first: it swells where it will leave from while red arrows on the floor run the way it will go (0.65-0.9 s, the
+  same on every mode). Then it flies straight and level at 4-5 m/s; you run at 6. White heart, red shell, dark rim and a ring on the floor under it. Pillars that stand and the
+  arena's walls stop it. Jump it, guard it or parry it. One hit, then 0.6 s in which none can hit you, and each further hit of one pattern does three quarters of the last.
+- **Each pattern asks for something else.** *Fans* at you, five then four by turns: step half a pace, then stand. *Rings* with three gaps, the next ring's half a gap on: walk to one. The first
+  ring's gaps are never where you stand. *Spiral* (Bloom on): arms that turn: walk round with them; in the Rot Tide it has three and turns back half way. *Rain* (while the sac is whole): rows
+  driving in from the wall behind her with three lanes each, the next row's 3.5 m to one side. *Seep* (Bloom on): her own pools spit at you, so a burned floor is a quiet one.
+- **They grow:** fans 2 / 3 / 4 and rings 2 / 3 / 3 by phase, two arms then three, rain 3 then 4 rows, gaps 3 then 2 shots wide.
+- **Very little downtime:** a light fan or ring comes every 1.5 s or so between moves, as she croaks, calls and eats, and a ring leaks out of her while she is open (half pace in a topple or under a
+  pillar). The big patterns leave her **winded** (1.6-2 s, an opening like a stuck tongue).
+- **Kept:** the pillar haul, the Bog Flood, the gloom, the sac and the break gauge. **Cut:** the glob, its small wave, the rain's drops, one of the flood's three beats.
+<<NUMBERS>>
 
 ### Break gauge and venom sac
 - **Break gauge:** 10% of max HP, ×1.25 each time; ×2 while sunk or lodged (none while crushed). Full: **Toppled** 5 s (×1.5, no attacks).

@@ -580,7 +580,7 @@ func _mind_the_gloom(p: PlayerController, tree: SceneTree) -> void:
 		want = _flat(at, boss.center).normalized()
 	elif not inside and not wet.call(at + want * 1.0):
 		return
-	for reach in ([0.8, 1.6, 2.6, 4.0] if inside else [1.0]):
+	for reach in ([0.8, 1.6, 2.6, 4.0, 6.0, 8.5] if inside else [1.0]):
 		for turn in [0.0, 0.5, -0.5, 1.0, -1.0, 1.6, -1.6, 2.2, -2.2, PI]:
 			var way := want.rotated(Vector3.UP, turn)
 			if not wet.call(at + way * reach) and not p.test_move(p.global_transform, way * 0.6):
