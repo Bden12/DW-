@@ -64,6 +64,13 @@ const THORNWARDEN_STUCK := 2.5
 const THORNWARDEN_OPEN_MULT := 1.5
 ## Playtest 3 E1: elites it calls with its opening roar, one per Enums.Mode (+1 each step up).
 const THORNWARDEN_ELITES := [2, 3, 4, 5]
+## Step 703 (owner's yes to the critic): up to region 3's boss the Elites a boss calls hit 2-5x harder than the boss. By boss and Enums.Mode:
+## BOSS_ADD_DMG = its called Elites' damage (BossAdds), BOSS_OWN_DMG = its own (Enemy.setup; Specimen Zero's is in SZ_DMG_MULT). Others 1.
+const BOSS_ADD_DMG := {
+	"Thornwarden": [0.5, 0.5, 0.5, 0.5], "Patient Nine": [0.5, 0.5, 0.5, 0.5],
+	"Custodian": [0.5, 0.5, 0.5, 0.5], "Specimen Zero": [0.5, 0.5, 0.5, 0.5],
+}
+const BOSS_OWN_DMG := {"Thornwarden": [1.5, 1.5, 1.5, 1.5], "Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5]}
 ## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
 ## of quiet after it, before and after half health (x the mode's dead_mult). None starts while TW_BRIAR_RED red marks are on you.
 const TW_BRIAR_FIRST := 3.0
@@ -170,6 +177,8 @@ const MATRIARCH_CRUSHED := 5.0
 const MATRIARCH_CRUSH_MULT := 2.0
 const MATRIARCH_FROG_HEAL := 0.025
 const MATRIARCH_HP_MULT := 1.6
+## Step 704 (owner's yes to the critic): her blows by Enums.Mode, not her brood's. On Normal she was the softest boss met so far, after the hardest.
+const MATRIARCH_DMG_MULT := [1.3, 1.0, 1.0, 1.0]
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
 ## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob flies
@@ -417,7 +426,8 @@ const SZ_FERAL_DASH := 0.8
 ## Step 260 (owner, overrides D12's "never more damage"): every Specimen Zero blow hits this much harder than the
 ## same share of strength would, so it out-hits the Matriarch by at least 20%, not only its arena.
 ## Step 651 (owner's playtest 6, "25% harder"): by Enums.Mode; Normal's Zero hit softest of all against the build people bring.
-const SZ_DMG_MULT := [1.8, 1.6, 1.3, 1.2]
+## Step 703: Normal 1.8 -> 2.35, the most that keeps the Solarch at 1.3x Zero (the owner's rule).
+const SZ_DMG_MULT := [2.35, 1.6, 1.3, 1.2]
 ## Step 665 (playtest 6 row B2; GDD 18 "The boss arena standard"): its room and its follow-ups. By phase (index 0 unused) unless said.
 const SZ_LINE_SPEED := [4.0, 4.0, 4.5, 5.0]   # the containment line, m/s: at least LaserHazard.MIN_CROSS_SPEED, or a jump on the spot no longer clears it
 const SZ_LINE_SWING := 7.0                    # it swings this far to either side of him: with 4 m/s, over him every 3.5 s
@@ -1625,6 +1635,11 @@ const REGULAR_DMG_CLIMB := [[36, 1.0], [38, 1.9], [54, 2.8]]   # 2.8: 2.2, then 
 const REGULAR_CD := 1.35
 
 
+## A boss's own number out of a table of {boss: [one per Enums.Mode]}; 1 for a boss it doesn't name.
+static func by_mode(table: Dictionary, kind: String, mode: int) -> float:
+	return float(table[kind][mode]) if table.has(kind) else 1.0
+
+
 ## Step 651: BLOW_PLAIN or BLOW_RED at `level`.
 static func blow_mult(red: bool, level: int, mode: int) -> float:
 	var full: float = (BLOW_RED if red else BLOW_PLAIN)[mode]
@@ -1977,8 +1992,9 @@ const EARLY_BOSS_HP := {"Spire Leviathan": 2.0, "Gloam Matriarch": 1.75}
 const LEVIATHAN_HP_MULT := 1.2
 ## Step 621: the Leviathan's damage by Enums.Mode, over MODE_ENEMY_DMG (its pups are left alone). Hard 2.5 is the owner's yes to the tuner's
 ## first proposal: it cost a Hard player half of what Normal's costs a Normal one (GDD 09 "The scorecard and the tuner").
-## Very Hard 3.5 and Nightmare 4.5 are the owner's numbers (2.5 on Very Hard would cost about what it does on Hard), set without a measuring run.
-const LEVIATHAN_MODE_DMG := [1.0, 2.5, 3.5, 4.5]
+## Step 702 (owner's yes to the critic): Very Hard 3.5 -> 2.5, Nightmare 4.5 -> 2.1. Measured for the first time, the old ones killed from full
+## health: 9 and about 28 falls a fight for skilled hands. These give both modes Hard's share of a blow; the gaps and strikes make them harder.
+const LEVIATHAN_MODE_DMG := [1.0, 2.5, 2.5, 2.1]
 ## By Enums.Mode: does every topple call its water tornado, or only the first (owner: "a bit more often", Very Hard and Nightmare)?
 const LEVIATHAN_TORNADO_EVERY_TOPPLE := [false, false, true, true]
 const LEVIATHAN_DEF_MULT := 1.1

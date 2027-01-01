@@ -91,6 +91,7 @@ func _maker(kind: String, variant: int, seed_value: int) -> Callable:
 		if _hp_mult != 1.0:
 			e.stats.hp *= _hp_mult   # a gate with many adds asks for fewer hit points each (E5)
 			e.set_stats(e.stats)
+		e.dmg_mult *= Tuning.by_mode(Tuning.BOSS_ADD_DMG, boss.kind, boss.mode)   # step 703: the boss is the danger in its own room
 		if not _pays:
 			e.reward_mult = 0.0
 		if _group != &"":

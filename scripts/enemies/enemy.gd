@@ -356,6 +356,8 @@ func setup(p_kind: String, p_level: int, p_variant: Enums.Variant, seed_value: i
 	dmg_mult = m.dmg * Difficulty.mode_dmg_mult(mode) * Difficulty.elite_dmg_mult(variant, mode) * Difficulty.overload_dmg_mult(overload)
 	if d.get("boss", "") == "":
 		dmg_mult *= Tuning.regular_dmg(level)
+	else:
+		dmg_mult *= Tuning.by_mode(Tuning.BOSS_OWN_DMG, p_kind, mode)   # step 703
 	cd_rate = float(m.get("cd", 1.0))
 	if d.get("boss", "") == "":
 		cd_rate *= Tuning.REGULAR_CD

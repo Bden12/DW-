@@ -17,10 +17,11 @@ func test_count_per_mode() -> void:
 	for m in [Enums.Mode.NORMAL, Enums.Mode.HARD, Enums.Mode.VERY_HARD]:
 		var wave := DrownedSpire.sluice_wave(m)
 		eq(_guards(wave).size(), 1 + int(m), "Sluiceguards for mode %d" % m)
-		eq(wave.size(), 4 * (1 + int(m)), "each guard brings three")
+		eq(wave.size(), 3 * (1 + int(m)) + DrownedSpire.SLUICE_ELITE_COUNT[m], "each guard brings two, and some an Elite (step 704)")
+	eq(DrownedSpire.SLUICE_ELITE_COUNT, [0, 2, 2, 2], "no Elite in Normal's parry lesson")
 
 
-func test_each_guard_brings_an_underling_an_elite_and_a_rare() -> void:
+func test_each_guard_brings_an_underling_and_a_rare_and_two_an_elite() -> void:
 	var rng := RandomNumberGenerator.new()
 	for s in [1, 7, 42]:
 		rng.seed = s
@@ -29,7 +30,7 @@ func test_each_guard_brings_an_underling_an_elite_and_a_rare() -> void:
 		var elites := wave.filter(func(e): return e.kind != "Sluiceguard" and e.variant == Enums.Variant.ELITE)
 		var rares := wave.filter(func(e): return e.variant == Enums.Variant.RARE)
 		eq(under.size(), 3, "one Warden or Mender per guard")
-		eq(elites.size(), 3, "one Elite per guard")
+		eq(elites.size(), 2, "the first two guards bring an Elite")
 		eq(rares.size(), 3, "one Rare per guard")
 		for e in elites + rares:
 			check(e.kind in DrownedSpire.SLUICE_ELITES + DrownedSpire.SLUICE_RARES, "a Spire regular: %s" % e.kind)

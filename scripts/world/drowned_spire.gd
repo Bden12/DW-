@@ -439,6 +439,9 @@ const SLUICE_SPOTS := [Vector3(0, 0, -5), Vector3(-6, 0, -5), Vector3(6, 0, -5)]
 ## just behind it (it binds to the nearest guard), an Elite on one side and a Rare on the other.
 const SLUICE_RETINUE := {"underling": Vector3(0, 0, -3), "elite": Vector3(-2.2, 0, 2.5), "rare": Vector3(2.2, 0, 2.5)}
 ## Spire regulars the retinue is drawn from: a front-line Elite and a Rare that hangs back.
+## Step 704 (owner's yes to the critic): how many of the guards bring their Elite, by Enums.Mode. None on Normal: the room is the
+## parry lesson, and the Elite did more damage in it than the teacher. From Very Hard on the third guard comes without one.
+const SLUICE_ELITE_COUNT := [0, 2, 2, 2]
 const SLUICE_ELITES := ["Rustcarapace", "Gristlehop", "Siltmaw"]
 const SLUICE_RARES := ["Stormwing", "Gullrake", "Hexlantern", "Mirebulb"]
 ## Geyser vents in room S (offsets from its centre), a beat apart: the far corners and the south
@@ -449,7 +452,7 @@ const SLUICE_VENTS := [Vector3(-9.5, 0, -9.5), Vector3(-9.5, 0, 9.0), Vector3(3.
 
 ## E2: the Sluiceguard room's wave: 1 + int(mode) Sluiceguards together (Normal 1, Hard 2, Very Hard 3).
 ## They take attack slots, so they take turns rather than all swinging at once.
-## Step 240: each comes with a Warden or Mender (the Warcaller's underlings), an Elite and a Rare,
+## Step 240: each comes with a Warden or Mender (the Warcaller's underlings), an Elite (SLUICE_ELITE_COUNT of them) and a Rare,
 ## all rising out of the flood around it. Kinds come from `p_rng` (fixed picks without one).
 static func sluice_wave(p_mode: int, p_rng: RandomNumberGenerator = null) -> Array:
 	var wave: Array = []
@@ -461,8 +464,9 @@ static func sluice_wave(p_mode: int, p_rng: RandomNumberGenerator = null) -> Arr
 			else ["Warden", "Mender"][i % 2]
 		wave.append({"kind": under, "count": 1, "at": at + SLUICE_RETINUE.underling, "style": "rise",
 			"variant": Enums.Variant.NORMAL})
-		wave.append({"kind": SLUICE_ELITES[(offset + i) % SLUICE_ELITES.size()], "count": 1,
-			"at": at + SLUICE_RETINUE.elite, "style": "rise", "variant": Enums.Variant.ELITE})
+		if i < SLUICE_ELITE_COUNT[p_mode]:
+			wave.append({"kind": SLUICE_ELITES[(offset + i) % SLUICE_ELITES.size()], "count": 1,
+				"at": at + SLUICE_RETINUE.elite, "style": "rise", "variant": Enums.Variant.ELITE})
 		wave.append({"kind": SLUICE_RARES[(offset + i) % SLUICE_RARES.size()], "count": 1,
 			"at": at + SLUICE_RETINUE.rare, "style": "rise", "variant": Enums.Variant.RARE})
 	return wave

@@ -314,6 +314,7 @@ func setup(p_kind: String, p_level: int, _p_variant: Enums.Variant, seed_value: 
 	super.setup(p_kind, p_level, Enums.Variant.NORMAL, seed_value, p_mode)
 	stats.hp *= Tuning.MATRIARCH_HP_MULT * Difficulty.early_boss_mult(p_kind, p_mode)
 	set_stats(stats)
+	dmg_mult *= Tuning.MATRIARCH_DMG_MULT[int(p_mode)]
 	if model:
 		model.scale = Vector3.ONE * MODEL_SCALE
 		_tint_sac()
@@ -1583,6 +1584,11 @@ func _free_brood() -> void:
 
 
 # --- The Brood call and the poison blob (step 289) -----------------------------------------
+
+## Her own share of a mode's damage isn't her brood's (step 704, as the Leviathan's pups).
+func summon_dmg() -> float:
+	return super() / Tuning.MATRIARCH_DMG_MULT[int(mode)]
+
 
 ## Frogs out or still emerging (BossAdds counts both), over every call still in play.
 func frogs_alive() -> int:
