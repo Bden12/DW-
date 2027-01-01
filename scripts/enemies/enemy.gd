@@ -40,6 +40,7 @@ var reward_mult: float = 1.0
 ## Step 397: what it takes while a crowned ally wards it (The Long Wager's crown); 1.0 = no ward.
 var ward_mult: float = 1.0
 var dmg_mult: float = 1.0
+var blow_cap_share := 1.0   # of Tuning.BLOW_CAP: a boss's called Elites have a lower one (step 703)
 ## The mode it was spawned for (scales HP and damage, Tuning.MODE_ENEMY_*); its summons share it.
 var mode: Enums.Mode = Enums.Mode.NORMAL
 ## The Overload level it was spawned on (step 400): set it before `setup`. Its summons share it; rewards read it.
@@ -2242,7 +2243,7 @@ func blow_mult(red: bool) -> float:
 func raised_blow(expected: float, red: bool, foe_hp: float) -> float:
 	var out := expected * blow_mult(red)
 	if mode == Enums.Mode.NORMAL:
-		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_CAP))
+		out = clampf(out, expected, maxf(expected, foe_hp * Tuning.BLOW_CAP * blow_cap_share))
 	return out
 
 
