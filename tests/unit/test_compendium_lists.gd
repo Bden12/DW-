@@ -128,3 +128,11 @@ func test_boss_helpers_are_counted_from_the_data() -> void:
 		if e.text == "Specimen Zero":
 			page = e.desc
 	check(page.contains(CompendiumPages.boss_calls("Specimen Zero", p.mode)), "and the page shows it once beaten")
+
+
+## The search finds what these pages hold.
+func test_search_finds_the_lists() -> void:
+	var c := Compendium.context(_far())
+	for q in [["stampede", "What a field holds"], ["hungry skull", "What a dungeon holds"], ["flare run", "What a dungeon holds"], ["spark coil", "The gate siege"],
+			["fence of light", "Packs, commanders and plays"], ["item card", "Loadouts, locks and loot"]]:
+		check(q[1] in CompendiumSearch.results(c, q[0]).map(func(e): return e.text), "\"%s\" finds %s" % q)
