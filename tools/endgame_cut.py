@@ -214,7 +214,7 @@ def subtitles(ln, height, bar, k, font):
     size, count = 25, sum(len(p.split()) for p in parts)
     for i, p in enumerate(parts):
         end = t + ln["secs"] * len(p.split()) / count + (0.3 if i + 1 == len(parts) else 0.0)
-        rows = textwrap.wrap(p, 72)
+        rows = [p] if len(p) <= 72 else textwrap.wrap(p, len(p) // 2 + 9)   # two even rows
         for j, row in enumerate(rows):
             y = height - bar / 2 + (j - len(rows) / 2) * size * 1.3 * k + size * 0.18 * k
             out += text(row.replace("'", "\u2019"), size, "(w-text_w)/2", f"{y:.0f}", t, end, k, font, False)
