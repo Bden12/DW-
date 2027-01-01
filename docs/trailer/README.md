@@ -51,6 +51,26 @@ RATE=240 tools/sh/trailer_blur.sh raw clips c_read@1 c_twin@1 ...
 python3 tools/combat_cut.py clips out.mp4
 ```
 
+## The endgame showcase (step 714)
+An all-in-one introduction to what waits after the story: Gate Siege, the difficulty modes, Second Floors, Distorted dungeons, the Lantern Deep, the Long Wager,
+Overload, Aether Faults and Challenge Runs. Each chapter says what it is, how it works and why to try it, over staged real play. About 3 min 20 s, the trailer's
+look and track, narrated by the patch-notes voice (`tools/patch_video/narrate.py`, which needs `$PATCH_VOICE`, so the PC).
+- **Words**: `docs/trailer/endgame_script.json` (one entry a line; `narrate.py build` reads it). Facts in it were checked against the GDD and `compendium_endgame.gd`.
+- **Shots**: `tools/trailer_endgame.gd`, one `s_<name>()` each: it builds the real screen, room or boss through the game's own calls, then a pilot plays it. `s_` shots are the
+  siege, `m_` the modes, `b_` bosses and second floors, `d_` Distorted, `e_` the Deep, `w_` the Wager, `v_` Overload, `f_` Faults, `c_` Challenge Runs.
+- **Cut**: `tools/endgame_cut.py`. `shots(line, caption, (clip, start, share, dB) ...)` gives every line its own pictures, `CHAPTERS` its title, unlock line and place in the track.
+  Lines last as long as they are spoken, so the cut re-times itself once the voice exists; without it the length is a guess and the film is captions and music only.
+```
+. tools/sh/env.sh; mkdir -p proj; cp docs/trailer/endgame_script.json proj/script.json
+$PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py takes proj         # on the PC (skill patch-video): four takes a line
+$PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py page proj          # listen and pick, then: narrate.py build proj "picks"
+TRAILER_DIR=clips JOBS=4 tools/sh/trailer_endgame.sh $(python3 tools/endgame_cut.py clips proj x --shots)
+python3 tools/endgame_cut.py clips proj out.mp4                        # --only siege,modes  --draft
+STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh m_wedge:6      # a contact sheet, two pictures a second
+TIMES=1 $GODOT --headless --path . --fixed-fps 60 --audio-driver Dummy --script res://tools/trailer_endgame.gd -- m_wedge 6   # no picture: hits, foes, errors (20 s)
+```
+- In a container record at 1280x720 (about 1.2 frames a second in all, 3 h for the set); never change `trailer_endgame.sh` while it runs.
+
 ## Remaking it
 The `trailer` skill (`.claude/skills/trailer/SKILL.md`) has the procedure, the anchors and the lessons.
 ```

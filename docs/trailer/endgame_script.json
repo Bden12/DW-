@@ -1,0 +1,134 @@
+{
+ "chapters": [
+  {
+   "id": "open",
+   "lines": [
+    {
+     "say": "You killed the Zenith Sovereign. You thought that was the end. How sweet."
+    },
+    {
+     "say": "That was the door. Let me show you what's behind it."
+    }
+   ]
+  },
+  {
+   "id": "siege",
+   "lines": [
+    {
+     "say": "First, the gates. Three dungeons stay sealed until you win the siege at their door."
+    },
+    {
+     "say": "Build wards. Hold the lanes. When the heart itself rises, hit the open side. If you can find it."
+    },
+    {
+     "say": "The Wardheart will even offer you deals. Read the second half."
+    }
+   ]
+  },
+  {
+   "id": "modes",
+   "lines": [
+    {
+     "say": "Beat the Sovereign once, and Hard opens. Then Very Hard. Then Nightmare."
+    },
+    {
+     "say": "The enemies stay above your level, always. Bosses learn a new attack, and by Nightmare, they throw it three times in a row."
+    },
+    {
+     "say": "The gear climbs with them. Stay on Normal if that scares you."
+    }
+   ]
+  },
+  {
+   "id": "below",
+   "lines": [
+    {
+     "say": "From Hard up, a dead boss leaves a staircase. Most people would leave."
+    },
+    {
+     "say": "Three puzzles. Three chimes. And then the great door opens, on something that was better off locked in."
+    }
+   ]
+  },
+  {
+   "id": "distorted",
+   "lines": [
+    {
+     "say": "Or break a dungeon you've already beaten. The Distortion Engine rolls the modifiers, and the curses. You get one reroll. Use it wisely. You won't."
+    },
+    {
+     "say": "It pays in Aether Cores. Your element trees will not finish on anything else."
+    }
+   ]
+  },
+  {
+   "id": "deep",
+   "lines": [
+    {
+     "say": "Under the Spire, a beetle carries a lantern. Stay in its light. The dark takes the rest."
+    },
+    {
+     "say": "At depth twelve, the Lode Warden. Past him, there is no last depth."
+    }
+   ]
+  },
+  {
+   "id": "wager",
+   "lines": [
+    {
+     "say": "The Long Wager. Clear a wave, and the pot grows. Take a burden and go again... or cash out."
+    },
+    {
+     "say": "Fall, and you lose all of it. Greed looks good on you."
+    }
+   ]
+  },
+  {
+   "id": "overload",
+   "lines": [
+    {
+     "say": "Once Nightmare's Sovereign falls, the numbers begin. Pick a dungeon. Pick a level. There is no highest level."
+    },
+    {
+     "say": "Five, ten, fifteen: each first clear pays a guaranteed Mythic."
+    }
+   ]
+  },
+  {
+   "id": "fault",
+   "lines": [
+    {
+     "say": "And then, the Aether Faults. Six rooms torn from dungeons you've cleared, one Warden, twelve minutes."
+    },
+    {
+     "say": "Finish early, and your key climbs up to three tiers. Fall, and the clock pays for it."
+    },
+    {
+     "say": "Every week, one Fault is the same for everyone. So there'll be no excuses."
+    }
+   ]
+  },
+  {
+   "id": "challenge",
+   "lines": [
+    {
+     "say": "Still bored? Start over. A fresh creature, its own save, a running clock. One life. An ember that burns out. A weapon that changes every minute."
+    },
+    {
+     "say": "Pick the rules that hurt. That part is up to you."
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "lines": [
+    {
+     "say": "Nine ways to prove me wrong."
+    },
+    {
+     "say": "I'll wait. I'm used to it."
+    }
+   ]
+  }
+ ]
+}
