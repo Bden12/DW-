@@ -3877,7 +3877,7 @@ func _hollow_phase(player: PlayerController) -> void:
 					_walk_to(player, bp.global_position + bp.plate_points[i])
 					return
 			return
-	if _flat_dist(player.global_position, wp.at) > _near():
+	if _flat_dist(player.global_position, wp.at) > (2.5 if wp.get("action", "") == "eggs" else _near()):   # its chest rises on the very spot
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):

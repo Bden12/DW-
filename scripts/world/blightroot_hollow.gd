@@ -232,7 +232,7 @@ func _build() -> void:
 	# Waves within the 11-point Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT); every regular kind of the region is cast.
 	# Step 710 (owner: "much harder"): they used half of it; now 7 points in the hall, 9 in W, 10-11 in N and D, each with a second threat mid-fight.
 	var a := _ambush("A", &"hall", [
-		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2}],
+		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 1},
 			{"kind": "Leechling", "count": 3, "style": "hatch", "at": Vector3(-17, 0, -7)}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Gristlehop", "count": 2}]}])
@@ -240,12 +240,12 @@ func _build() -> void:
 	_plain("q")
 	# West: valve chamber 1, a nest whose second wave hatches from pods in its corner.
 	var w := _ambush("W", &"valve1", [
-		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 3}, {"kind": "Leechling", "count": 4}],
-		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2},
-			{"kind": "Sporewing", "count": 2}],
+		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2}, {"kind": "Hexlantern", "count": 1}, {"kind": "Leechling", "count": 4}],
+		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2},
+			{"kind": "Sporewing", "count": 1}, {"kind": "Mirebulb", "count": 1}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "hatch", "at": Vector3(-7, 0, 12),
 		"entries": [{"kind": "Leechling", "count": 5}]}])
-	shrine2 = _shrine(layout.room_center("u") + Vector3(0, 0, 3.0), &"shrine2")
+	shrine2 = _shrine(layout.room_center("u") + Vector3(4.0, 0, 3.0), &"shrine2")
 	_plain("u")
 	# North: the combination room (row 135 adds its plates and crossing): a Bogmarshal's warband,
 	# then toads and Sporewings with Leechlings hatching.
@@ -288,8 +288,12 @@ func _build() -> void:
 	triggers.append(_trigger(&"path1", Vector2i(9, 24), [
 		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
 		[{"kind": "Rootstalker", "count": 1, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Leechling", "count": 3}]]))
-	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 3}, {"kind": "Gloomtoad", "count": 1},
+	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 2}, {"kind": "Mirebulb", "count": 1}, {"kind": "Gloomtoad", "count": 1},
 		{"kind": "Leechling", "count": 4, "style": "burrow"}]]))
+	for r in [a, w, n, d] + triggers:
+		r.reward = ROOM_REWARD
+		if mode >= Enums.Mode.VERY_HARD:
+			r.reinforcements = r.reinforcements.slice(0, 1 if r == w else 0)   # those modes' waves have grown enough already
 	_build_wakes()
 	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
@@ -618,18 +622,21 @@ func _next_way() -> Vector3:
 ## Step 710 (owner: "the second dungeon as a whole ... much harder"): the ways back were empty. Valve 1 wakes the north path, valve 2
 ## the east one, and the dry vat its brood: two waves round the stair, which opens once they are beaten (BROOD_KEY: it stays open in a saved run).
 const BROOD_KEY := "blightroot_hollow/brood"
+## What an enemy pays (XP, shards) here now there are more of them: without this you met the Matriarch 4-5 levels higher, and she got easier.
+const ROOM_REWARD := 0.7
+const WAKE_REWARD := 0.3
 
 func _build_wakes() -> void:
 	wakes = [
 		_trigger(&"wake1", Vector2i(19, 14), [
-			[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 4, "style": "burrow"}]]),
+			[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 1}, {"kind": "Hexlantern", "count": 1}, {"kind": "Leechling", "count": 4, "style": "burrow"}]], false),
 		_trigger(&"wake2", Vector2i(26, 22), [
-			[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Sporewing", "count": 2}, {"kind": "Gristlehop", "count": 2}]]),
+			[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Sporewing", "count": 1}, {"kind": "Brinecrab Sentinel", "count": 1}, {"kind": "Gristlehop", "count": 2}]], false),
 	]
 	vat_brood = _trigger(&"brood", layout.find(">")[0], [
-		[{"kind": "Gloomtoad", "count": 3, "style": "rise"}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 6, "style": "burrow"}],
+		[{"kind": "Gloomtoad", "count": 3, "style": "rise"}, {"kind": "Sporewing", "count": 1}, {"kind": "Mirebulb", "count": 1}, {"kind": "Leechling", "count": 6, "style": "burrow"}],
 		[{"kind": "Rootstalker", "count": 1, "style": "burrow", "variant": Enums.Variant.ELITE}, {"kind": "Gloomtoad", "count": 2, "style": "rise"},
-			{"kind": "Sporewing", "count": 1}]])
+			{"kind": "Hexlantern", "count": 1}]], false)
 	vat_brood.size = Vector2.ONE * (STAGES[0].size.x * TileLayout.CELL - 1.0)
 	vat_brood.holds = true
 	vat_brood.cleared.connect(func(_r):
@@ -638,6 +645,7 @@ func _build_wakes() -> void:
 		tell("The brood is beaten. The stair down is open."))
 	for w in wakes + [vat_brood]:
 		w.dormant = true
+		w.reward = WAKE_REWARD
 		triggers.append(w)
 
 

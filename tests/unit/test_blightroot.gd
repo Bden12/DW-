@@ -264,6 +264,19 @@ func test_valves_wake_the_ways_back_and_the_brood_holds_the_stair() -> void:   #
 	g.free()
 
 
+func test_more_enemies_share_out_the_same_pay() -> void:   # step 710
+	var d := _hollow()
+	for r in d.rooms + d.triggers:
+		var want := 1.0 if r in [d.thornwarden_room, d.matriarch_room] else (BlightrootHollow.WAKE_REWARD if r in d.wakes + [d.vat_brood] else BlightrootHollow.ROOM_REWARD)
+		eq(r.reward, want, "%s pays its share" % r.room_id)
+	d.free()
+	var v := _hollow(Enums.Mode.VERY_HARD)
+	var n := _hollow()
+	near(Encounter.wave_cost(v.vat_brood.waves[0]), Encounter.wave_cost(n.vat_brood.waves[0]), 0.01, "the brood is no bigger on Very Hard")
+	v.free()
+	n.free()
+
+
 func test_a_saved_run_restores_its_puzzles_on_a_rebuilt_hollow() -> void:
 	# A Gate Disk saved below the stair: after a quit the Hollow is built fresh and the run laid back on it.
 	var d := _hollow()

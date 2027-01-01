@@ -40,6 +40,7 @@ var affinity_weights: Array = Tuning.AFFINITY_WEIGHTS.saltmere
 var seals: bool = true
 var build_geometry: bool = true
 var dormant := false   # step 710: nothing happens until its dungeon wakes it (a way back, once a valve has turned)
+var reward := 1.0     # of each enemy's XP and shards: a place that got more enemies shares out what it paid before (step 710)
 var holds := false    # no gates, but its enemies neither leave its box nor give up (something waits for the room to be cleared)
 ## Extra levels for this room's enemies (mini-boss / boss rooms).
 var level_bonus: int = 0
@@ -258,6 +259,7 @@ func _materialize(kind: String, lv: int, v: int, at: Vector3, aff: int = 0, own_
 	var e := SliceContent.make_enemy(kind)
 	e.overload = OverloadLadder.of(self)
 	e.setup(kind, lv, v, own_seed if own_seed != 0 else rng.randi() | 1, mode, aff)
+	e.reward_mult *= reward
 	e.add_to_group(group_name())
 	e.can_leash = not (seals or holds)   # shut in with you: no giving up (path ambushes still leash)
 	get_parent().add_child(e)
