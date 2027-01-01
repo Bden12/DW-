@@ -20,7 +20,7 @@ from build_armor_cores import sweep  # noqa: E402
 BUDGET = 6000
 HALF = [0.23, 0.26, 0.29, 0.33, 0.36, 0.40, 0.46]    # half-width, Alpha to Omega, at k = 1
 STAGES = [(0, 1), (2, 3), (4, 6)]
-SIZE = {"cindrel": 1.45, "pyrefang": 1.5, "magmaul": 2.0, "flarelock": 1.45, "ashveil": 1.4}
+SIZE = {"cindrel": 1.3, "pyrefang": 1.4, "magmaul": 1.85, "flarelock": 1.3, "ashveil": 1.25}
 TILT = math.radians(-36)                             # the face leans up to the game camera
 OMEGA = 6
 
@@ -212,10 +212,10 @@ def sage_board(w, f):
         glint(0.26, 22, 64)
         glint(0.26, 116, 158)
     with w.tier(6):       # a second ring with points
-        f.arc(0.45, 0.40, 30, 150, z=-0.014, edge="dark")
+        f.arc(0.405, 0.36, 30, 150, z=-0.014, edge="dark")
         for a in (45, 90, 135):
             s, c = math.sin(math.radians(a)), math.cos(math.radians(a)) * 0.84
-            f.plate([(s * 0.44 - c * 0.04, c * 0.44 + s * 0.04), (s * 0.56, c * 0.56, 1), (s * 0.44 + c * 0.04, c * 0.44 - s * 0.04)],
+            f.plate([(s * 0.39 - c * 0.04, c * 0.39 + s * 0.04), (s * 0.49, c * 0.49, 1), (s * 0.39 + c * 0.04, c * 0.39 - s * 0.04)],
                     z=-0.014, yaw=8)
 
 
@@ -277,7 +277,7 @@ def catalyst_board(w, f):
         f.rod([(math.cos(2 * math.pi * i / 20) * 0.40, math.sin(2 * math.pi * i / 20) * 0.22, -0.06) for i in range(20)],
               0.02, "edge", mirror=False, closed=True)
     with w.tier(6):       # flasks radiating off the ring
-        f.pod((0.37, 0.03, -0.055), (0.53, 0.06, -0.085), 0.038)
+        f.pod((0.35, 0.03, -0.055), (0.48, 0.055, -0.08), 0.038)
         f.pod((0.25, 0.185, -0.06), (0.34, 0.285, -0.09), 0.038)
         f.pod((0.25, -0.185, -0.06), (0.34, -0.285, -0.09), 0.038)
 

@@ -45,7 +45,7 @@ matter more than triangles.
   Lab Leyline and Lab Endurance are the plain Sage and Bulwark models.
 - Every grade changes the outline by a part of its own; the plates also grow in three sizes (Alpha, Gamma, Epsilon).
 - Boards sit behind the tail and under the head: they must break the outline on both sides from the game camera
-  (`SIZE` in `build_armor_boards.py` sets the shape's size per form). Boards grow out and back, never up.
+  (`SIZE` in `build_armor_boards.py` sets the shape's size per form; a card shows Cindrel's, at most 1.4 wide). Boards grow out and back, never up.
 
 ## Families
 
