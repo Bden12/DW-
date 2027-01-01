@@ -1614,6 +1614,9 @@ Owner: "I'd like for the second dungeon as a whole to be much harder". The whole
 | Skilled, Nightmare (2, 2) | 2659 to 4620 | 11 to 20.5 |
 
 - **By place, average hands on Normal:** hall 47 to 169, west 239 to 235, north 130 to 303, Thornwarden 161 to 201, `D` 125 to 164, the ways between and the brood 111 to 571. No fall came from a full bar. You finish at level 20-22 (was 19-20).
+- **With the rebuilt Matriarch at the end** (`main` after 711), her share of a full run: average 206 to 242, skilled 131 to 162, new 174 to 291 on Normal; Hard 148 to 242, Very Hard 85 to 339, Nightmare 186 to 314 or more
+  (both Nightmare runs and one new one hit the bot's 25-minute limit in her fight). Every other run beat her; no fall came from a full bar.
+- **Open, the boss on Normal:** met at the end of a real run she costs average hands a sixth more, not the 169 to 303 of her fight alone. Her target (230 to 380, skilled hands) stays open.
 - **The Thornwarden alone,** same seeds: Normal 190 to 294 (his own share 37 to 53%), Hard 361 to 483.
 - **Open:** the west wing costs average hands no more than before. Sporewings and poison are still about two thirds of the damage. New hands fall most in the nest's wave, on the woken north path and against the brood.
 
