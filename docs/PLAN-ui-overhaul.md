@@ -58,4 +58,5 @@ before-and-after, so show the current form small beside the new one if it fits c
 6. **Evolution Shrine (step 694, done).** The focused form huge, the current one small beside it, the forms along the bottom.
 7. **Options, title too (step 691, done).** Tabs over wide rows with a help panel (`scripts/ui/options_view.gd`, `tab_strip.gd`). No
    setting added or removed; the title bot's row count must be kept right (`settings-option`).
-8. **Compendium (step 692, another session).** Big model for creature pages (it has a viewer already), a wide reading page for text.
+8. **Compendium (step 692, done).** Big model for creature pages, a wide reading page for text, the shared tab strip
+   (GDD 16 "The Compendium").

@@ -83,7 +83,8 @@ const PAGE_PX := 850.0
 
 ## A page's tables with their columns sized to what they hold. MenuScreen calls it for the page on the card only: measuring
 ## every page of the book took longer than building it.
-static func fit(bb: String) -> String:
+## `page` is the text width it has; 0: the plain menu's card.
+static func fit(bb: String, page: float = 0.0) -> String:
 	if not bb.contains("[table="):
 		return bb
 	var parts := bb.split("[table=")
@@ -92,7 +93,7 @@ static func fit(bb: String) -> String:
 		var cols := int(parts[i].get_slice("]", 0))
 		var end := parts[i].find("[/table]")
 		var cells := parts[i].substr(0, end).split("[/cell]")
-		var shares := _columns(cols, cells)
+		var shares := _columns(cols, cells, page)
 		for k in cells.size() - 1:
 			var at := cells[k].find("expand=1")
 			if at >= 0:
@@ -105,11 +106,11 @@ static func fit(bb: String) -> String:
 ## the label (Godot 4.4) gives no room back to a column it has once squeezed. A short column (a name, a number) gets all it
 ## wants, so "0.5 s" never breaks; the long ones share what is left by how much text they hold, and never get less than
 ## their longest word. The last column also takes what nobody needs, so a shaded row reaches the edge of the card.
-static func _columns(cols: int, cells: PackedStringArray) -> Array:
+static func _columns(cols: int, cells: PackedStringArray, width: float = 0.0) -> Array:
 	var size := UiStyle.px(18)
 	var normal := UiStyle.font(0.1, 1)
 	var bold := UiStyle.font(0.45, 1)
-	var page := PAGE_PX - UiStyle.grown(MenuScreen.WIDE_GROWS)   # bigger text widens the list beside the card
+	var page := width if width > 0.0 else PAGE_PX - UiStyle.grown(MenuScreen.WIDE_GROWS)   # bigger text widens the list beside the card
 	var want: Array = []   # the longest line
 	var word: Array = []   # the longest word
 	var text: Array = []   # the length of it all

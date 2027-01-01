@@ -18,7 +18,7 @@ const REF_KIND := "Gristlehop"
 
 ## Pushes the Compendium onto an open menu (from the bag / pause page).
 static func push(menu: MenuScreen, p: PlayerProgress) -> void:
-	menu.push("Compendium", func(): return root(menu, p), "Every number and rule in the game, with your own figures.", true)
+	menu.push("Compendium", func(): return root(menu, p), "Every number and rule in the game, with your own figures.", true, Callable(), CompendiumBook.look())
 
 
 ## Opens it as a menu of its own (the title screen): no hero column, no footer.
@@ -27,6 +27,7 @@ static func open_alone(menu: MenuScreen, p: PlayerProgress) -> void:
 	menu.footer = Callable()
 	menu.pauses_tree = false
 	menu.open("Compendium", func(): return root(menu, p), "Every number and rule in the game, with your own figures.", true)
+	menu.dress(CompendiumBook.look())
 
 
 ## A fresh player for the title screen when there is no save.
@@ -182,7 +183,9 @@ static func open_status(menu: MenuScreen, p: PlayerProgress, kind: int) -> void:
 static func open_section(c: Dictionary, id: String, title: String = "") -> void:
 	var menu: MenuScreen = c.menu
 	var s: Dictionary = T.section(id)
-	menu.push(s.title, func(): return section_rows(id, c), s.blurb, true, Callable(), {"find": func(): CompendiumSearch.open(c)})
+	var extra: Dictionary = {} if menu._stack[-1].has("book") else CompendiumBook.look()   # from a gear card: no book under it
+	extra["find"] = func(): CompendiumSearch.open(c)
+	menu.push(s.title, func(): return section_rows(id, c), s.blurb, true, Callable(), extra)
 	if title != "":
 		menu.go_to_row(row_of(section_rows(id, c), title))
 

@@ -1,6 +1,6 @@
 ﻿extends SceneTree
 ## Step 353 (C1, menu-fit): opens every Compendium page in a real MenuScreen at 1600x900 and reports
-## any page whose detail card is wider than its box or that grows the panel past PANEL_RECT.
+## any page whose detail card is wider than its box or that grows the panel past FULL_RECT.
 ## Also flags a row whose name is cut off in the list (step 554), and FIT_LONG=<screens> lists pages longer than that.
 ## Run: godot --headless --path . --script res://tools/compendium_fit.gd
 ## Prints one line per page that overflows, then "compendium_fit: N pages, M flagged".
@@ -27,6 +27,7 @@ func _initialize() -> void:
 	var p := Compendium.sample_progress()
 	for k in CompendiumPages.all_kinds():
 		Records.mark_met(p, k)
+		p.add_kill(Goals.kill_key(k), 20)   # beaten: every model shows, the bosses' too
 	for k in FloorHazard.Kind.values():
 		Records.mark_hazard(p, int(k))
 	prog = p
@@ -72,7 +73,7 @@ func _measure() -> void:
 	var label: float = m._detail.size.x
 	var content: float = m._detail.get_content_width()
 	var panel: float = m._panel.size.x
-	var limit: float = MenuScreen.PANEL_RECT.size.x
+	var limit: float = MenuScreen.FULL_RECT.size.x
 	if OS.get_environment("FIT_ALL") != "":
 		print("%s / %s: content %d, label %d, seen %d, bar %s, panel %d, h %d" % [pg[0].id, pg[2], content, label, box, vbar.visible, panel, m._detail.get_content_height()])
 	var limit_h := OS.get_environment("FIT_LONG")

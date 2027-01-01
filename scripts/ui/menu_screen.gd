@@ -92,6 +92,7 @@ const PANEL_RECT := Rect2(110, 48, 1380, 804)
 const STATS := ["ATK", "HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 ## The yes / no question (ask) is a small centred box with no card or character column.
 var _compact := false
+var _book: CompendiumBook   ## step 692: the Compendium's own layout, on pages that carry one
 var _view: Control   ## step 255: a page's own view (the tree map) in place of the list, or null
 ## Step 674: a `full` page's view fills the screen behind a cleared panel (the ascendancy). It outlives a rebuild of its page
 ## (`set_entries`) and stays as the picture behind a question asked from it.
@@ -562,6 +563,7 @@ func close() -> void:
 		_view = null
 	_drop_full()
 	_set_full({})
+	_set_book({})
 	hide()
 	hero = null
 	speaker = &""
@@ -636,7 +638,7 @@ func _fit_panel() -> void:
 
 ## Where the panel sits (in the 1600 × 900 canvas): the full page, or the small question box.
 func _panel_rect() -> Rect2:
-	var r := Rect2(490, 330, 620, 0) if _compact else (FULL_RECT if _full else PANEL_RECT)
+	var r := Rect2(490, 330, 620, 0) if _compact else (FULL_RECT if _full or _book != null else PANEL_RECT)
 	r.position += UiStyle.canvas_offset(get_viewport().get_visible_rect().size)
 	return r
 
@@ -678,6 +680,8 @@ func refresh(restore := false) -> void:
 		_view = null   # not thrown away: it is the same page again, or the picture behind a question
 	if _full_view != null and not _compact and not is_same(page, _full_page):
 		_drop_full()
+	if _book != null and (_compact or page.get("book") != _book):
+		_set_book({})   # before the next page sizes its own columns
 	_set_full(page)
 	_hero_col.visible = (hero != null or speaker != &"") and not wide
 	_set_paper(int(page.get("paper", 0)) if hero != null and is_instance_valid(hero) and speaker == &"" and not _compact else 0)
@@ -686,6 +690,7 @@ func refresh(restore := false) -> void:
 	_set_stage(page.get("stage", false) and hero != null and is_instance_valid(hero) and not _compact)
 	_slots.visible = _paper > 0 and page.get("slots", true)
 	_list_width()
+	_set_book(page)
 	_title.text = page.title
 	_subtitle.text = page.subtitle
 	_subtitle.visible = page.subtitle != ""
@@ -714,6 +719,8 @@ func refresh(restore := false) -> void:
 			_list.get_child(i).set_meta("span", true)
 	if _paper > 0 or _stage_on:
 		_list.wire()
+	if _book != null:
+		_book.rows(self)
 	_refresh_money()
 	_refresh_hero()
 	if _list.get_child_count() > 0:
@@ -818,6 +825,17 @@ func _set_full(page: Dictionary) -> void:
 		_panel.position = _panel_rect().position
 		_fit_panel()
 		_fit_panel.call_deferred()
+
+
+func _set_book(page: Dictionary) -> void:
+	var next: CompendiumBook = null if _compact else page.get("book")
+	if _book != null and _book != next:
+		var old := _book
+		_book = null
+		old.leave(self)
+	_book = next
+	if _book != null:
+		_book.apply(self)
 
 
 func _drop_full() -> void:
@@ -1089,6 +1107,8 @@ func _show_detail(i: int) -> void:
 	_show_compare(cmp)
 	_show_info(e)
 	_show_stage(e)
+	if _book != null:
+		_book.detail(self, i)
 
 
 ## Step 688: the Bag pages' short answer under your creature (what changes, why it is locked, what the row
@@ -1534,6 +1554,10 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(3, [PlayerInput.pad_text("Y"), "Skill tree"])
 		if sort_label != "":
 			l.insert(2, [PlayerInput.pad_text("Y"), sort_label])
+		if _book != null and _book.tabs.visible:   # the shoulders turn the tabs there
+			for h in l:
+				if h[1] == "Page":
+					h[1] = "Tabs"
 		UiStyle.hints(_hints, l, true)
 	else:
 		var l: Array = [["↑ ↓", "Move"], ["PGUP PGDN", "Page"], ["ENTER", "Select"], ["ESC", "Back"], [PlayerInput.short_name("menu", "key"), "Close"]]
@@ -1559,6 +1583,8 @@ func _refresh_hints(focus: int = -2) -> void:
 			l.insert(3, ["T", "Skill tree"])
 		if sort_label != "":
 			l.insert(2, ["O", sort_label])
+		if _book != null and _book.tabs.visible and not types:
+			l.insert(2, ["TAB", "Tabs"])
 		UiStyle.hints(_hints, l, false)
 
 
@@ -1793,6 +1819,9 @@ func _input(event: InputEvent) -> void:
 			or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_Y)):
 		Sfx.ui("ui_confirm", -8.0)
 		page.find.call()
+		get_viewport().set_input_as_handled()
+		return
+	if _book != null and not _compact and _book.input(event):
 		get_viewport().set_input_as_handled()
 		return
 	if _step_event(event):
