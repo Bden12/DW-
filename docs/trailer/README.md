@@ -53,7 +53,7 @@ python3 tools/combat_cut.py clips out.mp4
 
 ## The endgame showcase (step 714)
 An all-in-one introduction to what waits after the story: Gate Siege, the difficulty modes, Second Floors, Distorted dungeons, the Lantern Deep, the Long Wager,
-Overload, Aether Faults and Challenge Runs. Each chapter says what it is, how it works and why to try it, over staged real play. About 3 min 20 s, the trailer's
+Overload, Aether Faults and Challenge Runs. Each chapter says what it is, how it works and why to try it, over staged real play. 2 min 52 s with the recorded voice, the trailer's
 look and track, narrated by the patch-notes voice (`tools/patch_video/narrate.py`, which needs `$PATCH_VOICE`, so the PC).
 - **Words**: `docs/trailer/endgame_script.json` (one entry a line; `narrate.py build` reads it). Facts in it were checked against the GDD and `compendium_endgame.gd`.
 - **Shots**: `tools/trailer_endgame.gd`, one `s_<name>()` each: it builds the real screen, room or boss through the game's own calls, then a pilot plays it. `s_` shots are the
@@ -69,6 +69,8 @@ python3 tools/endgame_cut.py clips proj out.mp4                        # --only 
 STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh m_wedge:6      # a contact sheet, two pictures a second
 TIMES=1 $GODOT --headless --path . --fixed-fps 60 --audio-driver Dummy --script res://tools/trailer_endgame.gd -- m_wedge 6   # no picture: hits, foes, errors (20 s)
 ```
+- On the owner's PC the whole set takes about 13 minutes at 1920x1080 (`JOBS=3`) and the cut about 8. Words get a dark fade behind them, darker over menus (`MENUS`). Keep `b_stair` under 3.4 s (the
+  Leviathan comes up through the camera) and `e_lode` under 6.3 s (the Warden's blue shell). Videos, clips and voice files are not committed.
 - In a container record at 1280x720 (about 1.2 frames a second in all, 3 h for the set); never change `trailer_endgame.sh` while it runs.
 
 ## Remaking it

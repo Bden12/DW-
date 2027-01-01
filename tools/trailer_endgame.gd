@@ -810,7 +810,7 @@ func s_e_lode() -> void:
 			w.use("slam")
 		if tc > 2.4:
 			w._attack_timer = minf(w._attack_timer, 0.2)
-		w.hp = maxf(w.hp, w.max_hp * 0.7)
+		w.hp = w.max_hp   # at a phase's end it raises the blue shell, which hides it
 		_fight(pc, delta, 3.0)
 		_ride(tc, delta, _between(pc, w, 0.5), [-26, 24, 14.0, 44, 1.8], [8, 20, 11.0, 40, 1.8]))
 

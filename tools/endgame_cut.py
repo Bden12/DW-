@@ -27,7 +27,7 @@ from trailer_cut import BAR, BEAT, FPS, RATE, TV
 
 LEAD = 0.35            # s from a line's first picture to its first word
 VOICE_LUFS, MUSIC_LUFS, DUCK = -16.0, -22.0, 7.0   # dB the music steps back while the voice speaks
-GAME_UNDER_VOICE = -9.0   # dB, on top of a shot's own level
+GAME_UNDER_VOICE = -10.5   # dB, on top of a shot's own level
 # chapter: (title, the line under it, the music: the beat of the track it starts on, or ("to", beat) = it ends there, an impact on its first beat)
 # The track: a pad to 32, lone drums to 64, full from 64 (a phrase every 32), a hole at 156-160, the last bar line at 216.
 CHAPTERS = {
@@ -53,31 +53,32 @@ def shots(line, cap, *rows):
 
 
 shots("open-1", "", ("sovereign", 0.3, 3, -30), ("sovereign", 4.0, 2, -30))
-shots("open-2", "", ("b_stair", 1.0, 1, -36), ("e_gate", 1.0, 1, -36))
+shots("open-2", "", ("b_stair", 0.3, 1, -36), ("e_gate", 1.0, 1, -36))
 shots("siege-1", "WIN THE SIEGE TO OPEN THE DUNGEON", ("s_wave", 0.0, 1, -32), ("siege", 2.0, 1, -32))
 shots("siege-2", "WARDS  ·  LANES  ·  THE HEART'S BARE SIDE", ("s_wave", 3.6, 1, -32), ("s_heart", 2.7, 2, -30))
 shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 3, -38), ("s_heart", 5.6, 2, -30))
 shots("modes-1", "NORMAL  ·  HARD  ·  VERY HARD  ·  NIGHTMARE", ("m_stone", 1.8, 1, -38))
 shots("modes-2", "BOSSES LEARN A NEW ATTACK, UP TO THREE IN A ROW", ("m_rings", 0.6, 3, -29), ("m_wedge", 0.8, 2, -29))
 shots("modes-3", "BETTER GEAR GRADES IN EVERY MODE", ("v_fight", 0.3, 1, -30), ("f_astrarch", 1.6, 1, -30))
-shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("b_fall", 1.3, 1, -28), ("b_stair", 0.6, 1, -36))
+shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("b_fall", 3.0, 3, -28), ("b_stair", 0.6, 2, -36))
 shots("below-2", "THREE PUZZLES, THREE CHIMES, ONE KNELLBORN", ("b_locks", 0.9, 3, -34), ("b_tolmarrow", 1.9, 3, -28), ("b_vesper", 0.7, 2, -29))
 shots("distorted-1", "MODIFIERS AND CURSES, ONE REROLL", ("d_page", 1.0, 4, -38), ("d_dark", 0.2, 4, -31), ("b_klaxon", 0.3, 2, -30))
 shots("distorted-2", "PAYS IN AETHER CORES", ("d_court", 0.4, 3, -29), ("v_fight", 3.6, 2, -29))
-shots("deep-1", "STAY IN THE LANTERN'S LIGHT", ("e_walk", 0.3, 1, -36), ("e_ambush", 0.3, 1, -32))
+shots("deep-1", "STAY IN THE LANTERN'S LIGHT", ("e_walk", 0.3, 2, -36), ("e_ambush", 0.3, 1, -32))
 shots("deep-2", "THE LODE WARDEN AT DEPTH 12, THEN NO LAST DEPTH", ("e_gate", 1.2, 1, -34), ("e_lode", 0.2, 1, -29))
 shots("wager-1", "TAKE A BURDEN, RAISE THE POT", ("w_waves", 0.2, 1, -31), ("w_offer", 1.6, 1, -38))
 shots("wager-2", "FALL, AND THE POT IS GONE", ("w_tide", 0.2, 3, -30), ("w_waves", 5.0, 2, -31))
 shots("overload-1", "PICK A DUNGEON, PICK A LEVEL", ("v_page", 0.3, 1, -38), ("b_bellwether", 0.3, 1, -29))
-shots("overload-2", "MYTHIC AT EACH FIRST CLEAR OF 5, 10, 15", ("f_astrarch", 4.6, 1, -29), ("m_rings", 3.6, 1, -29))
+shots("overload-2", "MYTHIC AT EACH FIRST CLEAR OF 5, 10, 15", ("f_astrarch", 4.6, 1, -29), ("b_vesper", 3.0, 1, -29))
 shots("fault-1", "SIX ROOMS  ·  ONE WARDEN  ·  TWELVE MINUTES", ("f_gate", 1.4, 3, -38), ("f_room", 0.2, 3, -31), ("f_solarch", 0.2, 2, -29))
 shots("fault-2", "FASTER CLEARS, HIGHER KEYS", ("f_closed", 0.3, 2, -30), ("f_room", 3.0, 4, -30))
 shots("fault-3", "THE WEEKLY FAULT: THE SAME FOR EVERYONE", ("f_weekly", 0.0, 2, -38), ("f_solarch", 2.6, 3, -29))
 shots("challenge-1", "A NEW CREATURE, YOUR OWN RULES", ("c_title", 0.1, 3, -40), ("c_run", 0.2, 4, -31))
-shots("challenge-2", "", ("b_klaxon", 1.9, 1, -29), ("e_lode", 3.9, 1, -29))
+shots("challenge-2", "", ("b_klaxon", 1.9, 1, -29), ("e_lode", 3.2, 1, -29))
 shots("close-1", "", ("b_tolmarrow", 5.6, 1, -29), ("sovereign", 6.2, 1, -29))
 shots("close-2", "", ("sovereign", 2.6, 1, -99))
 TITLE_BEATS = 12
+MENUS = {"s_offer", "m_stone", "d_page", "w_offer", "v_page", "f_gate", "f_weekly", "c_title"}   # full of small print: the words get a darker fade behind them
 
 
 def lines_of(project, only):
@@ -202,6 +203,17 @@ def text(words, size, x, y, t0, t1, k, font, spaced=True):
             f"alpha='{alpha}':enable='between(t,{t0:.3f},{t1:.3f})',")
 
 
+def shade(tall, dark, spans, height, bar, k):
+    """A dark fade up from the lower bar, so words over a menu or pale stone can be read."""
+    # One set of boxes for every span: a set per shot makes a command line too long for Windows.
+    steps, out = 12, ""
+    when = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b in spans)
+    for i in range(steps):
+        h = round(tall * k * (i + 1) / steps)
+        out += f"drawbox=x=0:y={height - bar - h}:w=iw:h={h}:color=black@{dark}:t=fill:enable='{when}',"
+    return out
+
+
 def subtitles(ln, height, bar, k, font):
     """The line's words in the lower bar, a sentence or two at a time, each for its share of the line."""
     parts = []
@@ -273,12 +285,21 @@ def main():
     with open(os.path.join(work, "parts.txt"), "w") as f:
         f.writelines(f"file '{os.path.basename(p)}'\n" for p in parts)
     words = subs = ""
+    fades = {}
     said = any(ln["voice"] for ln in lines)
     for ln in lines:
         if a.subs or not said:
             subs += subtitles(ln, height, bar, k, font)
         t0, t1 = ln["at"] * BEAT + 0.15, (ln["at"] + ln["beats"]) * BEAT - 0.1
         title, sub = CHAPTERS[ln["ch"]][:2]
+        for name, _, _, at, beats in ln["cuts"]:
+            if title:
+                menu = name in MENUS
+                spans = fades.setdefault((250 if menu and ln["first"] else 130, 0.2 if menu else 0.07), [])
+                if spans and abs(spans[-1][1] - at * BEAT) < 0.02:
+                    spans[-1] = (spans[-1][0], (at + beats) * BEAT - 0.01)
+                else:
+                    spans.append((at * BEAT, (at + beats) * BEAT - 0.01))
         if ln["first"] and title:
             end = min(t0 + 3.2, t1)
             words += text(title, 64, "(w-text_w)/2", f"h-{bar}-{150 * k:.0f}", t0, end, k, font)
@@ -286,6 +307,7 @@ def main():
             t0 = end + 0.1
         if CAPS[ln["id"]] and t1 - t0 > 1.2:
             words += text(CAPS[ln["id"]], 31, "(w-text_w)/2", f"h-{bar}-{62 * k:.0f}", t0, t1, k, font)
+    words = "".join(shade(tall, dark, spans, height, bar, k) for (tall, dark), spans in fades.items()) + words
     logo = [ln for ln in lines if ln["id"] == "close-2"]
     pic = ("[0:v]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
            f"[g1]scale=iw/4:ih/4:flags=area,gblur=sigma={3 * k:.2f},scale={width}:{height}:flags=bicubic,eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
