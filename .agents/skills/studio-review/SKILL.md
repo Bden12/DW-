@@ -1,6 +1,6 @@
 ---
 name: studio-review
-description: Independent critique of EvoShard by five specialist reviewers (combat, art, systems, UI, new player), report only, five findings at most. Use for "review this boss / weapon / menu / item card / region / build", "what would a studio say", judging a plan before building it, or a big feature once it is done.
+description: Independent critique of EvoShard by five specialist reviewers (combat, art, systems, UI, new player) and a harsh critic of the whole game, report only. Use for "review this boss / weapon / menu / item card / region / build", "what would a studio say", "the critic", "tear it apart", judging a plan before building it, or a big feature once it is done.
 ---
 
 # Studio review
@@ -15,6 +15,7 @@ Each reviewer has a file here (its craft, our targets, where the evidence is). R
 | `ui-designer` | `ui.md` | menus, item cards, HUD, layout, type, pad and mouse use |
 | `systems-designer` | `systems.md` | builds, loot, economy, trees, difficulty, endgame, pacing of power |
 | `new-player-advocate` | `newcomer.md` | the first hours, any new system's first meeting, menus, goals, words |
+| `harsh-critic` | `critic.md` | one big subject across the whole game (difficulty, pacing, loot ..), with scores and fixes. Only when the user asks for him: he has his own format and may question settled decisions |
 
 ## Calling one (the session that asks)
 - **When:** on a plan before it is built (cheapest), and once on a big finished feature. Not on every step, bug fix or number change.
