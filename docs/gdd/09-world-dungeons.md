@@ -861,7 +861,7 @@ carries `SZ_DMG_MULT` 1.2); now its tide ring costs 29% of the arriving player's
 | Hits to kill, same player and weapon | non-swarm regulars **+24%** at the field floor, **+38%** at the citadel floor vs the Crucible's kinds; enemy STR **+16% / +30%** | +30% hits, +20% damage |
 | Biggest blow, Normal, the Cindrel line (Fire 150, Water -50) at Lv 55 | Solarch 30%, Lunarch 29% (was 24%), Astrarch 30%, master 31% lance / 34% borrowed / pairs 31-36%; Zero's slam 22% | about 1.35x Zero |
 | Gear check: biggest blow with 0 / 1 / 2 Beta resist chips (100 each) | Solarch 30 / 26 / 22%; Lunarch 29 / 22 / 18%; Astrarch 30 / 24 / 20%; master (a chip per element) 36 / 31 / 31% (the Neutral lance stays 31%). Hard: 51 / 43 / 37%, 47 / 36 / 30%, 49 / 39 / 33%, 55 / 48 / 48% | one sanctum chip each; three for the master |
-| Bot fights (bot Lv 54-55; Royals one run, master three) | Zero 279 s, skilled 443%, 2 would-be KOs; Solarch 164 s, 296%, 2; Lunarch 179 s, 220%, 2 (was 194 s, 140%, 0); Astrarch 118 s, 75%, 0; **master 487-501 s, skilled 803-1240% (median 971%), 5-10 KOs** at an 11-level gap | Royals ~3 tries, master 5-8 |
+| Bot fights (bot Lv 54-55; Royals one run, master three) | Zero 279 s, skilled 443%, 2 would-be KOs; Solarch 164 s, 296%, 2; Lunarch 179 s, 220%, 2 (was 194 s, 140%, 0); Astrarch 118 s, 75%, 0; **master 487-501 s, skilled 803-1240% (median 971%), 5-10 KOs** at an 11-level gap | the master is a wall (owner); the try counts were dropped in step 712 |
 | The master at Zero's pace (`sovereign_run.gd`, Lv 51) | **11.8 min** (gems broken; 12.3 `gems=keep`, 12.2 `shield=45`, 14.5 at 160 HP/s); phases 4.3 / 4.5 / 3.0 min. Part A was 11.7. About 3x Zero on this model only; by the bot about 1.8x | about 3x Zero's 3-4 min |
 | Mode ladder, the master's worst blow or pair (Cindrel line) | no chip: Normal 36%, Hard 55%, Very Hard 74%, Nightmare 92% (the tide + starfall pair at the arrival-mapped level; 101% before the cut); a chip per element: 31 / 48 / 65 / 81%, then the Neutral lance, which no chip cuts, is the biggest | no one-shot; enrage cap 1.4-2.0 by mode |
 
@@ -1306,9 +1306,9 @@ reference for someone who ignores the shield. Alongside this: three melee attack
   hits** (traps sit still and keep a rhythm); spells and poison ticks land as they are.
   A guardable hit costs it about 40% of what it costs the dodger.
 - **Targets (skilled):** *replaced on Normal by the accepted baseline (step 235) below;* about **110% of max HP in Ambush C and 140% at the boss** (a disk or two
-  each), other rooms 40–80%, 2–4 disks a run and no would-be KOs on Normal. Hard about twice that.
-- **Dodger (no guard or parry):** should be hard-pressed: all 4 disks gone by the boss and a would-be
-  KO or two in the biggest fights is expected, not a bug.
+  each), other rooms 40–80%, 2–4 disks a run on Normal. Hard about twice that.
+- **Dodger (no guard or parry):** should be hard-pressed: all 4 disks gone by the boss. Being knocked
+  out is expected, not a bug.
 - `balance_report.py` prints the skilled figure next to the dodger's for every room, trap damage
   in its own column (all of it, as the bot took it), and KOs and disks for all three (bot, dodger,
   skilled).
@@ -1377,7 +1377,8 @@ tile, 56%.
 
 ### Accepted baseline (step 235): the Normal playtest of 18 Dec 2026
 The owner played Normal from a new save through region 1 and region 2 to the Gloamfen dungeon gate and
-found the difficulty and the weapon-tech pace right. **These numbers are now the Normal targets**; they
+found the difficulty and the weapon-tech pace right. **Out of date for difficulty (step 712):** the owner has since asked for Normal
+"25% harder overall" (step 651) and later asks win, so nothing here may hold a fight back; the tech pace still stands. It was: **these numbers are now the Normal targets**; they
 replace the older ones above (skilled ~110% in Ambush C, ~140% at the boss). Tune toward them, and treat
 a median more than about 20% off as drift to look at, not as a bug by itself. Three `--full` runs,
 medians (range), share of max HP, skilled / dodger; tech is the top weapon type (Slash in every run):
@@ -1438,8 +1439,10 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 
 ### The scorecard and the tuner (step 621)
 `tools/balance_card.py` plays seeded bot runs and holds them against `tools/balance_targets.json`; `tools/balance_tune.py` looks for small number changes that bring a missed goal closer (how to: skill `balance-pass`).
-- **Two kinds of target.** The owner's goals (levels per run, few falls on Normal, Hard at about twice Normal's damage) may move a number. Everything else is a *drift line*, how the game measured on
+- **Two kinds of target.** The owner's goals (levels per run, Hard at about twice Normal's damage) may move a number. Everything else is a *drift line*, how the game measured on
   30 Dec 2026 give or take 25%: it only stops a change from breaking something, it doesn't say the number is good.
+- **No target counts falls (step 712, owner).** The card prints them under each part as information: many from full health, or dozens in one room, point to a fault. They never say a fight is hard enough, or too hard.
+  The older tables below still show fall goals; those goals are gone. When the owner asks for harder, no line here stands in the way: reach what they asked, then set the lines again.
 - **The tuner proposes, the owner decides.** It tries one number at a time in a private copy of the game, then plays the result on seeds it never tuned on. PROVEN means clearly closer there with nothing clearly
   worse, not always on target: the report says when it falls short. It may only touch `tools/balance_levers.json`; the modes' multipliers, level leads, waves and layouts are left out on purpose.
 - **Self-test** (`selftest all`): 540 trials on a made-up game, a third of them sound, the rest hitting 60% too hard or 40% too soft. It never proved a wrong change. It proved the right one in 34 and 25 of 60 at the defaults, 47 and 41 with `reach=0.40`, 44 and 36 with `proof=30`: so a miss is common and "nothing proven" doesn't mean "nothing wrong".
@@ -1467,7 +1470,8 @@ Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
 
 ### Playtest 6: Normal hits harder (step 651)
 Owner: "it needs to be 25% harder overall straight up", "im basically never in a position to die against random groups of mobs". Enemies hurt more and have no more health; region 1's first hour is unchanged.
-**New target (owner):** about one fall a dungeon on Normal after the Spire (it was one in two). `tools/balance_targets.json` is re-centred on the numbers below.
+The plan also set "about one fall a dungeon" as a goal; that was its own default, not the owner's words, and step 712 dropped it. `tools/balance_targets.json` is re-centred on the numbers below.
+**Not finished:** the Hollow's and the Crucible's rooms never got their 25% (the table), so the owner's ask is still open there.
 - **Blows of regulars and Elites** (`Enemy.raised_blow`; never a Super Elite or a boss): plain ones x`BLOW_PLAIN` 1.15 / 1.10 / 1 / 1 by mode, red specials x`BLOW_RED` 1.5 / 1.2 / 1 / 1; nothing up to enemy level 8, all of it at 22.
   From region 3 on (level 36 to 38) Normal climbs to 1.4 and 2.0. On Normal nothing is raised past 45% of max HP (`BLOW_CAP`); a few region 4 Elites already stood above it and stay where they were.
 - **HP Disk:** 20 s to the next disk, every mode (8 before). **Led packs:** one field pack in five with a commander has an Elite for certain, regions 2 to 4 (`LED_PACK_ELITE`).
@@ -1584,7 +1588,7 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 
 - **The Leviathan's one-shots:** her hardest plain blow is now 91% of a bar; 3 criticals in 6 fights still took a full one.
 - **Kept:** Zero with skilled hands on Normal goes 156 to 192, near the owner's 195. The Solarch stays 1.3x Zero. Warnings are not shorter.
-- **Missed:** the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
+- **Missed** (fall goals, dropped since in step 712): the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
 - **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
 
 ## Distorted dungeons (step 161 / 166)

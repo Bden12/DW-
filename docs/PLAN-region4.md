@@ -114,7 +114,7 @@ Stats stay % shares, never flat (GDD 22). "Hard" is a number the balance row che
   master blows deal about a **35% bigger share to an unresisted player** than Specimen Zero's. Each sanctum's shop
   stock and chests carry that element's resistance chip, so arriving with the right resistance is the tuning.
 - **Gear check by band:** the balance pass states the item level and the % shares a Normal player needs to clear each
-  Royal in about 3 tries and the master in about 5-8. Under that, it's a wall. That is intended (the owner's pick).
+  Royal and the master. Under that, it's a wall. That is intended (the owner's pick). No number of tries is a target (step 712).
 - **A soft enrage on the master only:** in phase 3 the orrery speeds up by 10% every 30 s (D9). It checks damage
   without a hard timer.
 

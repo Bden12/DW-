@@ -55,6 +55,8 @@ python tools/balance_card.py                         # Normal and Hard Spire aga
 python tools/balance_tune.py run name=<n> sets=...   # looks for small number changes, proves them on new seeds, writes .logs/lab/proposals/<n>/proposal.md
 python tools/balance_lab.py stop                     # the owner wants the PC: ends it within seconds, the same command carries on later
 ```
+- **The owner's latest words win** (AGENTS.md, step 712). Asked for "harder", no target, drift line, cap, test or plan default holds it back: reach what they asked, then set those lines to the new numbers and name them. Missed it? Say so and leave it open; never move the goal to the result.
+- **Falls are no target.** The card prints them; use them to find faults (killed from full health again and again, dozens in one room), never to call a fight hard enough or to drop a change that made it harder.
 - Targets are `tools/balance_targets.json`. `owner` lines are goals; `stands` lines are how the game measured, guards the tuner may not cross and never a reason to change anything.
   Only the owner makes a goal: change `want` or `from` when they say so, with their words in `note`. After a change they accepted, set the `stands` lines it moved to the new numbers.
 - **The tuner proposes, the owner decides.** Show them `proposal.md` in plain words and wait for a yes; only then `balance_tune.py apply name=<n>`, checks, GDD 09, merge. The standing
@@ -109,16 +111,16 @@ python3 tools/balance_report.py /tmp/run*.log
 ## 3. Read it against the targets (GDD 09: Balance pass, Balance model, Boss balance)
 - Targets are for the **skilled** player (dodges, guards, parries); the plain dodger and the bot
   (never dodges, immortal in the dungeon) are the floor and ceiling.
-- **Normal targets = the accepted baseline (GDD 09 step 235, owner's playtest of 18 Dec 2026)**: skilled
-  A 45%, B 45%, C 51%, trial 34%, boss ~630% at a person's pace (`PERSON_PACE`); 0-2 disks, no skilled KO;
-  tech ~160 after the Normal clear. A median >20% off is drift to look at. Hard about twice Normal.
+- **The old bot's Normal baseline (GDD 09 step 235, 18 Dec 2026), for comparing only**: the owner has asked for harder since (step 651). Skilled
+  A 45%, B 45%, C 51%, trial 34%, boss ~630% at a person's pace (`PERSON_PACE`); 0-2 disks;
+  tech ~160 after the Normal clear. Above it is no fault. Hard about twice Normal.
 - The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
 - A single number off by under ~15% from three runs is noise. Change one lever at a time.
 - Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.
 
 ## 4. Propose, apply, record
 1. State the finding in one line per room ("Ambush C: skilled 70% vs 51% accepted").
-2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic. Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
+2. Make the smallest diff in `Tuning` / the room's wave list (enemy count in a wave +-1, one multiplier, one cooldown; each move at most about 15-20%), not a new mechanic (the owner asked for a size? That size, in as many steps as it takes). Changes to saves, the boss rules or Hard's scaling are not tuning: ask first.
 3. Batch the edits, then rerun only the affected check (table, then one batch of 3) and compare to the previous medians. Two reruns that don't converge: stop, report the numbers, ask the user. Before merging, the run `tools/sh/scope.py` names once (`test-scope`; `--spire` for Spire numbers).
 4. Record the new medians in a short GDD 09 "Balance pass (step N)" subsection (table of before/after medians, the changes with their values, "still open"; under about 20 lines), like the earlier
    passes, and tell the user what moved. Then `verify-and-ship`.
