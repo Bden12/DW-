@@ -47,6 +47,13 @@ func test_called_elites_hit_at_the_bosses_share_and_the_rest_in_full() -> void:
 		add.free()
 
 
+func test_a_bosss_own_hp_by_mode() -> void:   # step 710
+	for m in Enums.Mode.size():
+		near(Compendium.enemy_numbers("Thornwarden", 30, m).hp, _made("Thornwarden", 30, Enums.Variant.NORMAL, m).max_hp, 1.0, "Compendium and fight agree, mode %d" % m)
+	check(Tuning.by_mode(Tuning.BOSS_HP, "Thornwarden", Enums.Mode.NORMAL) > 1.0, "the Thornwarden lasts longer on Normal")
+	eq(Tuning.by_mode(Tuning.BOSS_HP, "Custodian", Enums.Mode.NORMAL), 1.0, "the others as they were")
+
+
 func test_the_compendium_shows_the_same_blows() -> void:
 	for k in ["Sluiceguard", "Thornwarden", "Custodian", "Spire Leviathan", "Gloam Matriarch", "Solarch"]:
 		for m in Enums.Mode.size():

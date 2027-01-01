@@ -72,12 +72,12 @@ const BOSS_ADD_DMG := {
 }
 ## The Sluiceguard's 1.8 on Normal goes with the Elite that left his room (DrownedSpire.SLUICE_ELITE_COUNT, step 704).
 const BOSS_OWN_DMG := {
-	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [2.8, 2.6, 1.3, 1.0],   # 2.0 / 2.0 before step 710
+	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [3.6, 3.2, 1.3, 1.0],   # 2.0 / 2.0 before step 710
 	"Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5],
 }
 ## Step 710 (owner: "the second dungeon as a whole ... much harder"): a boss's own HP by mode. The fuller rooms bring you to the Thornwarden a level up,
 ## and he fell sooner than before.
-const BOSS_HP := {"Thornwarden": [1.4, 1.25, 1.0, 1.0]}
+const BOSS_HP := {"Thornwarden": [1.7, 1.5, 1.0, 1.0]}
 ## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
 ## of quiet after it, before and after half health (x the mode's dead_mult). None starts while TW_BRIAR_RED red marks are on you.
 const TW_BRIAR_FIRST := 3.0

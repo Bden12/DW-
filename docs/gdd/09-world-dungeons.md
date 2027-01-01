@@ -633,6 +633,16 @@ shrine 3, outside the Matriarch's arena.
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M`, the Gloam Matriarch's |
 
+**Much harder (step 710, owner: "I'd like for the second dungeon as a whole to be much harder").** The rooms used about half of the 11 points a wave may cost, and every way back was empty.
+- **Rooms:** about 7 points a wave in `A`, 9 in `W`, 10-11 in `N` and `D`; a second group drops in once half a wave is down; an Elite Sporewing leads `N`'s last wave, an Elite Gloomtoad `D`'s.
+  Mirebulbs, Hexlanterns and a Brinecrab join the region's own kinds, so it is not all Sporewings and poison.
+- **The valves wake the ways back** (`_build_wakes`, `AmbushRoom.dormant`): valve 1 the north path, valve 2 the east one before the plates. The valve's line says something stirs.
+- **The vat's brood:** the third valve wakes it, whatever order they were turned in. Two waves rise round the stair, the second led by an Elite Rootstalker; the stair stays shut until they
+  are beaten (`BROOD_KEY` keeps it open in a saved run; a run saved below the stair owes nothing). No gates, but its enemies neither leave the vat nor give up (`AmbushRoom.holds`).
+- **Pay:** more enemies share out what the dungeon paid (`ROOM_REWARD` 0.7, `WAKE_REWARD` 0.3 of XP and shards; loot is whole). Without it you met the bosses 4-5 levels up, and they got easier.
+- **Very Hard and Nightmare:** no second group in the rooms (the nest keeps its pods), and the three new fights are as big as on Normal.
+- **The Thornwarden:** see "Measured" in "The Hollow, much harder". Shrine 2 stands off the path now.
+
 Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
 `D`), grasping roots in the west gallery only (no roots in a room a Rootstalker fights in on Normal, the Bind rule).
 Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns), `X` the **Trial of the Swarm**
