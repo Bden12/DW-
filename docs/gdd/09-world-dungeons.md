@@ -1617,6 +1617,10 @@ Owner: "I'd like for the second dungeon as a whole to be much harder". The whole
 - **The Thornwarden alone,** same seeds: Normal 190 to 294 (his own share 37 to 53%), Hard 361 to 483.
 - **Open:** the west wing costs average hands no more than before. Sporewings and poison are still about two thirds of the damage. New hands fall most in the nest's wave, on the woken north path and against the brood.
 
+### The Gloam Matriarch's overhaul (step 711)
+Owner: "much harder". Normal 169 to 303% of max HP a fight, Hard 104 to 197, Very Hard 117 to 425, Nightmare 174 to 467; all won. The table is in GDD 18 "The venom weave".
+`tools/balance_targets.json` `gloamfen_boss` is set again around it.
+
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon
 reads it in `DungeonBase._apply_distortion`: Elite odds, pack traits, the boss room's guard, hazards that rest less

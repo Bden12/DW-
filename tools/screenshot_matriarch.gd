@@ -18,6 +18,9 @@ const REEL := [
 	["wave", 1, "_croak", GloamMatriarch.Stage.SUNK, 2.05, Vector3(0, 0, 12)],
 	["bite", 1, "_aim_bite", GloamMatriarch.Stage.BITE, 0.15, Vector3(1.5, 0, 5)],
 	["rain", 2, "_rain", GloamMatriarch.Stage.IDLE, -0.35, Vector3(0, 0, 10)],
+	["fans", 2, "_spew_fans", GloamMatriarch.Stage.SPEW, 0.35, Vector3(0, 0, 8)],
+	["rings", 1, "_spew_rings", GloamMatriarch.Stage.SPEW, 0.45, Vector3(0, 0, 7)],
+	["spiral", 3, "_spew_spiral", GloamMatriarch.Stage.SPEW, 2.6, Vector3(0, 0, 6)],
 	["dive", 2, "_begin_hunt", GloamMatriarch.Stage.DIVE, 0.35, Vector3(0, 0, 10)],
 	["hunt", 0, "", GloamMatriarch.Stage.HUNT, 2.4, Vector3.INF],
 	["breach", 0, "", GloamMatriarch.Stage.BREACH, 0.15, Vector3.INF],
@@ -43,6 +46,7 @@ var frames := 0
 var time := 0.0
 var out_path := "user://matriarch.png"
 var shot := "tide"
+var only := ""   # reel: just these, by name ("rings,rain")
 var entered := false
 var posed_at := -1.0
 var gm: GloamMatriarch
@@ -56,6 +60,8 @@ func _initialize() -> void:
 		out_path = args[0]
 	if args.size() > 1:
 		shot = args[1]
+	if args.size() > 2:
+		only = args[2]
 	# Gloamfen opens after the Spire: load its entry fixture into a scratch save (as the bot's
 	# --region run), never the player's own.
 	var scratch := "user://matriarch_shot_%d.json" % OS.get_process_id()
@@ -138,6 +144,8 @@ func _reel(delta: float, player: PlayerController, c: Vector3) -> bool:
 	step_t += delta
 	if step < 0 or _shoot():
 		step += 1
+		while only != "" and step < REEL.size() and not REEL[step][0] in only.split(","):
+			step += 1
 		step_t = 0.0
 		if step >= REEL.size():
 			return true
@@ -148,6 +156,8 @@ func _reel(delta: float, player: PlayerController, c: Vector3) -> bool:
 			for h in arena.dungeon.find_children("*", "FloorHazard", true, false):
 				h.queue_free()
 			gm._free_waves()
+			gm.shots.clear()
+			gm._weave_t = 99.0
 			gm._hunts_left = 0
 			gm.global_position = c
 			var at: Vector3 = m[5]
@@ -174,7 +184,7 @@ func _shoot() -> bool:
 	var left: float = m[4]
 	if not is_instance_valid(gm):
 		return true
-	var ready: bool = gm.stage == m[3] and gm._stage_t <= left if left > 0.0 else (gm._dying and gm._death_t >= -left if gm._dying else gm.rains > 0 and step_t > 1.9)
+	var ready: bool = gm.stage == m[3] and gm._stage_t <= left if left > 0.0 else (gm._dying and gm._death_t >= -left if gm._dying else gm.rains > 0 and step_t > 4.6)
 	if not ready and step_t < 9.0:
 		return false
 	var path := out_path.get_basename() + "_" + String(m[0]) + ".png"
