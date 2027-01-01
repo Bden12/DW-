@@ -227,20 +227,21 @@ func _build() -> void:
 		_patrol(PATROLS[i % PATROLS.size()], layout.center_v(patrol_cells[i]) + Vector3(0.6, 0.1, 0))
 
 	# Waves within the 11-point Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT); every regular kind of the region is cast.
+	# Step 710 (owner: "much harder"): they used half of it; now 7 points in the hall, 9 in W, 10-11 in N and D, each with a second threat mid-fight.
 	var a := _ambush("A", &"hall", [
-		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 1}],
-		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 1},
+		[{"kind": "Leechling", "count": 4}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2}],
+		[{"kind": "Rootstalker", "count": 2, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 1},
 			{"kind": "Leechling", "count": 3, "style": "hatch", "at": Vector3(-17, 0, -7)}],
-	])
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Gristlehop", "count": 2}]}])
 	shrine = _shrine(layout.room_center("q") + Vector3(3.0, 0, 0), &"shrine")
 	_plain("q")
 	# West: valve chamber 1, a nest whose second wave hatches from pods in its corner.
 	var w := _ambush("W", &"valve1", [
-		[{"kind": "Gloomtoad", "count": 1}, {"kind": "Sporewing", "count": 2}, {"kind": "Leechling", "count": 4}],
-		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gloomtoad", "count": 1},
-			{"kind": "Sporewing", "count": 1}],
+		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 3}, {"kind": "Leechling", "count": 4}],
+		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2},
+			{"kind": "Sporewing", "count": 2}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "hatch", "at": Vector3(-7, 0, 12),
-		"entries": [{"kind": "Leechling", "count": 3}]}])
+		"entries": [{"kind": "Leechling", "count": 5}]}])
 	shrine2 = _shrine(layout.room_center("u") + Vector3(0, 0, 3.0), &"shrine2")
 	_plain("u")
 	# North: the combination room (row 135 adds its plates and crossing): a Bogmarshal's warband,
@@ -248,9 +249,9 @@ func _build() -> void:
 	var warband: Array = Encounter.RECIPES.fen_warband.waves[0].duplicate(true)
 	var n := _ambush("N", &"valve2", [
 		warband,
-		[{"kind": "Gloomtoad", "count": 2}, {"kind": "Sporewing", "count": 2},
+		[{"kind": "Sporewing", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Gloomtoad", "count": 3},
 			{"kind": "Leechling", "count": 4, "style": "hatch", "at": Vector3(20, 0, -7)}],
-	])
+	], "room", [{"wave": 0, "down": 0.5, "style": "drop", "entries": [{"kind": "Gloomtoad", "count": 1}, {"kind": "Gristlehop", "count": 1}]}])
 	# East: the Thornwarden (step 149): a placed NORMAL entry (Hard adds no extras); it roars and calls
 	# Tuning.THORNWARDEN_ELITES[mode] elites itself (BossAdds, step 284), which join this room's group, so
 	# the Rot Key falls only when it and they are dead.
@@ -274,15 +275,18 @@ func _build() -> void:
 	# South-east: valve chamber 3 at the foot of the shaft.
 	var d := _ambush("D", &"valve3", [
 		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Sporewing", "count": 2},
-			{"kind": "Gloomtoad", "count": 1}],
-		[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Gloomtoad", "count": 1},
+			{"kind": "Gloomtoad", "count": 2}],
+		[{"kind": "Bogmarshal", "count": 1, "variant": Enums.Variant.NORMAL},
+			{"kind": "Gloomtoad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Sporewing", "count": 1},
 			{"kind": "Leechling", "count": 4}],
-	])
+	], "room", [{"wave": 0, "down": 0.5, "style": "drop", "entries": [{"kind": "Sporewing", "count": 1}, {"kind": "Gristlehop", "count": 1}]}])
 	# Path ambushes: a root ambush on the way down to shrine 2, Sporewings at the shaft's door. (Never
 	# beside the vat: its cells count as floor, so a trigger's spawn box would reach behind the rim.)
-	triggers.append(_trigger(&"path1", Vector2i(9, 24), Encounter.waves("fen_burrow_ambush", rng, Enums.Mode.NORMAL)))
-	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 2},
-		{"kind": "Leechling", "count": 3, "style": "burrow"}]]))
+	triggers.append(_trigger(&"path1", Vector2i(9, 24), [
+		[{"kind": "Rootstalker", "count": 3, "style": "burrow"}, {"kind": "Gristlehop", "count": 2}],
+		[{"kind": "Rootstalker", "count": 1, "style": "burrow"}, {"kind": "Gloomtoad", "count": 2}, {"kind": "Leechling", "count": 3}]]))
+	triggers.append(_trigger(&"path2", Vector2i(25, 25), [[{"kind": "Sporewing", "count": 3}, {"kind": "Gloomtoad", "count": 1},
+		{"kind": "Leechling", "count": 4, "style": "burrow"}]]))
 	# The way down: shrine 3 by the landing, then the Matriarch's arena (rows 137-138).
 	shrine3 = _shrine(layout.room_center("z") + Vector3(3.0, 0, 0), &"shrine3")
 	_plain("z")
