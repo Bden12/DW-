@@ -277,10 +277,10 @@ func why(p: PlayerController, r: Dictionary) -> String:
 			return "blow: missed"
 		if best.plan.at > _clock - 0.02:
 			return "blow: not seen yet"
-		return "blow: %s" % ("swinging" if p._swing_cd > Tuning.GUARD_CUT else best.plan.how + " mistimed")
+		return "blow: %s" % ("swinging" if not p.can_guard() else best.plan.how + " mistimed")
 	for w in _winds.values():
 		if absf(w.first - _clock) < 0.35 or w.first < _clock and w.last > _clock - 0.2:
-			return "wind-up: %s" % ("missed" if w.plan.how == "miss" else ("not seen yet" if w.plan.at > _clock - 0.02 else ("swinging" if p._swing_cd > Tuning.GUARD_CUT else w.plan.how + " mistimed")))
+			return "wind-up: %s" % ("missed" if w.plan.how == "miss" else ("not seen yet" if w.plan.at > _clock - 0.02 else ("swinging" if not p.can_guard() else w.plan.how + " mistimed")))
 	return "no warning"
 
 

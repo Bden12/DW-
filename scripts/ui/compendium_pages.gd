@@ -1167,6 +1167,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.table(["Number", "Value"], [
 				["Guarded hit", "takes %s of its damage" % B.pct(Tuning.GUARD_DAMAGE_MULT)],
 				["Parry window", "%s after the press; %s wait after one that caught nothing" % [B.secs(Tuning.PARRY_WINDOW), B.secs(Tuning.PARRY_COOLDOWN)]],
+				["After your own blow", "once a finisher, a charged blow or a heavy weapon's blow has landed you can guard at once; your next blow still waits for the swing to end"],
 				["Counterburst", "on the third: %s m round you, %s stagger, Exposed" % [B.num(Tuning.PARRY_BURST_RADIUS), B.secs(Tuning.PARRY_BURST_STAGGER)]],
 				["Against a boss", "never staggered: the small counter, and its break gauge shakes"],
 				["Parry stun", "%s within %s m" % [B.secs(Tuning.PARRY_STUN), B.num(Tuning.PARRY_STUN_RANGE)]],
