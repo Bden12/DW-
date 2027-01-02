@@ -31,7 +31,7 @@ func test_gear_stat_bonus_includes_roll_affixes_and_chips() -> void:
 	g.affixes.append({"kind": "pct", "key": Enums.Stat.STR, "value": 0.05})
 	g.socket(ChipDef.make(ChipDef.Family.WARD), 0)
 	var s := g.stat_bonus()
-	near(s.defense, 26.0 * 1.1, 0.001, "Ward is a share now: not in the flat block")
+	near(s.defense, 22.0 * 1.1, 0.001, "Ward is a share now: not in the flat block")
 	near(s.strength, 0.0)
 	near(g.stat_pct().strength, 0.05)
 	near(g.stat_pct().defense, 0.05, 0.0001, "Alpha Ward +5% DEF")
@@ -96,7 +96,7 @@ func test_equipment_gates_and_totals() -> void:
 	board.socket(ChipDef.make(ChipDef.Family.HASTE), 0)
 	p.equipment.equip(board, p)
 	var s := p.equipment.stat_bonus()
-	near(s.defense, 52.0)
+	near(s.defense, 44.0)   # Bark Plate 22 at Alpha since step 724
 	near(s.speed, 8.0, 0.0001, "the Haste chip is a share now, not flat SPD")
 	near(p.equipment.haste(), Tuning.ARMOR_HASTE[0] + Tuning.CHIP_VALUES.haste[0], 0.0001, "board haste + Alpha Haste chip")
 	p.equipment.unequip(board)
