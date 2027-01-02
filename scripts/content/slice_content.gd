@@ -1262,8 +1262,8 @@ const ARMOR_LEAN := {
 ## Step 718: the one big number on a piece's card: what its family is for (GearItem.figure reads the key).
 const ARMOR_HEADLINE := {
 	"Bark Plate": "DEF", "Tide Mail": "SPI", "Cinder Coat": "STR", "Storm Harness": "CRIT", "Gloam Shroud": "HP", "Bloodrust Cage": "STR",
-	"Scout Board": "HASTE", "Sage Board": "WIS", "Bulwark Board": "HP", "Catalyst Board": "STATUS TIME", "Siege Board": "CHARGE SPEED",
-	"Longsight Board": "STR",
+	"Scout Board": "HASTE", "Sage Board": "WIS", "Bulwark Board": "HP", "Catalyst Board": "SPI", "Siege Board": "CHARGE SPEED",
+	"Longsight Board": "SPD",
 }
 
 
@@ -1278,7 +1278,7 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(30, 0, 0, 22, 2, 0, 0)   # step 724: DEF 26 before its signature
 			a.base.resistances[Enums.Element.GROUND] = 50.0
 		"Tide Mail":
-			a.base = StatBlock.make(0, 15, 0, 6, 18, 8, 0)   # step 732: SPI 24, WIS 0 before its signature
+			a.base = StatBlock.make(0, 0, 0, 6, 18, 8, 0)   # step 732: MP 15, SPI 24, WIS 0 before its signature
 			a.base.resistances[Enums.Element.WATER] = 60.0
 		"Cinder Coat":
 			a.base = StatBlock.make(0, 0, 5, 10, 6, 0, 0)   # step 732: STR 10 before its signature
@@ -1304,15 +1304,14 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(0, 0, 6, 4, 0, 0, 0)   # step 724: STR 16 before its signature
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
-			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)
-			a.bonus = &"status_secs"
+			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)   # step 733: statuses no longer last 10-16% longer; its link instead
 		"Siege Board":   # step 510: charged blows
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 2, 3, 0, 0, 0)   # step 724: STR 6 before its link
 			a.bonus = &"charge"
 		"Longsight Board":   # step 511: guns
 			a.slot = ArmorDef.Slot.BOARD
-			a.base = StatBlock.make(0, 0, 5, 0, 0, 0, 3)
+			a.base = StatBlock.make(0, 0, 2, 0, 0, 0, 3)   # step 733: STR 5 before its link
 			a.bonus = &"aim_speed"
 	return a
 
