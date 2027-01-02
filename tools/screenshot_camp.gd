@@ -229,7 +229,10 @@ func _process(_delta: float) -> bool:
 					var core := GearItem.of_armor(SliceContent.armor(OS.get_environment("CORE"), Enums.Grade.DELTA), Enums.Rarity.EPIC, 1)
 					inv.add_gear(core)
 					p.equipment.equip(core, p)
-					p.equipment.core = core   # whatever the level gate says, for the picture
+					if core.armor.slot == ArmorDef.Slot.CORE:
+						p.equipment.core = core   # whatever the level gate says, for the picture
+					else:
+						p.equipment.board = core
 				player.recompute_stats()
 				var m: MenuScreen = arena.menu
 				for g in inv.gear.slice(2):   # step 377: the extra pieces are fresh loot

@@ -55,7 +55,7 @@ static func fit_note(g: GearItem, c: ChipDef) -> String:
 	return "HALF STRENGTH HERE, counted below. %s\n\n" % home_line(c.family)
 
 
-## "Power chips are full in weapons, Cinder Coat, Bloodrust Cage and Siege Board; half in other armor." ("" for a family that is full everywhere).
+## "Power chips are full in weapons, Cinder Coat and Bloodrust Cage; half in other armor." ("" for a family that is full everywhere).
 static func home_line(f: ChipDef.Family) -> String:
 	var home: Array = Tuning.ARMOR_CHIP_HOME.get(ChipDef.FAMILY_KEYS[f], [])
 	if home.is_empty():

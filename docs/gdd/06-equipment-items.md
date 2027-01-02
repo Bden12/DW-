@@ -36,7 +36,7 @@
 - **Old Haste** added SPD (a sliver of run speed and block chance); the new one is real attack and run speed, so it is capped. Old chips keep their family and grade, so they simply become the % version.
 - **Gear affixes are shares too:** a stat affix rolls "+x% of that stat" (`Tuning.AFFIX_PCT_BASE` x `AFFIX_PCT_GRADE_MULT`), applied to the total after form, bought stats and flat gear. Resistance and crit affixes are unchanged. **Old saves:** a flat `stat` affix converts on load to the nearest `pct` one, keeping its roll quality (`SaveService._affix_from`); the kind itself is the marker, so nothing converts twice. Sapstone grafts stay flat (open: B10).
 - **Chips in armor (step 723, PLAN-armor-links AL2).** Power, Keen, Haste and Focus chips work at **half** (`Tuning.ARMOR_CHIP_AWAY`) in armor not made for them, so the same six Power chips are no longer right for every build. Full in every
-  weapon, and here (`ARMOR_CHIP_HOME`): **Power** Cinder, Bloodrust, Siege · **Keen** Storm, Scout, Longsight · **Haste** Storm, Gloam, Scout · **Focus** Tide, Sage, Catalyst. Ward, Resist, Leech and trigger chips are full everywhere. A glass
+  weapon, and here (`ARMOR_CHIP_HOME`): **Power** Cinder, Bloodrust (Siege too until step 724) · **Keen** Storm, Scout, Longsight · **Haste** Storm, Gloam, Scout · **Focus** Tide, Sage, Catalyst. Ward, Resist, Leech and trigger chips are full everywhere. A glass
   chip's cost halves with it. The chip itself never changes: `GearItem.as_worn` works it out on a copy, like a special socket. The card, the socket page and the chip's own text say so.
 - **Trigger chips** (`Tuning.TRIGGER_CHIPS`, `ChipTriggers`, family `TRIGGER`): each is a BuildEvents rule while socketed. **Weapon chips (offence):** Rend (finishers Bleed), Mark (crits Exposed), Crush (charged blows Weaken), Bloodrush (kills Hasten you), Riposte (parry: +20/30/40% damage for 4 s), Static (every 5th/4th/3rd hit Shocks). **Armor chips (defence):** Brace (taken: Fortified), Bulwark (blocked blow heals), Salvage (kills heal), Aegis (taken: a ward), Last Stand (below 35% HP, taken: heal), Aether Tap (disk: MP). Weapons take only weapon chips, armor only armor chips; stat chips go in either. New effects: `damage_buff`, `barrier`.
 - **Fusion** (Shardkeeper > Fuse chips): two different chips plus shards (400 / 1500 / 4000 by the lower grade) make a **fusion-only** trigger chip of that lower grade. Recipes (`Tuning.CHIP_RECIPES`): Keen + Element(X) = crits apply X's status (Burn, Chill, Shock, Poison, Weaken), Power + Keen = Executioner (crit: +damage for 3 s), Leech + Ward = Lifeguard (taken: heal). Fusing 3 copies to grade up stays, and keeps the trigger.
@@ -171,24 +171,38 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 
 | Piece | Slot | Alpha stats | Archetype |
 |---|---|---|---|
-| Bark Plate | Core | +30 HP, +26 DEF, +2 SPI, +50 Ground res | The wall: blows hurt far less, specials don't |
+| Bark Plate | Core | +30 HP, +22 DEF (26 until step 724), +2 SPI, +50 Ground res; **signature** | The wall: blows hurt far less, specials don't |
 | Tide Mail | Core | +15 MP, +6 DEF, +24 SPI, +60 Water res | The ward: specials and spells hurt far less, blows don't |
 | Cinder Coat | Core | +10 STR, +10 DEF, +6 SPI, +60 Fire res | The striker: hits harder, guards middling |
 | Scout Board | Board | +8 SPD, **Haste +5%** swing and run speed (6 / 7 / 8 / 9 / 10 / 12% by grade, `Tuning.ARMOR_HASTE`; stacks with the weapon's archetype bonus) | Speed |
 | Sage Board | Board | +15 MP, +8 WIS | Spells |
-| Bulwark Board | Board | +40 HP, +5 DEF | Health |
+| Bulwark Board | Board | +32 HP (40 until step 724), +5 DEF; **link** | Health |
 | Storm Harness (step 510) | Core | +4 STR, +6 DEF, +10 SPI, +4 SPD, +60 Thunder res, **Crit +4%** (4 to 10% by grade) | Crits |
 | Gloam Shroud (step 510) | Core | +25 HP, +6 DEF, +12 SPI, +60 Dark res | Damage over time |
 | Catalyst Board (step 510) | Board | +6 SPI, +4 WIS, **statuses you apply last 10% longer** (10 to 16%) | Reactions |
-| Siege Board (step 510) | Board | +6 STR, +3 DEF, **charging 8% faster** (8 to 18%) | Charged blows |
+| Siege Board (step 510) | Board | +2 STR (6 until step 724), +3 DEF, **charging 8% faster** (8 to 18%); **link** | Charged blows |
 | Longsight Board (step 511) | Board | +5 STR, +3 SPD, **moving while aiming a gun +20%** (every grade) | Guns |
-| Bloodrust Cage (step 511) | Core | +16 STR, +4 DEF, no resistance, no gear spell | Low HP, charged blows |
+| Bloodrust Cage (step 511) | Core | +6 STR (16 until step 724), +4 DEF, no resistance, no gear spell; **signature** | Low HP, charged blows |
 
 - **Where the later families come from (step 510, `ArmorPool`).** Everything after the first six opens with the first Spire Leviathan clear, as relic slot 2 does: drops, the Armory,
   goal chests, Fault caches and the Curio Trader. From then on a region's armor drops lean 3 to 1 to its own two (`RegionDef.armor`): Saltmere Siege and Scout, Gloamfen Gloam Shroud and
   Catalyst, Aetherworks Storm Harness and Longsight, Skyreach Bloodrust and Sage. Past 24 rows the Armory asks for cores or boards first. The Curio Trader is about armor as often as before.
 - All 12 families are built (steps 507 to 511) and measured (step 519: GDD 22 "Armor builds"; no number changed).
-- **Armor archetypes (step 128).** Picking a core is a trade, not a straight upgrade: at the same grade Bark takes about 15-25% less from blows than Tide, and Tide about as much less from specials than Bark (measured against a form's own DEF/SPI at the level that grade is worn). A family's bonus affixes lean to it: a stat affix rolls one of its lean stats half the time (`SliceContent.ARMOR_LEAN`: Bark HP/DEF, Tide MP/SPI, Cinder STR, Scout SPD, Sage MP/WIS, Bulwark HP/DEF) and a resistance affix its own element half the time (`Tuning.AFFIX_FAMILY_LEAN`), so rare pieces sharpen the archetype instead of blurring it.
+- **Armor links (step 724, PLAN-armor-links AL3: a prototype of four pairs).** The core makes something (its **signature**), the board decides what you do with it (its **link**). Fixed on every piece of the family, shop pieces too; the rolled
+  perk comes on top. Numbers in `Tuning.ARMOR_LINK`, words and rules in `ArmorLinks`, the fight in `LinkPlay`. A board answers to `BuildEvents.SIGNATURE`, never to a named core, so the other families join by getting a row and firing it.
+
+  | Piece | What it does (shares of max HP) | Key stat: what it raises |
+  |---|---|---|
+  | Bark Plate | a guarded blow raises a ward of 3% (once a second at most, after the blow), a parry 6%, up to 9% | DEF: the ward and its limit |
+  | Bloodrust Cage | a charged blow or shot costs 5% (never your last), hits 15% harder and Bleeds at a third of full strength | HP: the harder blow and the Bleed |
+  | Bulwark Board | the signature also adds a ward of 4% (a parry 8%), with room for 12% more; a finisher or charged blow that lands spends up to 8%, +7% damage for each 1% | DEF: the blow |
+  | Siege Board | the signature fills 20% of your next charge and makes that blow 15% harder (a parry, or two signatures: twice both); raising the guard keeps the charge you hold | STR: the blow |
+
+  - **Key stat:** only that piece's own % affixes count (no chips, no other piece), so the card can say its own number. An average roll adds 45% at every grade (Bulwark 75%), +100% at most.
+  - **Order:** a charged blow spends the old ward first and raises the new one after, so paying blood leaves a ward up. A miss spends no ward. Everything one blow strikes gets the same bonus.
+  - **Input:** a fresh press never starts fuller than 70%, so a tap stays a tap; attack held all through a guard goes on where it was.
+  - **Limits, said on the card:** the other four cores have no signature yet; a gun spends the ward only on its charged shot; a staff's held attack lets a spell go, which is no charged blow; Kindled Fang allows no ward.
+- **Armor archetypes (step 128).** Picking a core is a trade, not a straight upgrade: at the same grade Bark takes about 15-25% less from blows than Tide, and Tide about as much less from specials than Bark (measured against a form's own DEF/SPI at the level that grade is worn). A family's bonus affixes lean to it: a stat affix rolls one of its lean stats half the time (`SliceContent.ARMOR_LEAN`: Bark HP/DEF, Tide MP/SPI, Cinder STR, Bloodrust HP/STR, Scout SPD, Sage MP/WIS, Bulwark HP/DEF) and a resistance affix its own element half the time (`Tuning.AFFIX_FAMILY_LEAN`), so rare pieces sharpen the archetype instead of blurring it.
 - **Granted spells (step 155, row B8).** Armor can carry one utility spell (`GearItem.spell`, `SpellGrants`); it is granted while worn, shown on the item page ("Grants spell") and in the Spells picker, saved by id (unknown or wrong-family ids load as none, old saves have none). Shops never sell them.
 - **Armor perks (step 129).** Every armor piece that **drops** rolls one perk from its family's list (`ArmorPerks.POOLS`, numbers in `Tuning.PERK`); shop armor has none, so drops are worth chasing. Core and board perks both work. The perk shows after the item's name ("Bark Plate Beta · Thornbark"), on its page and in the Compendium (Armor perks). Saved by id on the item (`perk`); an unknown id loads as none, and a dropped piece from a save made before perks rolls one once on load (bought pieces stay plain).
 
@@ -203,9 +217,9 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 | Storm Harness | **Live Wire** (a crit on a Shocked enemy arcs to 2 more within 7 m for 40%) · **Overcharge** (every 5th crit strikes again at full damage) · **Static Skin** (an enemy that hurts you is Shocked) · Insulated (step 510) |
 | Gloam Shroud | **Festering** (your Poison and Bleed last 40% longer) · **Contagion** (a Poisoned enemy that dies, also of the Poison, passes it to the nearest one within 6 m at full strength) · **Harvest** (a finisher deals the Poison left at once) · Insulated (step 510) |
 | Catalyst Board | **Volatile** (reaction bursts reach 6 m, not 4) · **Chain Lab** (an enemy you made react can again after 2 s, not 3) · **Residue** (a reaction: the next blow within 4 s +40%) (step 510) |
-| Siege Board | **Braced** (−25% damage taken while charging) · **Breaker** (charged blows +25% on bosses and mini-bosses, so gauges fill faster) · **Aftershock** (a charged kill: a charge started within 4 s is full at once) (step 510) |
+| Siege Board | **Braced** (−15% damage taken while charging; 25 until step 724) · **Breaker** (charged blows +15%, 25 until step 724, on bosses and mini-bosses, so gauges fill faster) · **Aftershock** (a charged kill: a charge started within 4 s is full at once) (step 510) |
 | Longsight Board | **Steady Hand** (a shot at a full-health enemy +40%, all its pellets) · **Point Blank** (a shot within 5 m pushes the enemy back 1 m, once a shot; Elites half, bosses never) · **Spotter** (15% a shot to Expose the first enemy it hits, from beyond 8 m). Guns only (step 511) |
-| Bloodrust Cage | **Red Line** (under 40% HP: weapons and spells +25%) · **Blood Price** (each charged blow or shot costs 5% of max HP, hit or miss, never your last, and hits 35% harder) · **Cornered** (a kill under 40% HP: a ward of 10% of max HP) · Insulated (step 511) |
+| Bloodrust Cage | **Red Line** (under 40% HP: weapons and spells +25%) · **Blood Price** (on top of the signature, each charged blow or shot costs 3% more of max HP, hit or miss, never your last, and hits 15% harder; until step 724 it was 5% and 35% alone) · **Cornered** (a kill under 40% HP: a ward of 10% of max HP) · Insulated (step 511) |
 
   Steps 129-130 built the first ones. Steadfast (an early idea) was dropped: there is no player knockdown to resist; Rooted covers shoves and jolts. Ember Trail uses its own ember spots, not `FieldEffect` (enemy fields only, with red danger rims).
 - **Armor level gates:** Beta needs Lv 8, Gamma Lv 18 (then 30, 45, 60, 75).
