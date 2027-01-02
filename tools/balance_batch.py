@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 opt = {"seeds": "6", "jobs": "3", "hands": "skilled", "args": "--spire --normal-only", "name": "", "a": "", "b": "", "from": "1"}
 LONG_KILL, LONG_FIGHT = 180.0, 400.0   # s: past these the bot was stuck, not fighting
-KEEP = ["hits", "falls", "disks_used", "boss_time", "normal_run", "clear", "walled", "hand", "track", "area_level", "level_end", "passed_by", "hands", "seed", "stage", "bosses"]
+KEEP = ["hits", "falls", "disks_used", "boss_time", "normal_run", "clear", "walled", "hand", "track", "area_level", "level_end", "passed_by", "hands", "seed", "stage", "bosses", "fights"]
 
 
 def path(name):
@@ -34,7 +34,8 @@ def broken(run, log_text):
         return "no result"
     if "FAIL stalled" in log_text or "timed out in phase" in log_text:
         return "stalled"
-    k = max(run["kills"], key=lambda k: k["t"], default=None)
+    bosses = {b.get("kind") for b in run.get("bosses", [])}   # a main boss may take longer: the Sovereign does, 200 s on Very Hard (LONG_FIGHT still holds)
+    k = max((k for k in run["kills"] if k["kind"] not in bosses), key=lambda k: k["t"], default=None)
     if k and k["t"] > LONG_KILL and len(run["falls"]) < 3:   # a run that keeps falling is slow because it is hard: leaving it out would hide that
         return f"a {k['kind']} took {k['t']:.0f} s"
     f = max((f for f in run["fights"] if f["kills"] < f["dur"] / 30.0), key=lambda f: f["dur"], default=None)   # one long string of kills is no stall

@@ -1471,13 +1471,27 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 
 ### The scorecard and the tuner (step 621)
 `tools/balance_card.py` plays seeded bot runs and holds them against `tools/balance_targets.json`; `tools/balance_tune.py` looks for small number changes that bring a missed goal closer (how to: skill `balance-pass`).
-- **Two kinds of target.** The owner's goals (levels per run, Hard at about twice Normal's damage) may move a number. Everything else is a *drift line*, how the game measured on
+- **Two kinds of target.** The owner's goals (levels per run, a clear step up from the end of one mode to the start of the next: step 728 below) may move a number. Everything else is a *drift line*, how the game measured on
   30 Dec 2026 give or take 25%: it only stops a change from breaking something, it doesn't say the number is good.
 - **No target counts falls (step 712, owner).** The card prints them under each part as information: many from full health, or dozens in one room, point to a fault. They never say a fight is hard enough, or too hard.
   The older tables below still show fall goals; those goals are gone. When the owner asks for harder, no line here stands in the way: reach what they asked, then set the lines again.
 - **The tuner proposes, the owner decides.** It tries one number at a time in a private copy of the game, then plays the result on seeds it never tuned on. PROVEN means clearly closer there with nothing clearly
   worse, not always on target: the report says when it falls short. It may only touch `tools/balance_levers.json`; the modes' multipliers, level leads, waves and layouts are left out on purpose.
 - **Self-test** (`selftest all`): 540 trials on a made-up game, a third of them sound, the rest hitting 60% too hard or 40% too soft. It never proved a wrong change. It proved the right one in 34 and 25 of 60 at the defaults, 47 and 41 with `reach=0.40`, 44 and 36 with `proof=30`: so a miss is common and "nothing proven" doesn't mean "nothing wrong".
+
+**Each mode is judged against the end of the mode before (step 728, owner, 1 Jan 2027).** It replaces "Hard costs about twice Normal" (rooms, Sluiceguard, boss and disks), which compared Hard with Normal's *first*
+dungeon, left behind long before. Now the build that starts a mode also plays the last dungeon of the mode it comes from (`--stage hard --in 0`), and the typical (middle) run of each is compared. Below 1 the new mode
+starts easier than what was just beaten, which is off target. How far above 1 a "clear step up" is, the owner hasn't set. Six skilled runs a part; damage as % of max HP:
+
+| Step | A room, last dungeon -> Spire | | Sovereign -> Leviathan | |
+|---|---|---|---|---|
+| Normal -> Hard | 68 -> 23 | **0.33x** (0.23 to 0.75) | 318 -> 194 | **0.61x** (0.38 to 0.84) |
+| Hard -> Very Hard | 156 -> 94 | 0.61x (0.15 to 3.0: unclear) | 343 -> 544 | 1.6x (1.3 to 1.8) |
+| Very Hard -> Nightmare | 256 -> 256 | 1.0x (0.7 to 5.2: unclear) | 579 -> 1,602 | 2.8x (1.8 to 3.5) |
+
+A minute of fighting outside the boss rooms costs 101% at Normal's end, 60% at Hard's start; 130 -> 89; 127 -> 227. The Sluiceguards' room: 98, 455, 1,584. Nightmare's start is 4 runs (2 stalled), and it and Very Hard's
+hold rooms with dozens of falls where the bot can't finish a Super Elite Hexlantern that wards itself: hence the middle run. Hard and up stand on estimated builds.
+**The lab's copies had no `art/` from step 621 to 728:** it played with placeholder models (other hitboxes), so drift lines and tables it measured in that time are rough until played again.
 
 Measured with the skilled bot on 30 Dec 2026 (30 of 33 on target, 2 off, 1 unclear):
 

@@ -50,3 +50,4 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2026-12-30 · art-director · Gloomtoad, Voltoad, Comet Toad · hind legs come off the body, feet never still · accepted · hind knees built in step 612, front feet in 624
 2026-12-30 · art-director · every other enemy and boss · legs come off the body, limbs, wings and worms move as poles · accepted · joints built in steps 615-617, 619, 620
 2026-12-30 · art-director · Mender, Starstag, Repair Drone, birds, shield bearers · poses that hide or blur the warning · accepted · built with the joints
+2027-01-01 · balance-director · difficulty rules · "Hard about twice Normal" compares with Normal's first dungeon · accepted · judge each mode against the end of the one before; built in step 728

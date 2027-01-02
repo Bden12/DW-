@@ -422,6 +422,7 @@ func _initialize() -> void:
 
 ## `--stage <key>[:<tier>]` (step 385, with --spire or --region): the bot starts as that row of BuildStages (tier `expected`
 ## unless named), in that row's mode, e.g. `--spire --stage hard`. `--line magmaul` for the other form, `--lv N` moves the level.
+## `--in N` (step 728) plays that build in mode N: `--stage hard --in 0` is who starts Hard, still on Normal (what the end of a mode costs them).
 func _stage_entry(p: PlayerProgress) -> void:
 	var want := _flag_value("--stage").split(":")
 	if region_at == "below" and want[0] == "":
@@ -433,7 +434,7 @@ func _stage_entry(p: PlayerProgress) -> void:
 	var line := StringName(_flag_value("--line")) if _flag_value("--line") != "" else &"pyrefang"
 	p.level = int(_flag_value("--lv")) if _flag_value("--lv") != "" else int(s.level)
 	p.xp = 0
-	p.mode = s.mode
+	p.mode = int(_flag_value("--in")) if _flag_value("--in") != "" else int(s.mode)
 	p.inventory.gear.clear()
 	p.equipment = Equipment.new()
 	p.fav_weapons = [null, null, null, null]
@@ -4727,7 +4728,7 @@ func _citadel_phase(player: PlayerController) -> void:
 		if d.span.look() == &"idle" and d.span.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:
 			ct.crossing = true
 		return
-	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > 0.8:
+	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > (2.2 if act == "chests" else 0.8):   # the chest itself may stand on the spot (step 721 made it bigger)
 		_walk_to(player, wp.at)
 		return
 	match act:

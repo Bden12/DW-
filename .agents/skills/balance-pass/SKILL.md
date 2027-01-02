@@ -114,7 +114,7 @@ python3 tools/balance_report.py /tmp/run*.log
   (never dodges, immortal in the dungeon) are the floor and ceiling.
 - **The old bot's Normal baseline (GDD 09 step 235, 18 Dec 2026), for comparing only**: the owner has asked for harder since (step 651). Skilled
   A 45%, B 45%, C 51%, trial 34%, boss ~630% at a person's pace (`PERSON_PACE`); 0-2 disks;
-  tech ~160 after the Normal clear. Above it is no fault. Hard about twice Normal.
+  tech ~160 after the Normal clear. Above it is no fault. A mode's start is judged against the END of the mode before (step 728, GDD 09; targets `*_step`), by the same build: `--region skyreach --at citadel|orrery --stage hard --in 0` against `--spire --stage hard`.
 - The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
 - A single number off by under ~15% from three runs is noise. Change one lever at a time.
 - Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.

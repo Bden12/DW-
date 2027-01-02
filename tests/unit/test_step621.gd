@@ -74,3 +74,20 @@ func test_very_hard_and_up_call_a_tornado_every_topple() -> void:
 		boss._tornado_due = false
 		boss._topple()
 		eq(boss._tornado_due, m >= Enums.Mode.VERY_HARD, "mode %d: the second topple" % m)
+
+
+## Step 728: the lab played on copies without art/, so every model was a placeholder box. A copy holds every folder the game loads from.
+func test_a_private_copy_holds_every_folder_the_game_loads() -> void:
+	var lab := FileAccess.get_file_as_string("res://tools/balance_lab.py")
+	var tops := ""
+	for line in lab.split("\n"):
+		if line.begins_with("COPIED = ") or line.begins_with("LINKED = "):
+			tops += line
+	var re := RegEx.create_from_string("res://([a-z_]+)/")
+	var seen := {}
+	for file in ["visuals/prop_kit.gd", "visuals/model_library.gd", "core/tuning.gd", "world/test_arena.gd"]:
+		for m in re.search_all(FileAccess.get_file_as_string("res://scripts/" + file)):
+			seen[m.get_string(1)] = true
+	check(seen.has("art"), "the models' folder is among them")
+	for top in seen:
+		check(tops.contains("\"%s\"" % top), "balance_lab.py copies or links %s/" % top)

@@ -28,7 +28,8 @@ def load(path=TARGETS):
 
 
 def measure(run, what):
-    """One number of one run: "falls", "disks", "level", "run_s", "taken N:a N:b" (% of max HP), "falls_in N:boss", "time boss"."""
+    """One number of one run: "falls", "disks", "level", "run_s", "taken N:a N:b" (% of max HP), "room N:a N:b" (the same, a room: for dungeons with
+    different numbers of rooms), "falls_in N:boss", "time boss"."""
     word, *areas = what.split()
     if word == "falls":
         return float(len(run["falls"]))
@@ -42,6 +43,8 @@ def measure(run, what):
         return float(run["normal_run"])
     if word == "taken":
         return 100.0 * sum(run["hits"].get(a, {}).get("all", 0.0) for a in areas)
+    if word == "room":
+        return 100.0 * sum(run["hits"].get(a, {}).get("all", 0.0) for a in areas) / len(areas)
     if word == "time":
         return float(run["boss_time"].get(areas[0], 0.0))
     raise ValueError("unknown measure " + what)
@@ -116,12 +119,13 @@ def score(results, targets, hands, table=None):
             draw = lambda rng, xs=xs: lab.again(rng, xs)
             mean = st.mean(xs)
         else:   # one set as so many times another
-            ys = [measure(r, t["measure"]) for r in base]
+            ys = [measure(r, t.get("over_measure", t["measure"])) for r in base]   # the other set's rooms may have other names
             floor = 0.01
-            draw = lambda rng, xs=xs, ys=ys: lab.again(rng, xs) / max(lab.again(rng, ys), floor)
-            mean = st.mean(xs) / max(st.mean(ys), floor)
+            mid = st.median if t.get("typical") else st.mean   # "typical": the middle run, so one fight the bot can't finish doesn't decide it
+            draw = lambda rng, xs=xs, ys=ys, mid=mid: mid(rng.choices(xs, k=len(xs))) / max(mid(rng.choices(ys, k=len(ys))), floor)
+            mean = mid(xs) / max(mid(ys), floor)
         lo, hi = lab.spread(draw)
-        areas = t["measure"].split()[1:] if t["measure"].startswith("taken") else []
+        areas = t["measure"].split()[1:] if t["measure"].startswith(("taken", "room")) else []
         rows.append({**t, "mean": mean, "lo": lo, "hi": hi, "n": len(xs), "causes": causes(runs, areas), "draw": draw})
     for r in rows:
         r["verdict"] = verdict(r["mean"], r["lo"], r["hi"], r["want"])
