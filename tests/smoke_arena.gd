@@ -4966,18 +4966,31 @@ func _start_at_orrery(player: PlayerController) -> void:
 	_start_at_citadel(player)
 
 
-var _dropped := false
-func _dbg(player: PlayerController) -> void:   # TEMPORARY
+var _trace: Array = []
+var _trace_falls := 0
+var _trace_dumps := 0
+func _dbg(player: PlayerController) -> void:   # TEMPORARY: the frames before a fall at the Broken Aqueduct
 	if not (_field is SaltmereFlats) or _fwp >= _field_route.size():
 		return
 	var w: Dictionary = _field_route[_fwp]
-	var mode := OS.get_environment("DROP")
-	if not _dropped and w.get("action", "") == "jump" and ((mode == "start" and w.link == 0) or (mode == "mid" and w.link == 3)):
-		_dropped = true
-		var at: Vector3 = (_field as SaltmereFlats).course.position + (Vector3(32.5, 0, 3.5) if mode == "start" else Vector3(15.6, 0, 3.0))
-		arena.drop_item(at, {"type": "disk", "item": SliceContent.disk(&"hp_disk_a"), "name": "BAIT", "color": Color.WHITE})
-		print("DBG bait dropped at %s, bot at %s" % [at, player.global_position])
-	if w.get("action", "") == "jump" and Engine.get_process_frames() % 20 == 0:
-		print("DBG %.1f wp %d link %s %s pos %s landed %d falls %d" % [_game_time, _fwp, w.link, _jump_bot.phase, player.global_position.snappedf(0.1), _jump_landed.size(), _jump_bot.fell])
-	elif _dropped and Engine.get_process_frames() % 60 == 0:
-		print("DBG wp %d after, landed %d falls %d" % [_fwp, _jump_landed.size(), _jump_bot.fell])
+	var c: JumpCourse = (_field as SaltmereFlats).course
+	var hits: Array = []
+	for k in player.get_slide_collision_count():
+		var sc := player.get_slide_collision(k)
+		var o = sc.get_collider()
+		hits.append("%s@%s n%s" % [o.get_class() if o else "?", o.global_position.snappedf(0.1) if o is Node3D else "-", sc.get_normal().snappedf(0.1)])
+	var e := _nearest_enemy(player, 22.0)
+	var it := _nearest_item(player, 16.0)
+	_trace.append("  t%.2f pf%d ph%d wp%d %s/%s %s pos%s v%s floor%s air%s det%.1f %s aim%s enemy %s item %s safe %s hits %s" % [_game_time, Engine.get_process_frames(), Engine.get_physics_frames(), _fwp,
+		w.get("action", "-"), w.get("link", "-"), _jump_bot.phase, player.global_position.snappedf(0.01), player.velocity.snappedf(0.1), player.is_on_floor(), player._airborne, _detour, _walk_branch, _walk_aim.snappedf(0.1),
+		"%s %s" % [e.name, e.global_position.snappedf(0.1)] if e else "-", it.global_position.snappedf(0.1) if it else "-", c.safe.get(player.get_instance_id(), "-"), hits])
+	if _trace.size() > 150:
+		_trace.pop_front()
+	var under := player.global_position.y < -1.5 and not c.over_pool(player.global_position)
+	if (c.falls > _trace_falls or under) and _trace_dumps < 3:
+		_trace_dumps += 1
+		_trace_falls = c.falls
+		print("TRACE begin (%s)\n%s\nTRACE end" % ["under the world" if under else "course fall %d" % c.falls, "\n".join(_trace)])
+		_trace.clear()
+	if Engine.get_process_frames() % 60 == 0:
+		print("DBG wp %d/%d pf%d ph%d" % [_fwp + _fwp_base, _field_route.size(), Engine.get_process_frames(), Engine.get_physics_frames()])
