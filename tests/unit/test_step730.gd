@@ -143,11 +143,12 @@ func test_a_common_prime_drop_has_its_sign_and_its_name() -> void:
 	for prime in [false, true]:
 		var g := GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON)
 		g.prime = prime
-		var root: Node3D = own(Node3D.new())
+		var root := Node3D.new()
 		tree.root.add_child(root)
 		var drop := Pickup.spawn(root, Vector3.ZERO, Pickup.Kind.ITEM, 1, {"type": "gear", "item": g, "name": g.display_name(), "color": Color.WHITE}, Callable(), RandomNumberGenerator.new())
 		eq(drop.find_child("PrimeSign", true, false) != null, prime, "the sign")
 		eq(not drop.find_children("*", "Label3D", true, false).is_empty(), prime, "the name")
+		ModelLibrary.discard(root)
 
 
 func test_each_type_has_a_sound_of_its_own() -> void:

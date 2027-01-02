@@ -690,6 +690,12 @@ default shape (crescent, needle) and the shape each element swaps in (water: rip
 volley, dark: shard fan); colours come from `SpellFx.LOOK`. Each has a launch burst (`SpellFx.cast_flash`), a trail
 (`SpellFx.trail`) and its own impact (`Projectile.impact_fx`). Look: `SHOT_FX=wind_wave:2,prime_spike:3 tools/sh/render.sh screenshot_field combat out.png`.
 
+### Prime effects (`PrimeFx`, step 730)
+One sign for all of it: a pale four-pointed star, on what flies, where it lands, and under a Prime drop (with two crossing rings and its name). Shapes: Slash twin crescents, Blunt two rings racing out, Crush split
+ground and chunks, Force crescents as wide as the cone that hits, Pierce a long needle, Shot and Blast the star on the middle round, Cast a star under the burst. Always `PrimeFx.COLOR`, never orange: that reads as an enemy's warning.
+**On the weapon** it is a layer like the three above it in section 7 (`prime`, `bands`, `ready` in `weapon_layers.gdshader`): bands run from the tip down, where every family has steel. Look:
+`LAYERS=prime tools/sh/render.sh weapon_sheet out.png <family ...>` and `FIXED_FPS=60 tools/sh/render.sh screenshot_finisher prime_longblade,prime_warhammer,prime_drop out.png`.
+
 ### Gun rounds (`RoundFx`)
 The player's six gun families fire their own round, not the plain ball: `RoundFx.LOOKS` gives each a core capsule, additive halo
 and tail (Handcannon a solid lit brass slug with a glowing drive band, a faint shock front and a fading streak (step 238), Rifle a long thin tracer longer than one physics step, Scattergun short pellet sparks,

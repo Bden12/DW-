@@ -139,7 +139,7 @@ static func rank_entries(c: Dictionary) -> Array:
 
 
 static func _prime_entry(c: Dictionary) -> Dictionary:
-	var pb := B.p("A Prime weapon is a rare drop with a special look, +%s attack and upgrade levels +0 to +%d at the Forge. Upgrading never fails." % [B.pct(Tuning.PRIME_ATK_BONUS), Tuning.PRIME_MAX_LEVEL])
+	var pb := B.p("A Prime weapon is a rare drop with bands of light across its steel, one more for each effect it has learned, +%s attack and upgrade levels +0 to +%d at the Forge. Upgrading never fails." % [B.pct(Tuning.PRIME_ATK_BONUS), Tuning.PRIME_MAX_LEVEL])
 	pb += B.table(["Mode"] + Enums.MODE_NAMES.map(func(n): return n), [["Chance per weapon drop"] + Tuning.PRIME_CHANCE.map(func(v): return B.pct(v))])
 	var lvl := []
 	for l in range(0, Tuning.PRIME_MAX_LEVEL + 1):
@@ -151,7 +151,8 @@ static func _prime_entry(c: Dictionary) -> Dictionary:
 	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a piercing shot (a Rifle: a harder one), a wider Blast, a Force palm, a falling star for Cast. At +%d crit damage rises %s. At +%d the effect grows." % [
 		Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], "4th" if Tuning.PRIME_EVERY_N == 4 else str(Tuning.PRIME_EVERY_N),
 		Tuning.PRIME_EFFECT_LEVELS[1], "+" + B.pct(Tuning.PRIME_CRIT_DMG), Tuning.PRIME_EFFECT_LEVELS[2]])
-	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. The first pick of a level is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
+	pb += B.p("The whole weapon shines when its next attack carries the effect, so you can save that blow for when it counts. A Prime on the ground has a pale four-pointed star under it.")
+	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. When you reach one you pick, and the first pick is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
 		"%d / %d / %d" % Tuning.PRIME_SWITCH_FEE, Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[2], Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[2]])
 	var item: GearItem = c.item
 	pb += B.example(["Your weapon: %s." % ("Prime +%d, ATK ×%.2f" % [item.prime_level, PrimeUpgrade.atk_mult(item.prime_level)] if item.prime else "not Prime. The first Leviathan clear always gives one, of the kind of weapon in your hands")])

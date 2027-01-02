@@ -2,6 +2,7 @@ extends SceneTree
 ## Renders one finisher effect (FinisherFx) on the first meadow, a few frames apart:
 ##   tools/sh/render.sh screenshot_finisher <quake|wave|needle|cone|ricochet|rifle|afterburst|fire> out.png
 ## prime_<family> fires a +10 Prime of that family's effect for real (step 730; LEVEL=3 for the small one).
+## prime_drop: a Common drop and a Common Prime side by side. Several effects with commas between: out_<effect>_0.png ... each.
 ## Saves out_0.png, out_1.png, out_2.png (early, middle, late in the effect).
 
 var arena: Node
@@ -10,12 +11,16 @@ var effect := "quake"
 var grade := 0   # third argument: weapon grade index, scales like PlayerController.finisher_scale()
 var out_path := "/tmp/fin.png"
 var spawned_at := -1
+var queue: Array = []
+var many := false
 
 
 func _initialize() -> void:
 	var args := OS.get_cmdline_user_args()
 	if args.size() > 0:
-		effect = args[0]
+		queue = Array(args[0].split(","))
+		effect = queue.pop_front()
+		many = not queue.is_empty()
 	if args.size() > 1:
 		out_path = args[1]
 	if args.size() > 2:
@@ -49,14 +54,24 @@ func _process(_delta: float) -> bool:
 		var n := frames - spawned_at
 		if n in _at():
 			var i := _at().find(n)
-			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % i))
-		return n >= _at()[-1]
+			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", ("_" + effect if many else "") + "_%d.png" % i))
+		if n >= _at()[-1]:
+			if queue.is_empty():
+				return true
+			effect = queue.pop_front()
+			spawned_at = -1
+			frames = 12   # let the last one fade
 	return false
 
 
 ## The frames kept: two of the Primes' go off a moment after the blow.
 func _at() -> Array:
-	return [5, 11, 24] if effect.begins_with("prime_") else [1, 4, 10]
+	if effect == "prime_drop":
+		return [10, 20, 30]
+	if effect.begins_with("prime_"):
+		var later := 15 if effect == "prime_warhammer" else (18 if effect == "prime_staff" else 0)   # the aftershock and the star land late
+		return [later + 3, later + 8, later + 15]
+	return [1, 4, 10]
 
 
 func _spawn(player: PlayerController) -> void:
@@ -65,8 +80,17 @@ func _spawn(player: PlayerController) -> void:
 	var at := player.global_position + fwd * 3.0
 	var fs := minf(Tuning.FINISH_SCALE_BASE * (1.0 + Tuning.FINISH_SCALE_PER_GRADE * grade), Tuning.FINISH_SCALE_MAX)
 	var eye := player.global_position + Vector3(0, 0.9, 0)
+	if effect == "prime_drop":
+		for prime in [false, true]:
+			var d := GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON)
+			d.prime = prime
+			var drop := Pickup.spawn(p, player.global_position, Pickup.Kind.ITEM, 1, {"type": "gear", "item": d, "name": d.display_name(), "color": Color(0.85, 0.88, 0.92)},
+				func(_who, _it): return false, RandomNumberGenerator.new())
+			drop._velocity = Vector3.ZERO
+			drop.global_position = player.global_position + Vector3(2.2 if prime else -2.2, 0.8, -1.5)
+		return
 	if effect.begins_with("prime_"):
-		var g := SliceContent.prime_of(effect.trim_prefix("prime_").capitalize())
+		var g := SliceContent.prime_of(effect.trim_prefix("prime_").capitalize().replace("Double Head", "Double-Head"))
 		g.prime_level = int(OS.get_environment("LEVEL")) if OS.get_environment("LEVEL") != "" else 10
 		player.progress.inventory.add_gear(g)
 		player.progress.equipment.weapon = g

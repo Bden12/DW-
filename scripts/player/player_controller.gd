@@ -2043,7 +2043,7 @@ func _prime_melee(mult: float) -> void:
 				Tuning.PRIME_SPIKE_RANGE[big], func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_SPIKE_POWER[big]),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 			ShotFx.attach(spike, dir, "prime_spike", _shot_element())
-			PrimeFx.ride(spike, 0.45)
+			PrimeFx.ride(spike, 0.28)
 		Enums.WeaponType.CRUSH:
 			_aftershock(impact_point(weapon.reach), Tuning.PRIME_AFTERSHOCK_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
 		Enums.WeaponType.FORCE:
@@ -2461,7 +2461,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			blast_round.burst_radius = maxf(radius, 1.0)
 			RoundFx.attach(blast_round, dir, fam)
 			if prime_round and i == pellets / 2:
-				PrimeFx.ride(blast_round, 0.6)
+				PrimeFx.ride(blast_round, 0.75, 0.45)
 			if weapon.lob:
 				blast_round.show_landing(radius)
 		else:

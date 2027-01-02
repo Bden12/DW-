@@ -48,7 +48,7 @@ About 22% is the ATK alone. Kill, Elite, charged and spell effects can't fire in
 |---|---|---|
 | PR1 | The Prime Heart rule (section 1) | ✅ step 727 |
 | PR2 | Broken or lopsided effects: Split Chamber and Cluster Cap x3 times Prime +10's x3 on the same 4th shot (nine rounds); Rifle +3 A does nothing (it already pierces); Blunt +6 B says "Elites and bosses" but skips the main bosses; Crush's +3 and +10 B need kills; all three Longblade waves hit one enemy up close; +6 A is worth 1-3% | ✅ step 727 (approved 2 January; section 4) |
-| PR3 | Seen and understood: the promised special look, a sound and shape of its own for each effect, a cue before the Prime blow, a Prime mark on drops; the Forge says levels can move, shows the row while the Prime is held, and warns when the target needs more tech; a real "pick one" at +3, +6, +10 | **approved** (the owner, "yes please", 2 January), step 730 in progress |
+| PR3 | Seen and understood: the promised special look, a sound and shape of its own for each effect, a cue before the Prime blow, a Prime mark on drops; the Forge says levels can move, shows the row while the Prime is held, and warns when the target needs more tech; a real "pick one" at +3, +6, +10 | ✅ step 730 (section 5) |
 | PR4 | Drops arrive with levels (more on harder modes), the first Prime at +3. Levels it arrives with must never refund Hearts or Parts, or they get round PR1 | proposed |
 | PR5 | The Forge makes any weapon a +0 Prime for about 3 Hearts. Ends the luck on changing weapon type (about 27 Hard clears, estimate). Close to the cross-type Imprint the owner passed on, 1 January. Price it after PR1 | asked, no answer yet |
 | PR6 | Pilot, Longblade only: a "loaded" Prime. Three hits or a parry load it, the next finisher or charged blow releases it. After PR3, or it lands on a wave that looks the same; needs a cap, since effects scale with the blow | asked, no answer yet |
@@ -70,7 +70,7 @@ The same test as section 2 (two seeds; damage as a multiple of no Prime, every e
 - **Left alone:** the Pierce and Blast +6 second choices still pay only on kills (speed and MP). Five other pieces that said "Elites and stronger" or "Elites and up" also skipped
   main bosses (Brood Fang, Graft Scalpel, Lodestone Tooth, Crushing Arc, Couched Charge): fixed in step 730, all five on the owner's word; their texts now say "Elites and bosses".
 
-## 5. PR3, the design (step 730)
+## 5. PR3, built as designed (step 730)
 Approved by the owner, 2 January ("yes please", typed in the front desk). No change to damage, counts or timing; no lights, no per-weapon particle systems; visual code never draws from the player's dice.
 One commit a part, in this order:
 

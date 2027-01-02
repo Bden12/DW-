@@ -41,12 +41,13 @@ static func mark(parent: Node, at: Vector3, size: float) -> void:
 	t.chain().tween_callback(mi.queue_free)
 
 
-## The star riding on a wave, a spike or a round.
-static func ride(shot: Projectile, size: float) -> void:
+## The star riding on a wave, a spike or a round; `up` lifts it clear of a fat shell.
+static func ride(shot: Projectile, size: float, up := 0.0) -> void:
 	if not _on() or shot == null:
 		return
 	var pivot := Node3D.new()
 	pivot.name = "PrimeStar"
+	pivot.position.y = up
 	DrawnFrame.of(shot).add_child(pivot)
 	pivot.add_child(_star(size, COLOR))
 	var core := _star(size * 0.5, CORE)

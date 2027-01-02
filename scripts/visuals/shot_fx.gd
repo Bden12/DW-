@@ -24,7 +24,7 @@ const EFFECTS := {
 	"prime_wave": {"default": "crescent", "len": 1.3, "width": 1.5, "weight": 0.45, "twin": 0.75,
 		"by_element": {Enums.Element.WATER: "wave", Enums.Element.THUNDER: "bolt", Enums.Element.GROUND: "thorn",
 			Enums.Element.DARK: "shard"}},
-	"prime_spike": {"default": "needle", "len": 1.5, "width": 0.4, "weight": 0.3,
+	"prime_spike": {"default": "needle", "len": 2.6, "width": 0.45, "weight": 0.3,
 		"by_element": {Enums.Element.THUNDER: "bolt", Enums.Element.GROUND: "thorn", Enums.Element.DARK: "shard",
 			Enums.Element.WATER: "shard"}},
 }
