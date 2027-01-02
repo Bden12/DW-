@@ -126,7 +126,9 @@ func test_every_family_wears_the_prime_trim() -> void:
 		var seen := []
 		for level in [0, 3, 6, 10]:
 			g.prime_level = level
-			var m := ModelLibrary.layer_material(own(ModelLibrary.item_shape(g)))
+			var held := ModelLibrary.item_shape(g)
+			var m := ModelLibrary.layer_material(held)
+			ModelLibrary.discard(held)   # its material outlives it here; a plain free logs engine errors
 			check(m != null, "%s: on its steel" % fam)
 			if m == null:
 				continue
@@ -135,7 +137,9 @@ func test_every_family_wears_the_prime_trim() -> void:
 		eq(seen, [[1.0, 1.0], [1.0, 2.0], [1.0, 3.0], [2.0, 4.0]], fam)
 	var both := SliceContent.prime_of("Longblade")
 	both.aetherforged = true
-	var m := ModelLibrary.layer_material(own(ModelLibrary.item_shape(both)))
+	var shape := ModelLibrary.item_shape(both)
+	var m := ModelLibrary.layer_material(shape)
+	ModelLibrary.discard(shape)
 	check(m.get_shader_parameter("forged") == 1.0 and m.get_shader_parameter("prime") == 1.0, "beside the Forge's gleam, not instead")
 
 
