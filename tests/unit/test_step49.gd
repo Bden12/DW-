@@ -12,8 +12,9 @@ func _camp() -> FrontierCamp:
 	return camp
 
 
+## Names floating over things. Your own records, written on a plaque or the Wager's cup, are not names.
 func _labels(n: Node) -> int:
-	var k := 1 if n is Label3D and n.name != &"RecordsPlaque" else 0
+	var k := 1 if n is Label3D and not n.name in [&"RecordsPlaque", &"WagerCupPlate"] else 0
 	for c in n.get_children():
 		k += _labels(c)
 	return k

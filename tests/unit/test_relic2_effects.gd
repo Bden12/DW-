@@ -119,6 +119,11 @@ func test_every_slot2_relic_fires() -> void:
 				var hp0 := e.hp
 				pc.extra_strike_now(e, null, {"damage": 100, "crit": false, "blocked": false}, float(r.power))
 				ok = ok and e.hp < hp0
+			"wager_relic":   # step 736: a charged blow, or an Elite's death
+				ctx["charged"] = true
+				var w := pc.wager_relics
+				ok = _fire_until(pc, r, ctx, func(): return w.crowned() or is_instance_valid(w.shadow) or w.live_storms() > 0)
+				w.reset()
 			_:
 				check(false, "%s: no test for effect kind %s" % [r.id, kind])
 				ok = true
