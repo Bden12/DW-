@@ -42,6 +42,7 @@ var _xp: Bar
 var _status_row: HBoxContainer
 ## Enums.Status -> its UiIcon in the row.
 var _status_icons := {}
+var _meter_icons := {}
 var _weapon_icon: UiIcon
 var _weapon: Label
 var _tech: Bar
@@ -1115,10 +1116,35 @@ func _update_statuses() -> void:
 		icon.set_sweep(e.frac)
 		# The last second blinks, so you see it about to end.
 		icon.modulate.a = 0.55 + 0.45 * absf(sin(_t * 9.0)) if e.frac * float(StatusEffects.cfg(e.kind).get("duration", 1.0)) < 1.0 else 1.0
+	_update_meters()
 	for k in _status_icons.keys():
 		if not seen.has(k):
 			_status_icons[k].queue_free()
 			_status_icons.erase(k)
+
+
+## Step 735: what your boss Mythics count, after the statuses: a glyph that fills, and the number on it ("5/9").
+func _update_meters() -> void:
+	var seen := {}
+	for m: Dictionary in player.myth.meters():
+		seen[m.key] = true
+		var icon: UiIcon = _meter_icons.get(m.key)
+		if icon == null:
+			icon = UiIcon.make(m.icon, MythicPlay.PALE, STATUS_ICON)
+			_status_row.add_child(icon)
+			_meter_icons[m.key] = icon
+			var count := UiStyle.label(icon, "", 13, UiStyle.TEXT, null, 4)
+			count.name = "Count"
+			count.position = Vector2(STATUS_ICON * 0.35, STATUS_ICON * 0.5)
+		_status_row.move_child(icon, -1)
+		icon.set_sweep(float(m.n) / maxi(m.of, 1))
+		icon.glow = 1.0 if m.n >= m.of else 0.0
+		icon.modulate.a = 0.55 if m.n == 0 else 1.0
+		(icon.get_node("Count") as Label).text = "%d/%d" % [m.n, m.of]
+	for k in _meter_icons.keys():
+		if not seen.has(k):
+			_meter_icons[k].queue_free()
+			_meter_icons.erase(k)
 
 
 ## Red rims a debuff on you (danger), blue a buff.

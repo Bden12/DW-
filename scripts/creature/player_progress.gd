@@ -62,6 +62,11 @@ var trophy: StringName = Trophies.FIRST
 ## Step 206: boss uniques that have dropped (relic id -> true), and each boss's unique pity (kill key -> misses).
 var relics_found: Dictionary = {}
 var unique_pity: Dictionary = {}
+## Step 735 (BossMythics): the boss Mythics that have dropped (id -> true), each boss's misses since its last one, and the piece
+## marked on each boss (boss -> id).
+var mythics_found: Dictionary = {}
+var mythic_misses: Dictionary = {}
+var mythic_marks: Dictionary = {}
 ## Step 165 (B10): the Curio Trader's visit counter (a new themed stock each return to camp) and which of the
 ## stock's slots (0..) are already sold this visit.
 var curio_visit := 0

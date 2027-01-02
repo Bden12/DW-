@@ -68,6 +68,9 @@ What pays what, and why: GDD 09 "What an event pays".
 
 The Lantern Deep also gives its own gear, beside these rolls and nowhere else: GDD 20 "Deep gear" (step 676).
 
+**Boss Mythics (step 735, `BossMythics`, `Tuning.BOSS_MYTHIC_DROP`):** beside a boss's relics, seeds and loot, one kill drops a piece of its own gear (GDD 06) at **3 / 5 / 8%** on Hard / Very Hard / Nightmare and Overload, ×1.5 with its part broken, **+1% for each miss** on that boss. Normal never; a Fault's Warden at half of all that; mini-bosses, the Wager and kills that pay nothing don't roll.
+None twice until all of that boss's are found, except the one you **marked** on its Compendium page, which is 5× as likely as each other. Simulated on Hard: the first in 10 kills (one in ten players: 19), the marked one in 16 (38).
+
 ## Bad-luck protection
 Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legendary weight bonus (per player). It resets when a Legendary or Mythic drops. After about 200 misses, the Legendary weight has roughly doubled (1.4 → 2.8).
 

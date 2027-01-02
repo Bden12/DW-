@@ -335,6 +335,9 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 	for id in DeepGear.ROWS:   # step 676
 		if DeepGear.ROWS[id].family == f:
 			rows.append([DeepGear.display_name(id), "The %s, only in the Lantern Deep" % DeepGear.piece_name(id), DeepGear.describe(id)])
+	for id in BossMythics.ROWS:   # step 735
+		if BossMythics.ROWS[id].family == f:
+			rows.append([BossMythics.display_name(id), "The %s, only from the %s" % [BossMythics.piece_name(id), BossMythics.BOSS_NAMES[BossMythics.ROWS[id].boss]], BossMythics.describe(id)])
 	if not rows.is_empty():
 		b += B.table(["Perk", "How", "Effect"], rows)
 	if PrimeEffects.has_options(w.type):
@@ -372,6 +375,7 @@ static func weapon_icon(w: WeaponDef) -> String:
 static func gear_entries(c: Dictionary) -> Array:
 	return (Compendium.grouped("What makes a piece good", [_rarity_entry(c), _affix_entry(c), _prime_entry(c), _glass_entry(c)])
 		+ Compendium.grouped("Armor", [_armor_entry(c)] + armor_perk_entries(c) + [deep_gear_entry(c)])
+		+ Compendium.grouped("Boss Mythics", mythic_entries(c))
 		+ Compendium.grouped("Chips", chip_entries(c)) + Compendium.grouped("Relics", relic_entries(c)))
 
 
@@ -473,6 +477,47 @@ static func armor_perk_entries(c: Dictionary) -> Array:
 					return [ArmorPerks.display_name(id) + (" ◄ worn" if p.equipment.has_perk(id) else ""), ArmorPerks.describe(id)]))
 		out.append(_e("Board perks" if board else "Core perks", "board" if board else "core", b, "ARMOR EFFECTS"))
 	return out
+
+
+## Step 735: the gear only one boss drops: how it drops, then a page a piece, which marks the one you hunt.
+static func mythic_entries(c: Dictionary) -> Array:
+	var p: PlayerProgress = c.p
+	var md: Enums.Mode = c.get("mode", Enums.Mode.NORMAL)
+	var t := Tuning.BOSS_MYTHIC_DROP
+	var all := BossMythics.ROWS.size()
+	var b := B.p("Mythic gear that one boss drops and nothing else does: no shop, chest, cache, Fault reward or reroll. Each piece is a family you know with a power of its own in place of the rolled perk. The power is fixed: the Forge and the Blightwell can change the affixes, never the power.")
+	b += B.table(["", "Hard", "Very Hard", "Nightmare"], [
+		["A kill drops one"] + t.chance.slice(1).map(func(v): return B.pct(v)),
+		["With its part broken"] + t.chance.slice(1).map(func(v): return B.pct(v * t.part)),
+		["For each miss on that boss"] + [1, 2, 3].map(func(_i): return "+" + B.pct(t.miss))])
+	b += B.p("Normal never drops one. Overload counts as Nightmare. A Fault's Warden gives %s of these odds." % B.pct(t.fault))
+	b += B.p("Open a piece below to mark it: it is then %d times as likely as each other piece of that boss. You can't get one twice until you have found all of that boss's, except the one you marked." % t.mark)
+	var rows := []
+	for boss in BossMythics.bosses():
+		var mark: StringName = p.mythic_marks.get(boss, &"")
+		rows.append([BossMythics.BOSS_NAMES[boss], "%d of %d" % [BossMythics.found_of(p, boss), BossMythics.of_boss(boss).size()],
+			BossMythics.piece_name(mark) if mark != &"" else "none", str(int(p.mythic_misses.get(boss, 0))), B.pct(BossMythics.chance(p, boss, md))])
+	b += B.h("Your hunt") + B.table(["Boss", "Found", "Marked", "Misses", "Chance now"], rows)
+	b += B.note("Chance now is on %s, with your misses counted and its part whole." % Enums.MODE_NAMES[md])
+	var out: Array = [_e("How boss Mythics drop", "core", b, "COLLECTION %d/%d" % [p.mythics_found.size(), all])]
+	for id: StringName in BossMythics.ROWS:
+		out.append(_mythic_entry(c, id))
+	return out
+
+
+static func _mythic_entry(c: Dictionary, id: StringName) -> Dictionary:
+	var p: PlayerProgress = c.p
+	var row: Dictionary = BossMythics.ROWS[id]
+	var boss: String = BossMythics.BOSS_NAMES[row.boss]
+	var marked: bool = p.mythic_marks.get(row.boss, &"") == id
+	var have := p.mythics_found.has(id)
+	var b := B.p("A %s only the %s drops, on Hard and up. Always Mythic." % [row.family, boss]) + B.h(row.power) + B.p(BossMythics.describe(id))
+	b += B.p("Found." if have else "Not found yet.")
+	b += B.p(("Marked: %d times as likely as each other piece of the %s. Press to take the mark off." if marked
+		else "Press to mark it: %d times as likely as each other piece of the %s.") % [Tuning.BOSS_MYTHIC_DROP.mark, boss])
+	return _e(row.name, weapon_icon(SliceContent.weapon(row.family)) if row.weapon else ("core" if SliceContent.armor(row.family).slot == ArmorDef.Slot.CORE else "board"),
+		b, boss.to_upper(), {"tag": ("MARKED" if marked else "") + (" · " if marked and have else "") + ("found" if have else ""),
+			"action": func(): BossMythics.toggle_mark(p, id)})
 
 
 ## Step 676: the seven pieces only the Lantern Deep gives, what each does and where it drops.

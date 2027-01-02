@@ -49,12 +49,12 @@ static func outcome_for(r: float) -> String:
 ## `force` skips the dice (tests): "reroll", "twist" or "none".
 static func resolve(rng: RandomNumberGenerator, g: GearItem, force: String = "") -> Dictionary:
 	var kind := force if force != "" else outcome_for(rng.randf())
-	if kind == "twist" and DeepGear.is_deep(g):   # step 676: a Deep perk is never lost here; an affix changes instead
+	if kind == "twist" and FixedPower.is_on(g):   # step 676: a fixed perk is never lost here; an affix changes instead
 		kind = "reroll"
 	if kind == "reroll":
 		var ts := Reroll.targets(g)
 		if ts.is_empty():
-			kind = "none" if DeepGear.is_deep(g) else "twist"
+			kind = "none" if FixedPower.is_on(g) else "twist"
 		else:
 			var t: Dictionary = ts[rng.randi() % ts.size()]
 			var old := Reroll.result_text(g, Reroll.current(g, t))

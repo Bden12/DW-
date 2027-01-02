@@ -1,4 +1,4 @@
-# Boss Mythics: a core, a board and 3-5 weapons of its own for every main boss (design, nothing built)
+# Boss Mythics: a core, a board and 3-5 weapons of its own for every main boss (BM1 built: the Spire Leviathan's six)
 
 Owner, 2 Jan 2027: *"design some unique mythic tier drops that are interesting rare drops from bosses; ideally each boss would rarely drop a unique
 armor board and core and like 3-5 unique weapons in its pool."* **Every number here is a first estimate, not measured or played.**
@@ -22,7 +22,7 @@ armor board and core and like 3-5 unique weapons in its pool."* **Every number h
 6. **No dodge button, no healing from damage.** Dodge here is the passive chance; safety comes as wards with a limit, and a ward only adds to another up to the limit it names.
 7. **Budget, to be measured:** a weapon power used well is worth at most 15% over the same Mythic with its best rolled perk, and about the same as it when ignored. A core or board: at most 10% more damage, or 15% less HP lost. All three together at most +35%, about 1.8 Fault tiers.
 
-## 3. Decisions (each has a default)
+## 3. Decisions (the owner took every default, 2 Jan 2027)
 | | Question | Default |
 |---|---|---|
 | **D1** | **How does a piece keep up?** Nightmare drops stop at Zeta (Omega 5%) and a Fault cache always pays Omega. Omega armor has 36% more stats than Zeta and an Omega weapon 40% more ATK, so a boss piece stuck at its grade loses to any plain Omega. | **Take it home.** Beat its boss with the piece worn or in hand and it rises to that mode's best grade: Hard Delta, Very Hard Epsilon, Nightmare Zeta, **Overload 5 or higher Omega**. Certain and free. If you can't wear the next grade yet, the rise waits on the piece's page. Its affixes grow with it, its rolls stay |
@@ -195,6 +195,8 @@ Simulated for a pool of six, part left whole; with it broken Nightmare is 5 (12)
 | Weapon | **Ironclasp**<br>Gauntlets | Clamped | The fifth punch clamps on for 4 s. A regular enemy can't get further than 3 m from you; on a boss it is you who can't be shoved, and its blows hurt you 12% less. Each clamp fills your next charge by half. | Stuck fast! | both | link |
 
 ## 6. What has to be built
+**Settled while building BM1 (step 735):** a pup spits for 25% of a *plain shell* and bursts for 90% of the charged one, since a shell on open floor strikes nothing to take a share of; it spits every 2.5 s.
+The tiles light to your left, right and behind, as the enemy stands in front. Brine pools: two at most. One well and one pool a blow. A broken ward bursts only when a blow breaks it, not when Bulwark spends it.
 Seventy powers come from **twelve shared parts**, so most pieces are a row of data and not new code.
 
 | Part | What it is | Pieces |
@@ -224,7 +226,7 @@ Seventy powers come from **twelve shared parts**, so most pieces are a row of da
 ## 7. Build order
 | Row | What | Check |
 |---|---|---|
-| BM1 | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand. **Stop: the owner plays them** | unit; `--spire` |
+| ~~BM1~~ (step 735) | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand. **Stop: the owner plays them** | unit; `--spire` |
 | BM2 | Take it home (D1), on those six | unit, save round trip |
 | BM3 | Measure the six against rule 7 with `tools/power_table.gd`, set the numbers | skill `balance-pass` |
 | BM4 | Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |

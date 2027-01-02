@@ -428,18 +428,26 @@ func gain_barrier(amount: float, cap: float = -1.0) -> void:
 	if _ward_t > 0.0:   # yours to keep when Stoneward's runs out
 		_ward_under = maxf(_ward_under, amount) if cap < 0.0 else maxf(_ward_under, minf(_ward_under + amount, cap))
 	barrier = maxf(barrier, amount) if cap < 0.0 else minf(barrier + amount, cap)
+	myth.ward_gained()
 
 
 ## Step 724: pays `amount` out of your barrier. A timed ward gives first, so what is yours to keep only shrinks with the whole.
 func spend_ward(amount: float) -> void:
 	barrier = maxf(barrier - amount, 0.0)
 	_ward_under = minf(_ward_under, barrier)
+	myth.ward_cut()
 	if barrier <= 0.0:
 		_ward_t = 0.0
 
 
+func _on_barrier_broken() -> void:
+	myth.ward_broke()
+
+
 ## Step 724: the armor links (ArmorLinks): your core's signature and what your board does with it.
 var links := LinkPlay.new(self)
+## Step 735: the boss Mythics' powers (BossMythics).
+var myth := MythicPlay.new(self)
 
 
 ## Step 548 (Stoneward): a barrier of `amount` that lasts `secs`. What you had before stays when it goes.
@@ -460,6 +468,7 @@ func _tick_ward(delta: float) -> void:
 	_ward_t -= delta
 	if _ward_t <= 0.0 and barrier > _ward_under:
 		barrier = _ward_under
+		myth.ward_cut()
 		popup_text("Stoneward ends", Color(0.7, 0.75, 0.85))
 
 
@@ -2238,7 +2247,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		else:
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
-	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + links.blow_bonus(_finishing or _charged_blow, _charged_blow, _shot if not _shot.is_empty() else links.bolt) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + links.blow_bonus(_finishing or _charged_blow, _charged_blow, _shot if not _shot.is_empty() else links.bolt) + myth.hit_bonus(enemy) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
 	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
@@ -2288,6 +2297,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
 		build.fire(BuildEvents.KILL, ctx)
+	myth.struck(enemy, result)
 	if not result.blocked and enemy is Enemy and rng.randf() < stun_chance_on(enemy as Enemy, mult):
 		(enemy as Enemy).stun(weapon.stun_time)
 		build.fire(BuildEvents.STUN, ctx)   # step 170 (B7): Magmaul's signature builds Fortify from it
@@ -2357,7 +2367,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_start_swing(weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed())
 	_combo_idle = 0.0
 	_shots_fired += 1
-	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {},
+	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {}, "n": _shots_fired,
 		"load": links.blow_load, "stoke_go": mult > 1.0 or _stoke >= int(ArmorPerks.value(&"stoke", "stacks")) - 1}   # before the specials below change mult
 	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
@@ -2418,6 +2428,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			var blast_round := Projectile.fire_blast(get_parent(), from, dir, weapon.projectile_speed, dist,
 				func(at: Vector3):
 					_land_round(pull, _blast.bind(at, radius, mult))
+					myth.shell_landed(at, radius, pull)
 					if _relic_is(RelicDef.Effect.RICOCHET):
 						_burst_hop(at, radius, mult)
 					if special:
@@ -2705,6 +2716,7 @@ func charge_attack() -> void:
 		arc = 360.0
 		_burst_look(weapon.reach * 1.15)
 	var any := _melee_hits(mult, weapon.reach * 1.15, arc)
+	myth.charge_swung()
 	if any:
 		_heavy_spent()
 	if _perk(&"groundbreaker"):
@@ -2840,7 +2852,7 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 		return
 	var was := _charged_blow
 	_charged_blow = true   # it lands after the blow, but it is part of it
-	links.bolt = {"link": 0.0}   # step 724: the blow itself spent the ward and the load
+	links.bolt = {"link": 0.0, "wave": true}   # step 724: the blow itself spent the ward and the load
 	weapon_strike(t, power)
 	links.bolt = {}
 	_charged_blow = was
@@ -2977,6 +2989,7 @@ func _release_spell(s: SpellDef, boost: float = 1.0, charged: bool = false, mp_a
 	var w := SpellFx.weight(s)
 	if charged:
 		boost *= Tuning.CHARGED_SPELL_MULT
+		myth.spell_charged()
 		big = Tuning.CHARGED_SPELL_REACH
 		w = minf(w * 1.6, 1.3)
 		_shake(0.25)
@@ -3167,6 +3180,8 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
 		build.fire(BuildEvents.KILL, sctx)
+	if not echo:
+		myth.spell_struck(result)
 	if _perk(&"spellweave"):
 		_weave_t = ArmorPerks.value(&"spellweave", "secs")
 	spell_landing = false
@@ -3486,6 +3501,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		if not result.get("guarded", false):
 			end_parry_chain()   # step 563: a hit got through (one your guard holds doesn't)
 		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
+	if result.get("damage", 0) > 0 or result.get("guarded", false):
+		myth.taken()
 	if not is_dead():
 		_perk_after_taken(telegraphed)
 		if result.get("guarded", false):
@@ -3532,6 +3549,7 @@ func _parry_reward(e: Enemy, at: Vector3) -> void:
 	parries += 1
 	build.fire(BuildEvents.PARRY, {"enemy": e})
 	links.parried()
+	myth.parried()
 	if _perk(&"ebb"):
 		heal(max_hp * ArmorPerks.value(&"ebb"))
 	if _perk(&"riptide"):
@@ -3717,6 +3735,7 @@ func _tick_perks(delta: float) -> void:
 	_tick_spell_buffs(delta)
 	_tick_ward(delta)
 	links.tick(delta)
+	myth.tick(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	for from in _next_spell.keys():
 		_next_spell[from].t -= delta
@@ -4125,6 +4144,7 @@ func revive() -> void:
 	barrier = 0.0
 	_ward_t = 0.0
 	links.reset()
+	myth.reset()
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO
 	if guarding:

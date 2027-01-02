@@ -132,7 +132,7 @@ static func summary() -> String:
 
 ## Whether the filter may dismantle `g` at all: never a Prime, nor bought, locked or worn gear.
 static func _may_take(p: PlayerProgress, g: GearItem) -> bool:
-	return not (DeepGear.is_deep(g) or g.prime or g.bought or g.locked or (p != null and p.equipment.is_equipped(g)))
+	return not (FixedPower.is_on(g) or g.prime or g.bought or g.locked or (p != null and p.equipment.is_equipped(g)))
 
 
 static func _base_fits(g: GearItem) -> bool:

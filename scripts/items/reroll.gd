@@ -14,10 +14,10 @@ static func gold_cost(g: GearItem) -> int:
 	return roundi(Tuning.REROLL_GOLD[g.grade()] * multiplier(g))
 
 
-## What can be rerolled on `g`: perk (when it has one, and it isn't a Deep one, step 676) and each affix.
+## What can be rerolled on `g`: perk (when it has one, and it isn't a fixed one, step 676) and each affix.
 static func targets(g: GearItem) -> Array:
 	var out: Array = []
-	if g.perk != &"" and not DeepGear.is_deep(g):
+	if g.perk != &"" and not FixedPower.is_on(g):
 		out.append({"kind": "perk"})
 	for i in g.affixes.size():
 		out.append({"kind": "affix", "index": i})
@@ -45,8 +45,8 @@ static func blocker(p: PlayerProgress, g: GearItem, t: Dictionary) -> String:
 		return Ascension.CLOSED
 	if t.is_empty():
 		return "nothing to reroll"
-	if t.kind == "perk" and DeepGear.is_deep(g):
-		return "a Deep perk is fixed"
+	if t.kind == "perk" and FixedPower.is_on(g):
+		return FixedPower.blocker(g.perk)
 	if t.kind == "perk" and (g.perk == &"" or pool_for(g).size() < 2):
 		return "no other perk to roll"
 	if t.kind == "affix" and int(t.index) >= g.affixes.size():

@@ -89,6 +89,8 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_best": p.laser_run_best.duplicate(),
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
+		"mythics": {"found": _keys(p.mythics_found), "misses": _string_keys(p.mythic_misses),   # step 735
+			"marks": _string_keys(p.mythic_marks)},
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
@@ -455,6 +457,16 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 	var pity: Dictionary = d.get("unique_pity", {})
 	for k in pity:
 		p.unique_pity[StringName(k)] = maxi(int(pity[k]), 0)
+	var myth = d.get("mythics", {})   # step 735: older saves have none; an unknown id is dropped
+	if myth is Dictionary:
+		for id in myth.get("found", []):
+			if BossMythics.has(StringName(id)):
+				p.mythics_found[StringName(id)] = true
+		for k in myth.get("misses", {}):
+			p.mythic_misses[StringName(k)] = maxi(int(myth.misses[k]), 0)
+		for k in myth.get("marks", {}):
+			if BossMythics.of_boss(StringName(k)).has(StringName(str(myth.marks[k]))):
+				p.mythic_marks[StringName(k)] = StringName(str(myth.marks[k]))
 	for k in d.get("met_kinds", []):
 		p.met_kinds[String(k)] = true
 	for h in d.get("met_hazards", []):
@@ -614,7 +626,7 @@ static func _gear_to(g: GearItem) -> Dictionary:
 static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("perk"):
 		var id := StringName(str(d.perk))
-		return id if ArmorPerks.valid(g.armor.family, id) or GlassPerks.valid(false, id) or DeepGear.valid(false, g.armor.family, id) else &""
+		return id if ArmorPerks.valid(g.armor.family, id) or GlassPerks.valid(false, id) or FixedPower.valid(false, g.armor.family, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()
@@ -627,7 +639,7 @@ static func _perk_from(d: Dictionary, g: GearItem) -> StringName:
 static func _weapon_perk_from(d: Dictionary, g: GearItem) -> StringName:
 	if d.has("wperk"):
 		var id := StringName(str(d.wperk))
-		return id if WeaponPerks.valid_rolled(g.weapon.family, id) or GlassPerks.valid(true, id) or DeepGear.valid(true, g.weapon.family, id) else &""
+		return id if WeaponPerks.valid_rolled(g.weapon.family, id) or GlassPerks.valid(true, id) or FixedPower.valid(true, g.weapon.family, id) else &""
 	if g.bought:
 		return &""
 	var rng := RandomNumberGenerator.new()

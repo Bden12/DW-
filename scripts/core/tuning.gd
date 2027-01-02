@@ -1043,6 +1043,20 @@ const DEEP_GEAR_LIGHT := {"lent": 4.0, "repay": 1.0}      # owner, step 681: 4 s
 ## certain on the `sure`-th. `fresh`: how much likelier a piece you own none of is. A Lode Warden fight rolls for one light bearer only.
 const DEEP_GEAR_DROP := {"odds": {&"stead": 0.15, &"cache": 0.06, &"elite": 0.02, &"super": 0.05, &"colossus": 0.5, &"warden": 0.5, &"bearer": 0.1},
 	"depth": 0.05, "depth_max": 2.0, "dry": 0.10, "sure": 5, "fresh": 3}
+## Step 735 (BossMythics, docs/PLAN-boss-mythics.md): the boss Mythics' powers. Shares are of the blow that set it off unless the text says HP or
+## STR. `most`: how many you can have out; the oldest makes room. First estimates: row BM3 measures them.
+const BOSS_MYTHIC := {
+	&"bm_ninth_wave": {"need": 9, "parry": 3, "v": 1.5, "radius": 8.0, "ward": 0.02, "cap": 0.10},
+	&"bm_breakwater": {"v": 0.30, "radius": 4.0, "secs": 3.0},                             # v: share of STR for each 1% of your HP the ward was worth
+	&"bm_three_wells": {"v": 0.45, "radius": 1.6, "secs": 10.0, "most": 3},
+	&"bm_safe_tiles": {"v": 0.70, "radius": 1.1, "secs": 6.0, "most": 3, "out": 2.2},       # out: how far from you they light
+	&"bm_high_dry": {"v": 0.20, "radius": 3.0, "secs": 6.0, "most": 2, "every": 5},
+	&"bm_spout_brood": {"v": 0.25, "burst": 0.90, "radius": 3.0, "secs": 10.0, "most": 3, "reach": 14.0, "gap": 2.5, "first": 0.6},
+}
+const BOSS_MYTHIC_SHOT := 5   # a gun has no finisher: every 5th shot is its big blow
+## The odds a boss's kill drops one, by Enums.Mode: x `part` with its breakable part broken, +`miss` for each miss on that boss, the whole
+## x `fault` for a Fault's Warden. `mark`: how many times likelier the piece you marked is than each other.
+const BOSS_MYTHIC_DROP := {"chance": [0.0, 0.03, 0.05, 0.08], "part": 1.5, "miss": 0.01, "fault": 0.5, "mark": 5}
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

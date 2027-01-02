@@ -68,6 +68,7 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
   Select, or the "Mastery perks" row on a bag weapon); a slot with no pick, or whose pick is not unlocked, uses the first
   unlocked perk not in use, so a fresh slot is never dead. The same perk can't fill two slots. Picks are saved in `mastery`.
 - **Deep perks (step 676):** seven fixed perks, found only on Lantern Deep gear, sit in the rolled perk's place and can't be rerolled (`DeepGear`; GDD 20 "Deep gear").
+- **Boss powers (step 735):** a boss Mythic's own power sits in the same place and is as fixed. `FixedPower` is the one question the Forge, the Blightwell, the loot filter, cards and saves ask about both kinds.
 - Perks express the family: Rapier's Counterpoint (a dodge leaves the attacker Exposed), Lance's Skewer Deep (charged
   blows Shock), Spear's Skewer (charged blows stack Bleed), Flail's Spin Up (every 4th swing hits harder), and so on.
   They use only existing effects (statuses, damage buff, ward, heal, Hastened/Fortified) and so react with GDD 22's reactions.
@@ -117,6 +118,17 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
   Hard Leviathan: about 6 clears for the first, ~15 for both. Owned once found (`PlayerProgress.relics_found`, with the pity in
   `unique_pity`; both saved, default empty). The Compendium's "Boss uniques" page is the collection (found / chance now).
   Code: `BossUniques`, `SliceContent.relics` (`_unique`), the kill in `TestArena._on_enemy_died`.
+
+## Boss Mythics (step 735, [PLAN-boss-mythics](../PLAN-boss-mythics.md))
+Gear one boss drops and nothing else does, always Mythic, from Hard up (odds: GDD 07). Each is an existing family with a fixed **power** in place of the rolled perk
+(`BossMythics.ROWS`; a piece is one when `GearItem.perk` is an id from there). Built so far: the Spire Leviathan's six. The looks are the family's own until row BM7.
+- **Big blow:** a finisher, a charged blow or spell, and every 5th shot of a gun (`BOSS_MYTHIC_SHOT`), as a gun has no finisher.
+- **What a power makes sets nothing off** (`MythicPlay`, `pc.myth`): its damage is no hit, crit, kill or finisher, and the status its text names fires no STATUS event and no reaction.
+- A blocked blow still lays a well or a pool; the ninth wave and a lit tile wait for a clean one.
+- What lies on the floor (`MythicSpot`) goes when its weapon leaves your hand, when you fall, and when you are 60 m away. The oldest makes room.
+- The ninth wave's count is a glyph with its number after your statuses on the HUD.
+- **Numbers (`Tuning.BOSS_MYTHIC`) are first estimates, not measured yet** (row BM3).
+- Debug builds: F6 drops every boss Mythic at your feet at the best grade you can use.
 
 ## Loadouts (step 382, UI polish U7)
 - Three slots (`Loadouts`, `PlayerProgress.loadouts`). Each saves what you wear: weapon, Armor Core, Armor Board, relic 1, relic 2 and both spells. Chips stay in the gear they are socketed in and are never moved.

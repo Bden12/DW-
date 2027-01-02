@@ -37,6 +37,7 @@ Rules: GDD 06 (equipment and items), GDD 07 (loot), GDD 11 (endgame); numbers in
 | Fault chase layers (step 410): Faultglass and the Aetherforge (`GearItem.aetherforged`, `aether_mult`), paid in `FaultRun.settle`; themed caches `BuildTargets.open_cache` (always Omega); numbers `Tuning.AETHERFORGE_*`, `FAULT_CACHE_*` | `scripts/items/aetherforge.gd`, `build_targets.gd`, `scripts/fault/fault_run.gd` |
 | Special sockets (step 515): `SocketMods` (roll, text, `worn`), `GearItem.socket_mods`, numbers `Tuning.SOCKET_MODS`. Anything that reads a worn chip's numbers goes through `GearItem.worn_chip(i)`; `chips` holds the plain ones (bag, saves) | `scripts/items/socket_mods.gd`, `gear_item.gd` |
 | Lantern Deep gear (step 676): `DeepGear` rows, a fixed perk in `GearItem.perk` that marks the piece; drops only through `TestArena._deep_find`; never add its ids to a perk pool. Its light is lent (`DeepLight.gear`, `lend`) | `scripts/items/deep_gear.gd`, `Tuning.DEEP_GEAR*` |
+| Boss Mythics (step 735, PLAN-boss-mythics): rows, text, odds, mark `BossMythics`; the powers in a fight `MythicPlay` (`pc.myth`) and `MythicSpot`; made only in `TestArena._boss_mythic`. Anything that guards a fixed perk asks `FixedPower`, never `DeepGear` alone. Try one: `tools/screenshot_mythic.gd` (headless `-- <id> none` plays it and prints each blow) | `scripts/items/boss_mythics.gd`, `fixed_power.gd`, `scripts/player/mythic_play.gd`, `Tuning.BOSS_MYTHIC*` |
 | Menu pages for all of this | `scripts/ui/game_menus.gd` (bag, sell, buy, quantity, chips, forge) |
 
 ## Checklist

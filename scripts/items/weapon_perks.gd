@@ -351,8 +351,8 @@ static func rules_for(g: GearItem, tech: float) -> Array:
 		return out
 	for id in active(g.weapon.family, g.mastery, tech):
 		out.append(rule(id))
-	if DeepGear.has(g.perk):   # step 676
-		out.append_array(DeepGear.rules(g.perk, SOURCE))
+	if FixedPower.has(g.perk):   # step 676
+		out.append_array(FixedPower.rules(g.perk, SOURCE))
 	elif g.perk != &"":
 		var r := rule(g.perk)
 		if not r.is_empty():

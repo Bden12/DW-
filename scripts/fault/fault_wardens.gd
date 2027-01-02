@@ -51,6 +51,11 @@ const DATA := {
 const FALLBACK := &"drowned_spire"
 
 
+## Whether this boss's breakable part is broken, in its own dungeon or in a Fault (step 735).
+static func part_broken(e: Enemy) -> bool:
+	return DATA.values().any(func(row): return row.kind == e.kind and e.get(row.part) == true)
+
+
 ## The Wardens a Fault may bring, from the dungeons cleared, without `last` (the one met before) while another is left.
 static func pool(sources: Array[StringName], last: StringName = &"") -> Array[StringName]:
 	var out: Array[StringName] = []

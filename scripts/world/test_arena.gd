@@ -284,6 +284,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		var k: int = event.physical_keycode
 		if k >= KEY_F1 and k <= KEY_F4:
 			spawn_test_enemy(ENEMY_KINDS[rng.randi() % ENEMY_KINDS.size()], k - KEY_F1)
+		elif k == KEY_F6 and not menu.is_open():
+			drop_test_mythics()
 
 
 ## Dev helper: drops one enemy of a given rank near the player.
@@ -295,6 +297,22 @@ func spawn_test_enemy(kind: String, v: int) -> Enemy:
 	e.global_position = player.global_position + Vector3(cos(ang), 0, sin(ang)) * 5.0
 	_track_enemy(e)
 	return e
+
+
+## Dev helper (step 735): every boss Mythic at your feet, each at the best grade you can use, to try them without the hunt. Counts as no find.
+func drop_test_mythics() -> void:
+	var i := 0
+	for id: StringName in BossMythics.ROWS:
+		var drop := BossMythics.roll_drop(rng, progress.level, Enums.Mode.HARD, 0)
+		var g: GearItem
+		for grade in range(Enums.Grade.OMEGA, -1, -1):
+			drop.grade = grade
+			g = BossMythics.make(rng, id, drop)
+			if Equipment.blocker(g, progress) == "":
+				break
+		drop_item(player.global_position + Vector3.FORWARD.rotated(Vector3.UP, TAU * i / BossMythics.ROWS.size()) * 2.0,
+			{"type": "gear", "item": g, "name": g.full_name(), "color": LootFactory.RARITY_COLORS[g.rarity]})
+		i += 1
 
 
 ## Camp music: skipped headless (bot runs and tests have no audio device).
@@ -2143,6 +2161,8 @@ func _on_enemy_died(who: Combatant) -> void:
 		var found := BossUniques.roll(rng, progress, ub, _run_mode(), e.boss_rank != "boss")
 		if found != null:
 			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
+	if e.boss_rank == "boss" and e.reward_mult > 0.0:
+		_boss_mythic(ub, e, at)
 	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
 	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
 		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
@@ -2976,6 +2996,17 @@ func _deep_find(source: StringName, at: Vector3) -> GearItem:
 	progress.deep_dry = 0
 	drop_item(at, {"type": "gear", "item": g, "name": g.full_name(), "color": LootFactory.RARITY_COLORS[g.rarity]})
 	hud.message("Something only the Lantern Deep gives: %s!" % g.base_name(), 7.0, true)
+	return g
+
+
+## Step 735 (BossMythics): a boss's own Mythic gear, rare, on Hard and up, and this is the one place that makes it.
+func _boss_mythic(boss: StringName, e: Enemy, at: Vector3) -> GearItem:
+	var id := BossMythics.roll(rng, progress, boss, _run_mode(), FaultWardens.part_broken(e), in_fault())
+	if id == &"":
+		return null
+	var g := BossMythics.make(rng, id, BossMythics.roll_drop(rng, e.level, _run_mode(), e.overload))
+	drop_item(at, {"type": "gear", "item": g, "name": g.full_name(), "color": LootFactory.RARITY_COLORS[g.rarity]})
+	hud.message("Only the %s gives this: %s! %s: %s" % [e.kind, g.base_name(), g.perk_name(), g.perk_text()], 12.0, true)
 	return g
 
 

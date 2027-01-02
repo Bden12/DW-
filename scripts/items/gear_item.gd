@@ -331,6 +331,8 @@ func is_ascended() -> bool:
 
 ## An ascended weapon goes by its family's mythic name ("Oathblade Gamma").
 func base_name() -> String:
+	if BossMythics.is_on(self):   # step 735: its own name, ascended or not
+		return "%s %s" % [BossMythics.piece_name(perk), Enums.GRADE_NAMES[grade()]]
 	if is_ascended() and is_weapon():
 		return "%s %s" % [Implicits.MYTHIC_NAMES.get(weapon.family, weapon.family), Enums.GRADE_NAMES[weapon.grade]]
 	if DeepGear.is_deep(self):   # step 676: found only in the Lantern Deep
@@ -372,16 +374,16 @@ func row_name() -> String:
 func perk_name() -> String:
 	if GlassPerks.has(perk):
 		return GlassPerks.display_name(perk)
-	if DeepGear.has(perk):
-		return DeepGear.display_name(perk)
+	if FixedPower.has(perk):
+		return FixedPower.display_name(perk)
 	return WeaponPerks.display_name(perk) if is_weapon() else ArmorPerks.display_name(perk)
 
 
 func perk_text() -> String:
 	if GlassPerks.has(perk):
 		return GlassPerks.describe(perk)
-	if DeepGear.has(perk):
-		return DeepGear.describe(perk)
+	if FixedPower.has(perk):
+		return FixedPower.describe(perk)
 	return WeaponPerks.describe(perk) if is_weapon() else ArmorPerks.describe(perk)
 
 
@@ -457,7 +459,7 @@ func sections(tech: float = -1.0) -> Array:
 	if unique != &"":
 		out.append({"title": "Unique", "lines": [Implicits.describe(unique, Tuning.UNIQUE_STRENGTH)]})
 	if perk != &"":
-		out.append({"title": "Deep perk" if DeepGear.has(perk) else "Perk", "lines": ["%s - %s" % [perk_name(), perk_text()]]})
+		out.append({"title": FixedPower.title(perk) if FixedPower.has(perk) else "Perk", "lines": ["%s - %s" % [perk_name(), perk_text()]]})
 	if spell != &"" and not is_weapon():
 		out.append({"title": "Grants spell", "lines": [SpellGrants.describe(spell)]})
 	if prime and is_weapon():

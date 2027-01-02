@@ -83,6 +83,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Second floor / Knellborn / Bell Shard**: from Hard, a level under each region's main dungeon, the boss that ends it, and its core ([PLAN-knellborn](../PLAN-knellborn.md)).
 - **The Hush / Glimmerwick / lampstead**: the Deep's living dark, the beetle whose lamp holds it back, and the rest stop that ends a trip (GDD 20).
 - **Deep gear / light bearer**: seven pieces found only in the Deep, whose own light holds the Hush off for 4 s in all; the creatures that carry lamps into the Lode Warden's hall (GDD 20).
+- **Boss Mythic / boss power / mark**: Mythic gear only one boss drops, its fixed power in the perk slot, and the piece you hunt (GDD 06, 07).
 - **Deepglass / glowmoss**: the Deep's pay, spent at Marrow's, and the feed a trip costs (GDD 20).
 - **Cast**: the weapon type of staves and wands (GDD 04, [PLAN-new-forms](../PLAN-new-forms.md)).
 - **Aether Fault / Fault Key / Warden**: the timed endgame run, the tier it lets you open, and the boss that ends it (GDD 11).
