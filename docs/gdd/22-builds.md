@@ -752,6 +752,8 @@ Delta weapon still drops on Hard), and ends Hard near 1,120 and Very Hard near 1
 What the six new families and 23 new perks (five on the Scout Board) do ([PLAN-armor-builds.md](../PLAN-armor-builds.md)). **The table:** `power_table.gd -- armor` swaps one armor piece at a time on the same Hard-start kit; three fights of 30 s a row,
 in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, up to 10% where charged blows are mixed in. "Blows" = plain blows survived.
 
+**Older than step 724**, which changed Bark, Bloodrust, Bulwark, Siege, Blood Price, Breaker and Braced: their current numbers are in [PLAN-armor-links.md](../PLAN-armor-links.md) §5.
+
 | Pair | Damage | Blows (Bark + Bulwark: 18.5) |
 |---|---|---|
 | Storm Harness: Live Wire + Scout: Hit and Run | 121% (one enemy, so the arcs don't count) | 11.8 |
