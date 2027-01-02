@@ -1278,10 +1278,10 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(30, 0, 0, 22, 2, 0, 0)   # step 724: DEF 26 before its signature
 			a.base.resistances[Enums.Element.GROUND] = 50.0
 		"Tide Mail":
-			a.base = StatBlock.make(0, 15, 0, 6, 24, 0, 0)
+			a.base = StatBlock.make(0, 15, 0, 6, 18, 8, 0)   # step 732: SPI 24, WIS 0 before its signature
 			a.base.resistances[Enums.Element.WATER] = 60.0
 		"Cinder Coat":
-			a.base = StatBlock.make(0, 0, 10, 10, 6, 0, 0)
+			a.base = StatBlock.make(0, 0, 5, 10, 6, 0, 0)   # step 732: STR 10 before its signature
 			a.base.resistances[Enums.Element.FIRE] = 60.0
 		"Scout Board":
 			a.slot = ArmorDef.Slot.BOARD
