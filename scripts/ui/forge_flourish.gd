@@ -5,12 +5,16 @@ extends Control
 ## readable. The kind is also the shape (colour is never the only signal):
 ##   reroll: aether-blue ring with six spokes     twist: a violet jagged star
 ##   ascend: pale gold rays round a rising diamond (step 406)     shatter: violet splinters flying apart
+##   rare, epic, legendary, mythic: a shop gamble that paid (step 731): "ascend" in the rarity's colour, more rays the rarer
 ##   none:   a faint grey ring that collapses inward (the aether settles)
 ## It never blocks input and frees itself.
 
 const DURATION := 1.0
 const LOOKS := {"reroll": Color(0.45, 0.75, 1.0), "twist": Color(0.7, 0.5, 1.0), "none": Color(0.6, 0.64, 0.7),
-	"reforge": Color(0.45, 0.75, 1.0), "ascend": Color(1.0, 0.94, 0.78), "shatter": Color(0.62, 0.5, 0.78)}
+	"reforge": Color(0.45, 0.75, 1.0), "ascend": Color(1.0, 0.94, 0.78), "shatter": Color(0.62, 0.5, 0.78),
+	"rare": Color(0.35, 0.6, 1.0), "epic": Color(0.7, 0.35, 1.0), "legendary": Color(1.0, 0.6, 0.15), "mythic": Color(1.0, 0.2, 0.2)}
+## Rays by rarity: six for a Rare, six more a step.
+const WINS := {"rare": 6, "epic": 12, "legendary": 18, "mythic": 24}
 
 var kind := "reroll"
 var t := 0.0
@@ -43,13 +47,14 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	var c := get_viewport_rect().size * 0.5
 	var g := grow_at(t)
-	var col: Color = LOOKS[kind]
+	var col: Color = UiStyle.rarity_color(WINS[kind] / 6) if WINS.has(kind) else LOOKS[kind]   # the player's palette
 	var a := alpha_at(t)
 	var rad := get_viewport_rect().size.y * 0.3
 	match kind:
-		"ascend":
-			for i in 12:
-				var ray := Vector2.from_angle(TAU * i / 12.0)
+		"ascend", "rare", "epic", "legendary", "mythic":
+			var rays: int = WINS.get(kind, 12)
+			for i in rays:
+				var ray := Vector2.from_angle(TAU * i / rays)
 				draw_line(c + ray * rad * g * 0.6, c + ray * rad * g * (1.2 if i % 3 == 0 else 0.9), Color(col, a), 4.0, true)
 			var d := rad * 0.42 * g
 			draw_polyline(PackedVector2Array([c + Vector2(0, -d * 1.5), c + Vector2(d, 0), c + Vector2(0, d * 1.5), c + Vector2(-d, 0), c + Vector2(0, -d * 1.5)]), Color(col.lightened(0.3), a), 4.0, true)

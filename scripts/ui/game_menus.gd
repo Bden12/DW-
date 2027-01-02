@@ -696,7 +696,7 @@ static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 			"desc": "Select again to take it off." if eq.is_equipped(g) else "",
 			"disabled": why != "", "action": func(): player.toggle_armor(g)}))
 	if out.is_empty():
-		out.append({"text": "(nothing for this slot yet)", "icon": "lock", "desc": "Armor drops from enemies, or buy some at the Armory."})
+		out.append({"text": "(nothing for this slot yet)", "icon": "lock", "desc": "Armor drops from enemies, or try your luck at the Armory."})
 	return out
 
 
@@ -719,7 +719,7 @@ static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"desc": "Choose the spell for slot %d. %s casts it." % [slot + 1, PlayerInput.prompt(PlayerInput.SPELL_ACTIONS[slot])],
 			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
 	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
-		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
+		"icon": "spell", "desc": "Sage boards, other armor you find or buy, and some relics grant a spell while worn.", "disabled": true})
 	var learned := SliceContent.LEARNED_SPELLS.filter(func(id): return SpellGrants.known(player.progress).has(id))
 	out.append({"text": "Learned: %d of %d" % [learned.size(), SliceContent.LEARNED_SPELLS.size()], "icon": "spell", "disabled": true,
 		"desc": "The first clear of each region's main dungeon teaches you two spells for good, in every form. Pick a slot to see them all."})
@@ -1473,6 +1473,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 		var buy := func():
 			var err := Shop.buy(player.progress, e)
 			menu.flash("Bought %s." % e.name if err == "" else err)
+		if e.get("gamble", false):
+			buy = func(): _gamble(menu, player, e)
 		if e.type != "gear":
 			# Stackable goods ask how many first.
 			buy = func():
@@ -1493,6 +1495,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.erase("chips_warn")
 				row.compare = gear_delta(player, sample)
 				row.compare_lines = ShopCompare.real_changes(player.progress, player.form, sample, worn_for(player, sample))
+				if e.get("gamble", false):
+					_unrolled(row, sample)
 			"disk":
 				row.merge({"icon": UiIcon.disk_kind(e.make.call()), "color": UiStyle.AQUA,
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})
@@ -1502,6 +1506,80 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 			"material":
 				row.merge({"icon": "sapstone", "color": UiStyle.AQUA, "subtitle": "You have %d" % Shop.owned(player.progress, e)})
 		out.append(row)
+	return out
+
+
+## Step 731: a shelf row whose rarity is still to be rolled: no rarity colour or pips, and the odds where a real piece shows its roll.
+static func _unrolled(row: Dictionary, sample: GearItem) -> void:
+	row.merge({"unrolled": true, "color": UiStyle.TEXT, "pips": 0,
+		"subtitle": String(row.subtitle).replace(UiStyle.RARITY_NAMES[sample.rarity], "Rarity ?"),
+		"compare_label": "A plain Common, compared with what you wear"}, true)
+	var secs: Array = row.sections.filter(func(s): return s.title != "Chips 0 / 1" and (s.title != "" or s == row.sections[0]))
+	secs.insert(1, {"title": "Rarity: rolls when you buy", "lines": ["  ·  ".join(Shop.odds_lines()),
+		"The numbers here are a plain Common's. Every piece rolls a perk and at least one chip slot; never Prime."]})
+	row.sections = secs
+
+
+## Pays for one try at `e` and shows what came of it. `state` is the result page's own {"g"}: with it, the page is already open.
+static func _gamble(menu: MenuScreen, player: PlayerController, e: Dictionary, state: Dictionary = {}) -> void:
+	var err := Shop.buy(player.progress, e)
+	if err != "":
+		menu.flash(err)
+		return
+	var g: GearItem = e.got
+	g.is_new = true   # a surprise, like a drop
+	if g.rarity > Enums.Rarity.COMMON:
+		menu.play_forge(Enums.RARITY_NAMES[g.rarity].to_lower())
+		Sfx.ui("chest", -12.0 + 3.0 * g.rarity)
+	menu.flash("%s: %s!" % [UiStyle.RARITY_NAMES[g.rarity], g.base_name()])
+	if state.is_empty():
+		var fresh := {"g": g}
+		menu.push("Bought: %s" % e.name, func(): return _gamble_page(menu, player, e, fresh))
+	else:
+		state.g = g
+		menu.refresh()
+
+
+## What a try gave: every row carries its card, so you can keep trying with the last piece in view. It is in the bag already.
+static func _gamble_page(menu: MenuScreen, player: PlayerController, e: Dictionary, state: Dictionary) -> Array:
+	var p := player.progress
+	var g: GearItem = state.g
+	var here := p.inventory.gear.has(g)   # false once sold
+	var on := func(row: Dictionary) -> Dictionary:   # the piece's card under another row's name
+		if not here:
+			return row
+		row["title"] = g.full_name()
+		var card := gear_entry(player, g, row)
+		card.pips = 0
+		if not row.has("color"):
+			card.color = UiStyle.TEXT
+		return card
+	var why := "BAG FULL" if p.inventory.is_full() else ("NOT ENOUGH GOLD" if p.gold < e.price else "")
+	var out: Array = []
+	if here:
+		out.append(gear_entry(player, g, {"text": g.base_name(), "title": g.full_name(), "tag": UiStyle.RARITY_NAMES[g.rarity].to_upper(), "tag_color": UiStyle.rarity_color(g.rarity)}))
+	out.append(on.call({"text": "Try again", "icon": "gold", "tag": why if why != "" else "%d gold" % e.price,
+		"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
+		"desc": "Another %s. What you have stays in your bag." % e.name, "action": func(): _gamble(menu, player, e, state)}))
+	if here:
+		if not p.equipment.is_equipped(g):
+			var cant := Equipment.blocker(g, p)
+			out.append(on.call({"text": "Put it on", "icon": gear_icon(g), "tag": cant, "tag_color": UiStyle.loss(), "disabled": cant != "",
+				"action": func():
+					if g.is_weapon():
+						player.equip_weapon(g)
+					else:
+						player.toggle_armor(g)
+					menu.flash("%s is on." % g.base_name())}))
+		var stuck := Shop.sell_blocker(p, g)
+		var sell := func():
+			menu.flash("Sold for %d gold." % Shop.sell(p, g))
+			menu.refresh()
+		out.append(on.call({"text": "Sell it back", "icon": "bag", "tag": stuck.to_upper() if stuck != "" else "%d gold" % g.sell_price(),
+			"tag_color": UiStyle.loss() if stuck != "" else UiStyle.GOLD, "disabled": stuck != "",
+			"action": sell if g.rarity < Enums.Rarity.EPIC and Shop.chips_returned(g) == 0 else func():
+				menu.ask("Sell %s?" % g.base_name(), _sentences(["You get %d gold." % g.sell_price(), Shop.chips_line(g)]), "Yes, sell", "No, keep it", sell)}))
+	out.append({"text": "Back to the shelves", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
@@ -2492,7 +2570,7 @@ static func _forge_piece(menu: MenuScreen, player: PlayerController, g: GearItem
 	var targets := Reroll.targets(g)
 	var bare := targets.is_empty()
 	out.append(_work_row("Reroll a perk or affix", "sapstone", "nothing to reroll" if bare else Reroll.blocker(p, g, targets[0]), Sapstones.words(Sapstones.cost(g)),
-		"It has no perk or affix: dropped gear rolls them, shop gear has none." if bare else "Change ONE of them; everything else stays. You see the new roll next to the old one and keep either.\n\n%s\n%s" % [
+		"It has no perk or affix. Gear you find or buy today rolls them; plain pieces from the old shops have none." if bare else "Change ONE of them; everything else stays. You see the new roll next to the old one and keep either.\n\n%s\n%s" % [
 			Materials.cost_line(p, Sapstones.ID, Sapstones.cost(g)), Materials.price_line("Gold", p.gold, Reroll.gold_cost(g))],
 		func(): menu.push("Reroll: %s" % g.display_name(), func(): return _forge_reroll_targets(menu, player, g), "", false, Callable(), _on_anvil(g)), bare))
 	if g.is_weapon():

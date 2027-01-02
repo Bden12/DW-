@@ -115,8 +115,11 @@ func _build_top(e: Dictionary, g: GearItem, col: Color) -> void:
 	var rare := VBoxContainer.new()
 	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.add_child(rare)
-	rare.add_child(GearMarks.make(GearMarks.Kind.PIPS, g.rarity + 1, col))
-	_text(rare, UiStyle.RARITY_NAMES[g.rarity].to_upper(), 16, col, display_font(true, 3))
+	if e.get("unrolled", false):   # step 731: a gamble on the shelf has no rarity yet
+		_text(rare, "RARITY ?", 16, UiStyle.GOLD, display_font(true, 3))
+	else:
+		rare.add_child(GearMarks.make(GearMarks.Kind.PIPS, g.rarity + 1, col))
+		_text(rare, UiStyle.RARITY_NAMES[g.rarity].to_upper(), 16, col, display_font(true, 3))
 	if e.get("equipped", false):
 		_text(rare, "EQUIPPED", 14, UiStyle.AQUA, display_font(true, 2))
 	var grade_i := int(g.weapon.grade if g.is_weapon() else g.armor.grade)
