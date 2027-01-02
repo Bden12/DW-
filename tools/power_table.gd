@@ -17,7 +17,7 @@ extends SceneTree
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
 ##       each armor perk in turn (and the stacks in STACKS), against the same enemy. hp= holds the player at that share of HP (Red Line);
-##       `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one.
+##       chips=power (or keen, haste, focus) fills every core and board socket with Beta ones (step 723); `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one.
 ##       A hit looks at every enemy, so many fights in one world are slow: run it as `part=1/3` ... `part=3/3` side by side (about 80 s).
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -49,6 +49,7 @@ var armor := false      # the ARMOR page
 var hp_at := 1.0
 var neutral := false
 var as_boss := false
+var fill := ""          # ARMOR: the chip family in every core and board socket
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
 
@@ -89,6 +90,7 @@ func _go() -> void:
 	armor = "armor" in opt
 	hp_at = float(opt.get("hp", "1.0"))
 	as_boss = "boss" in opt
+	fill = opt.get("chips", "")
 	neutral = "neutral" in opt
 	seed(369)
 	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
@@ -252,6 +254,11 @@ func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, on
 			var p := BuildStages.make(s.key, tier, line, kind)
 			for a in set_:
 				BuildPresets.wear(p, a[0], a[1])
+			if fill != "":
+				for g: GearItem in [p.equipment.core, p.equipment.board]:
+					g.unsocket_all()
+					for n in g.chip_slots:
+						g.socket(ChipDef.make(ChipDef.FAMILY_KEYS.find(fill) as ChipDef.Family, 1), n)
 			_add(world, s, tier, p)
 			var c: Dictionary = cells[-1]
 			c.pc.rng.seed = 369 + i

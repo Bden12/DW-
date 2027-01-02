@@ -415,6 +415,7 @@ static func chip_entries(c: Dictionary) -> Array:
 			"; ".join(Tuning.SOCKET_MODS.keys().map(func(id): return "%s: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]))]],
 		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
 		["Fusion", "At the Shardkeeper two chips become one trigger chip: %s. The grade is the lower of the two; it costs %d / %d / %d / %d shards by that grade." % ["; ".join(Tuning.CHIP_RECIPES.map(func(r): return "%s + %s → %s" % [String(r[0]).capitalize(), String(r[1]).capitalize(), "that element's crit chip" if String(r[2]).ends_with("*") else Tuning.TRIGGER_CHIPS[r[2]].name])), Tuning.CHIP_FUSE_SHARDS[0], Tuning.CHIP_FUSE_SHARDS[1], Tuning.CHIP_FUSE_SHARDS[2], Tuning.CHIP_FUSE_SHARDS[3]]],
+		["Chips in armor", "%s Ward, Resist, Leech and trigger chips are full in any armor." % " ".join(Tuning.ARMOR_CHIP_HOME.keys().map(func(k): return ChipHelp.home_line(ChipDef.FAMILY_KEYS.find(k))))],
 		["Trigger drops", "%s of chip drops are trigger chips. Weapons take the offensive ones, armor the defensive ones." % B.pct(Tuning.TRIGGER_DROP_SHARE)],
 		["Haste cap", "Haste from chips and gear together stops at %s (the Scout Board's own haste adds on top)." % B.pct(Tuning.CHIP_HASTE_CAP)],
 		["Glass chips", "From Hard, some %s chips drop as glass: about twice the bonus, and you take more damage. See Glass gear." % ", ".join(Tuning.GLASS_CHIP_VALUES.keys().map(func(k): return String(k).capitalize()))],

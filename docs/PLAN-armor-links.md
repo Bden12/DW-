@@ -43,8 +43,23 @@ Bloodrust has only two ◎. Before row AL4 it needs a third; charged shots with 
 | Row | What | Status |
 |---|---|---|
 | AL1 | Honest cards: each family's own headline, comparison from your real totals with perks and spells, numbers in every perk text, "does nothing with your Rifle" | step 718 |
-| AL2 | Power, Keen, Haste and Focus chips at half in armor not made for them; your finisher (a gun: every fifth shot) spends Stoke. Measure again with chips in armor | |
+| AL2 | Power, Keen, Haste and Focus chips at half in armor not made for them; your finisher or charged blow (a gun: every fifth shot) spends Stoke. Measured below | step 723 |
 | AL3 | **Prototype, two cores with two boards = four pairs:** Bark and Bloodrust with Bulwark and Siege, with key stats. Two by two, so the choice itself can be judged and not only the combo. **Stop: the owner plays all four** | |
 | AL4 | The other eight families; the stat cuts; the "no longer rolls, still works" save list first (`ArmorPerks.valid`); all 36 pairs measured against rule 3 | after the owner's word |
 | AL5 | Seeing it: a LINKS block on the card, a "loaded" icon on the HUD, a stamp when the board pays out | |
 | AL6 | Later: a first choice between two sets before the Spire; a second family perk from Ascension | |
+
+## 5. Measured
+AL2, step 723, Hard start, three 30 s fights a row against one enemy that never dies or hits back (Bark + Bulwark without Power chips = 100%; rows wander 5%):
+
+| Build | Before | After |
+|---|---|---|
+| Any plain core and board, six Beta Power chips (Bark + Bulwark) | 140% | **120%** |
+| Cinder + Scout / with the chips | 122% / 170% | 122% / **158%** |
+| Cinder: Stoke + Scout / with the chips | 152% / 212% | **140%** / **182%** |
+| Bloodrust: Blood Price + Siege: Breaker / with the chips | 122% / 170% | the same: both pieces are made for Power |
+| Stoke + Scout, Rifle | not measured | 128% |
+| Stoke + Scout, Magmaul on charged blows only | not measured | 128% |
+
+Still open for AL3 and AL4: Power chips in Bloodrust + Siege (rule 3), and Cinder + Scout with Stoke, still the best plain row; its stat cut comes with AL4.
+`tools/power_table.gd -- armor chips=power` now fills the sockets, which the balance tables never did.
