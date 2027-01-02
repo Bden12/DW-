@@ -5,6 +5,7 @@ description: Run and read an EvoShard balance pass (hits to kill, Spire-only or 
 
 # Balance pass
 
+This skill runs and applies a pass. For a second opinion on what to change, or whether a target is right at all: `balance-director` (skill `studio-review`).
 Pick the narrowest run (ladder in `test-scope`) and do not tune from one run: bosses swing a lot.
 Suggest a lighter model and low effort for the run and the reading; use the advisor only if the
 numbers contradict the design, or the change risks saves or the boss/dungeon rules.

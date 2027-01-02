@@ -1,6 +1,6 @@
 ---
 name: studio-review
-description: Independent critique of EvoShard by five specialist reviewers (combat, art, systems, UI, new player) and a harsh critic of the whole game, report only. Use for "review this boss / weapon / menu / item card / region / build", "what would a studio say", "the critic", "tear it apart", judging a plan before building it, or a big feature once it is done.
+description: Independent critique of EvoShard by specialist reviewers (combat, balance, art, systems, UI, new player) and a harsh critic of the whole game, report only. Use for "review this boss / weapon / menu / item card / region / build", "dial it in", "is this target right", "what would a studio say", "the critic", "tear it apart", judging a plan before building it, or a big feature once it is done.
 ---
 
 # Studio review
@@ -11,6 +11,7 @@ Each reviewer has a file here (its craft, our targets, where the evidence is). R
 | Reviewer (Claude Code agent) | File | Ask it about |
 |---|---|---|
 | `combat-director` | `combat.md` | enemies, bosses, packs, weapons, parry, hazards in fights |
+| `balance-director` | `balance.md` | the exact numbers of what is already built (enemies, bosses, rooms, weapons, builds, modes, prices), and whether our balance rules and targets serve our goals. He has his own format, measures and tries changes in a private copy, and may question settled decisions |
 | `art-director` | `art.md` | models, animation, effects, environments, how readable the action is |
 | `ui-designer` | `ui.md` | menus, item cards, HUD, layout, type, pad and mouse use |
 | `systems-designer` | `systems.md` | builds, loot, economy, trees, difficulty, endgame, pacing of power |
