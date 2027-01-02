@@ -8,7 +8,7 @@ extends Enemy
 ##   ×1.5 damage, the break gauge fills twice as fast, the crown is in reach) → back to its well.
 ## Break gauge: damage fills it; full, the Leviathan is TOPPLED for 5 s (×1.5 damage, no attacks).
 ## Crown: dark in the Tide (nothing hurts it), lit by the Storm's roar (step 604), then damaged only while it is stranded or toppled; broken, the storm grid leaves twice the
-## safe tiles, chain lightning stops, and the kill pays a second Prime Heart and an extra roll.
+## safe tiles, chain lightning stops, and the kill pays a Prime Heart (the first kill always does, step 727) and an extra roll.
 ## Phases: Tide (100–65%), Storm (65–30%: crown lights, chain lightning, the grid every 18 s),
 ## Drowning (below 30%: the water rises along the walls, shorter dives, a double lunge).
 ## Every attack is telegraphed in red; the answer is where you stand (the snap can be blocked).

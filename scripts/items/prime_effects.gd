@@ -19,7 +19,7 @@ static func _alt() -> Dictionary:
 			_o("Every 6th hit rings again for 60%", BuildEvents.HIT, {"kind": "extra_strike", "v": 0.6, "delay": 0.12}, [], 6)],
 		T.BLUNT: [
 			_o("Charged blows leave the enemy Exposed", BuildEvents.CHARGED, {"kind": "apply_status", "status": S.EXPOSED}),
-			_o("Hits on Elites and bosses ring again for 25%", BuildEvents.HIT, {"kind": "extra_strike", "v": 0.25, "delay": 0.1}, [{"k": "elite"}]),
+			_o("Hits on Elites and bosses ring again for 25%", BuildEvents.HIT, {"kind": "extra_strike", "v": 0.25, "delay": 0.1}, [{"k": "elite_or_boss"}]),
 			_o("Finishers: +30% damage for 5 s", BuildEvents.FINISHER, {"kind": "damage_buff", "v": 0.3, "secs": 5.0})],
 		T.SHOT: [
 			_o("Crits restore 3% MP", BuildEvents.CRIT, {"kind": "mp", "v": 0.03}),
@@ -30,9 +30,12 @@ static func _alt() -> Dictionary:
 			_o("Kills: Hastened for 4 s", BuildEvents.KILL, {"kind": "buff_self", "status": S.HASTENED, "secs": 4.0}),
 			_o("Hits on bleeding enemies ring again for 35%", BuildEvents.HIT, {"kind": "extra_strike", "v": 0.35, "delay": 0.1}, [{"k": "enemy_has", "status": S.BLEED}])],
 		T.CRUSH: [
-			_o("Kills heal 4% of your HP", BuildEvents.KILL, {"kind": "heal", "v": 0.04}),
+			# Step 727: kills alone paid nothing on a lone boss. Finishers pay there, and never with a heal.
+			_o("Kills heal 4% of your HP. Finishers: Fortified for 2 s", BuildEvents.KILL, {"kind": "heal", "v": 0.04})
+				.merged({"also": _rule(BuildEvents.FINISHER, {"kind": "buff_self", "status": S.FORTIFIED, "secs": 2.0})}),
 			_o("Charged blows ring again for 50%", BuildEvents.CHARGED, {"kind": "extra_strike", "v": 0.5, "delay": 0.15}),
-			_o("Kills raise a ward of 10% of your HP", BuildEvents.KILL, {"kind": "barrier", "v": 0.1})],
+			_o("Kills raise a ward of 10% of your HP, finishers one of 6%", BuildEvents.KILL, {"kind": "barrier", "v": 0.1})
+				.merged({"also": _rule(BuildEvents.FINISHER, {"kind": "barrier", "v": 0.06})})],
 		T.BLAST: [
 			_o("15% of hits Burn the enemy", BuildEvents.HIT, {"kind": "apply_status", "status": S.BURN}, [], 0, 0.15),
 			_o("Kills restore 5% MP", BuildEvents.KILL, {"kind": "mp", "v": 0.05}),
@@ -49,13 +52,17 @@ static func _alt() -> Dictionary:
 
 
 static func _o(p_text: String, trigger: StringName, effect: Dictionary, conds: Array = [], every: int = 0, chance: float = 1.0) -> Dictionary:
-	return {"text": p_text, "rule": {"trigger": trigger, "every": every, "chance": chance, "conds": conds, "effect": effect, "source": SOURCE}}
+	return {"text": p_text, "rule": _rule(trigger, effect, conds, every, chance)}
 
 
-## The text of option `opt` (0 or 1) at `tier` (0 = +3, 1 = +6, 2 = +10) for a weapon type.
-static func text(t: Enums.WeaponType, tier: int, opt: int) -> String:
+static func _rule(trigger: StringName, effect: Dictionary, conds: Array = [], every: int = 0, chance: float = 1.0) -> Dictionary:
+	return {"trigger": trigger, "every": every, "chance": chance, "conds": conds, "effect": effect, "source": SOURCE}
+
+
+## The text of option `opt` (0 or 1) at `tier` (0 = +3, 1 = +6, 2 = +10) for a weapon type; `family` where one differs (Rifle).
+static func text(t: Enums.WeaponType, tier: int, opt: int, family := "") -> String:
 	if opt == 0:
-		var base := PrimeUpgrade.effect_texts(t)
+		var base := PrimeUpgrade.effect_texts(t, family)
 		return base[tier] if tier < base.size() else ""
 	var alt: Array = _alt().get(t, [])
 	return alt[tier].text if tier < alt.size() else ""
@@ -116,4 +123,6 @@ static func rules_for(g: GearItem) -> Array:
 	for tier in alt.size():
 		if unlocked(g, tier) and chosen(g, tier) == 1:
 			out.append(alt[tier].rule.duplicate(true))
+			if alt[tier].has("also"):   # a second trigger of the same pick
+				out.append(alt[tier].also.duplicate(true))
 	return out

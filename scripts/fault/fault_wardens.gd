@@ -1,7 +1,7 @@
 class_name FaultWardens
 ## Who can end an Aether Fault (step 426; GDD 11, docs/PLAN-faults-2.md section 3): one row a boss, by the dungeon it rules, so a
 ## Fault only brings bosses you have beaten. `FaultMap.make` draws one, `FaultDungeon` builds its hall, `TestArena` pays it.
-## A Warden pays its Prime Heart, its part's second one, its uniques and its Blightseeds; never a seal, a story flag, a first
+## A Warden pays its Prime Heart by the story bosses' rule (`Materials.heart_due`, step 727; a Knellborn's Bell Shards: one, and one for its part), its uniques and its Blightseeds; never a seal, a story flag, a first
 ## clear or a dungeon record.
 ##   kind, title   what it is; hall: its arena in cells (x, z), its own dungeon's size; door: the hall's column the way in
 ##   opens on (clear of what the boss builds on the south wall); start: where it waits, from the hall's middle (its own START)
