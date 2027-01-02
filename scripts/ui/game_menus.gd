@@ -41,9 +41,13 @@ static func gear_sections(player: PlayerController, g: GearItem) -> Array:
 	var out := g.sections()
 	var w := player.weapon
 	var idle := ArmorPerks.idle_with(g.perk, w)
+	var no_ward := player.build != null and player.build.locked(BuildEvents.LOCK_NO_BARRIER)
 	for sec in out:
 		if idle != "" and sec.title == "Perk":
 			sec.lines.append("✕ " + idle)
+		if sec.get("link", false):   # step 724
+			for why in ArmorLinks.idle(g, player.progress.equipment.core, w, no_ward):
+				sec.lines.append("✕ " + why)
 	if g.armor.bonus == &"aim_speed" and w != null and not (w.ranged and not w.uses_wisdom()):
 		out[0].lines.append("✕ Aiming does nothing with your %s: it needs a gun." % w.family)
 	return out

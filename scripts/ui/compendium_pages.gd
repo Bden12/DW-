@@ -464,7 +464,12 @@ static func armor_perk_entries(c: Dictionary) -> Array:
 		var b := pb if not board else B.p("The same rules as for cores: a dropped board rolls one perk from its family's list.")
 		for fam in SliceContent.ARMOR_FAMILIES:
 			if (SliceContent.armor(fam).slot == ArmorDef.Slot.BOARD) == board:
-				b += B.h(fam) + B.table(["Perk", "Effect"], ArmorPerks.pool(fam).map(func(id):
+				b += B.h(fam)
+				if ArmorLinks.has(fam):   # step 724: what the family does without a perk
+					var plain := GearItem.of_armor(SliceContent.armor(fam))
+					b += B.p("%s: %s %s" % ["Link, on every one" if board else "Signature, on every one", ArmorLinks.text(plain),
+						"%s rolls on the piece make it stronger, at most twice as strong." % ArmorLinks.STAT[ArmorLinks.key_stat(fam)]])
+				b += B.table(["Perk", "Effect"], ArmorPerks.pool(fam).map(func(id):
 					return [ArmorPerks.display_name(id) + (" ◄ worn" if p.equipment.has_perk(id) else ""), ArmorPerks.describe(id)]))
 		out.append(_e("Board perks" if board else "Core perks", "board" if board else "core", b, "ARMOR EFFECTS"))
 	return out

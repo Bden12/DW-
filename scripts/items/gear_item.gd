@@ -442,6 +442,9 @@ func sections(tech: float = -1.0) -> Array:
 			core.append(armor.bonus_text())
 		core.append("Needs Lv %d" % armor.level_required())
 	out.append({"title": "", "lines": core})
+	if ArmorLinks.of(self):   # step 724: before the stats: it is what the piece is for
+		out.append({"title": "Signature" if armor.slot == ArmorDef.Slot.CORE else "With your core's signature",
+			"lines": [ArmorLinks.text(self), ArmorLinks.roll_text(self)], "link": true})
 	var stats := _stat_parts()
 	if not stats.is_empty():
 		out.append({"title": "Stats", "lines": [", ".join(stats)]})

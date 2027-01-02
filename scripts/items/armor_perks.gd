@@ -63,7 +63,7 @@ const INFO := {
 	&"contagion": ["Contagion", "A Poisoned enemy that dies passes its Poison to the nearest one within {radius} m, also when the Poison killed it."],
 	&"harvest": ["Harvest", "Your combo finisher deals all the Poison an enemy has left at once."],
 	&"red_line": ["Red Line", "Under {below%} HP, your weapons and spells hit {v%} harder."],
-	&"blood_price": ["Blood Price", "Each charged blow costs {cost%} of your HP (never your last) and hits {v%} harder."],
+	&"blood_price": ["Blood Price", "Each charged blow costs {cost%} more of your HP (never your last) and hits {v%} harder, on top of the signature."],
 	&"cornered": ["Cornered", "A kill while you are under {below%} HP puts up a ward worth {v%} of your HP."],
 	&"volatile": ["Volatile", "Your reactions burst over {v} m more."],
 	&"chain_lab": ["Chain Lab", "An enemy you set a reaction off on can react again after {v} s ({REACT} s without it)."],

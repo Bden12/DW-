@@ -98,7 +98,7 @@ func test_braced() -> void:
 	var open := pc.modify_incoming(100.0, {})
 	pc._holding = true
 	pc._hold = 0.3
-	near(pc.modify_incoming(100.0, {}), open * 0.75, 0.01)
+	near(pc.modify_incoming(100.0, {}), open * 0.85, 0.01)
 
 
 func test_breaker() -> void:
@@ -107,7 +107,7 @@ func test_breaker() -> void:
 	var m := func(charged): return pc.build.mod(BuildEvents.MOD_HIT_DMG, {"enemy": e, "charged": charged})
 	near(m.call(true), 0.0, 0.0001, "a regular enemy")
 	e.boss_rank = "boss"
-	near(m.call(true), 0.25)
+	near(m.call(true), 0.15)
 	near(m.call(false), 0.0, 0.0001, "charged blows only")
 
 

@@ -430,6 +430,18 @@ func gain_barrier(amount: float, cap: float = -1.0) -> void:
 	barrier = maxf(barrier, amount) if cap < 0.0 else minf(barrier + amount, cap)
 
 
+## Step 724: pays `amount` out of your barrier. A timed ward gives first, so what is yours to keep only shrinks with the whole.
+func spend_ward(amount: float) -> void:
+	barrier = maxf(barrier - amount, 0.0)
+	_ward_under = minf(_ward_under, barrier)
+	if barrier <= 0.0:
+		_ward_t = 0.0
+
+
+## Step 724: the armor links (ArmorLinks): your core's signature and what your board does with it.
+var links := LinkPlay.new(self)
+
+
 ## Step 548 (Stoneward): a barrier of `amount` that lasts `secs`. What you had before stays when it goes.
 var _ward_t := 0.0
 var _ward_under := 0.0
@@ -1036,16 +1048,25 @@ func _physics_process(delta: float) -> void:
 		notify.emit("Quick slot %d: %s" % [disk_slot + 1, "empty" if id == &"" else progress.inventory.disk_defs[id].display_name])
 	if PlayerInput.pressed(player_id, "disk"):
 		use_disk(disk_slot)
+	_read_attack(delta)
 
+
+## The attack button: a press strikes, holding it charges, and letting go of a full charge lands the charged blow.
+func _read_attack(delta: float) -> void:
 	var attack := PlayerInput.action(player_id, "attack")
 	var pressed_now := Input.is_action_just_pressed(attack)
 	if guarding or _lens_on:
+		if guarding and _holding:   # step 724: a Siege Board keeps the charge
+			links.keep(_hold / charge_needed())
+		if not Input.is_action_pressed(attack):
+			links.resume = false
 		_holding = false
 		_hold = 0.0
 		_attack_buf = 0.0
 	elif pressed_now:
 		_holding = true
-		_hold = 0.0
+		_hold = links.start() * charge_needed()
+		links.resume = false
 		_charge_spell = -1
 		if build.mod(BuildEvents.MOD_CHARGE_READY) > 0.0:   # step 241 (Loaded Parry): this charge starts full
 			_hold = charge_needed()
@@ -1058,6 +1079,12 @@ func _physics_process(delta: float) -> void:
 			attack_once()
 		else:
 			_attack_buf = maxf(_attack_buf - delta, 0.0)
+	if links.resume and not guarding and not _lens_on and not pressed_now:   # step 724: attack held all through the guard
+		if Input.is_action_pressed(attack):
+			_holding = true
+			_hold = links.resumed() * charge_needed()
+		else:
+			links.resume = false
 	if guarding or pressed_now or _lens_on:
 		pass
 	elif _holding and Input.is_action_pressed(attack):
@@ -1768,7 +1795,7 @@ func swing() -> void:
 	build.fire(BuildEvents.ATTACK, {"finisher": finisher})
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	if finisher and any_hit:
-		_spend_stoke()
+		_heavy_spent()
 	_finishing = false
 	_hit_pitch = 1.0
 	_prime_melee(mult)
@@ -1811,9 +1838,13 @@ func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
 	var star := _finishing
 	if how.get("echo", false):
 		t.popup_text("echo", Color(0.7, 0.9, 1.0))
+	links.bolt = how
 	var result := weapon_strike(t, mult)
+	links.bolt = {}
 	if _finishing or _charged_blow:
 		_spend_stoke()
+	if _charged_blow:
+		links.charged_landed()
 	_finishing = was[0]
 	_charged_blow = was[1]
 	_hit_pitch = was[2]
@@ -1856,6 +1887,7 @@ func _throw_volley(mult: float) -> void:
 	there.sort_custom(func(a, b): return a[0] < b[0])
 	var side := base.cross(Vector3.UP)
 	var n := Tuning.WAND_VOLLEY
+	var how := {"charged": true, "load": links.blow_load}   # one for the whole volley: what it spends, it spends once
 	for i in n:
 		var k := (i + 1) / 2 * (1 if i % 2 == 1 else -1)   # 0, 1, -1, 2, -2: the middle first
 		var from := global_position + Vector3(0, 0.9, 0) + base * (0.9 - 0.12 * absi(k)) + side * 0.42 * k
@@ -1864,7 +1896,7 @@ func _throw_volley(mult: float) -> void:
 			dir = there[i % there.size()][1].global_position - from
 			dir.y = 0.0
 			dir = dir.normalized() if dir.length() > 0.1 else base
-		_throw_bolt(from, dir, mult * Tuning.WAND_VOLLEY_POWER, {"charged": true})
+		_throw_bolt(from, dir, mult * Tuning.WAND_VOLLEY_POWER, how)
 
 
 ## Waits for an action's contact frame. False if the blow no longer happens (knocked out, gone).
@@ -2206,7 +2238,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		else:
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
-	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + links.blow_bonus(_finishing or _charged_blow, _charged_blow, _shot if not _shot.is_empty() else links.bolt) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
 	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
@@ -2241,6 +2273,8 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	if ctx.has("shot") and not _shot.hit and not result.blocked:
 		_shot.hit = true
 		build.fire(BuildEvents.SHOT_HIT, ctx)
+		if _charged_blow:
+			links.charged_landed()
 	# What the victim hears (Combatant._hit_sound): blades cut, blunt weapons thud, shots pop.
 	result["sfx"] = hit_sound(weapon)
 	if progress != null and progress.equipment != null:
@@ -2324,7 +2358,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_combo_idle = 0.0
 	_shots_fired += 1
 	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {},
-		"stoke_go": mult > 1.0 or _stoke >= int(ArmorPerks.value(&"stoke", "stacks")) - 1}   # before the specials below change mult
+		"load": links.blow_load, "stoke_go": mult > 1.0 or _stoke >= int(ArmorPerks.value(&"stoke", "stacks")) - 1}   # before the specials below change mult
 	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
@@ -2636,6 +2670,7 @@ func charge_attack() -> void:
 	if charged_cast(0):   # step 528: a staff lets your first spell go instead, if it can
 		return
 	_combo_index = 0
+	links.launch()
 	var swing_no := _start_swing(weapon.swing_time * 1.8 / attack_speed())
 	var mult := Tuning.CHARGE_MULT
 	if weapon.ranged and not weapon.uses_wisdom():
@@ -2671,7 +2706,7 @@ func charge_attack() -> void:
 		_burst_look(weapon.reach * 1.15)
 	var any := _melee_hits(mult, weapon.reach * 1.15, arc)
 	if any:
-		_spend_stoke()
+		_heavy_spent()
 	if _perk(&"groundbreaker"):
 		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -2698,6 +2733,7 @@ func charge_attack() -> void:
 		ShotFx.attach(gust, wave_dir, "seam_wave" if weapon.line_width <= 0.0 else "gale_gust", _shot_element())
 	_charged_blow = false
 	if any:
+		links.charged_landed()   # last, so the ward it may raise isn't counted in its own blow
 		if model and serial == _swing_serial:
 			model.bite(weapon.family, true)
 		_hitstop(BlowFeel.pause(weapon.hitstop, true, finisher_scale(), _killed) + BlowFeel.lost(weapon.family, action, length) / Tuning.HITSTOP_SCALE)
@@ -2804,7 +2840,9 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 		return
 	var was := _charged_blow
 	_charged_blow = true   # it lands after the blow, but it is part of it
+	links.bolt = {"link": 0.0}   # step 724: the blow itself spent the ward and the load
 	weapon_strike(t, power)
+	links.bolt = {}
 	_charged_blow = was
 	if not t.is_dead() and t is Enemy:
 		(t as Enemy).knock(dir, 0.8)
@@ -2882,6 +2920,8 @@ func charged_cast(i: int) -> bool:
 	if not can_charge_spell(s) or not cast(s, true):
 		return false
 	_combo_index = 0
+	links.launch()
+	links.blow_load = 0   # a spell is no charged blow
 	_start_swing(weapon.swing_time * 1.2 / attack_speed())
 	return true
 
@@ -3448,6 +3488,8 @@ func receive(result: Dictionary, from: Node = null) -> void:
 		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
 	if not is_dead():
 		_perk_after_taken(telegraphed)
+		if result.get("guarded", false):
+			links.guarded()   # after the blow, so the ward it raises meets the next one
 
 
 func _dodged(attacker: Combatant = null) -> void:
@@ -3489,6 +3531,7 @@ func _parry(e: Enemy) -> void:
 func _parry_reward(e: Enemy, at: Vector3) -> void:
 	parries += 1
 	build.fire(BuildEvents.PARRY, {"enemy": e})
+	links.parried()
 	if _perk(&"ebb"):
 		heal(max_hp * ArmorPerks.value(&"ebb"))
 	if _perk(&"riptide"):
@@ -3673,6 +3716,7 @@ func _tick_perks(delta: float) -> void:
 	_riptide_t = maxf(_riptide_t - delta, 0.0)
 	_tick_spell_buffs(delta)
 	_tick_ward(delta)
+	links.tick(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	for from in _next_spell.keys():
 		_next_spell[from].t -= delta
@@ -3749,6 +3793,12 @@ func _stoke_now() -> int:
 		_shot["stoke"] = _stoke
 		_spend_stoke()
 	return _shot.stoke
+
+
+## Step 724: a finisher or charged blow landed, up close: what it spends is gone.
+func _heavy_spent() -> void:
+	links.spent()
+	_spend_stoke()
 
 
 func _spend_stoke() -> void:
@@ -3998,6 +4048,9 @@ func _sync_chip_rules() -> void:
 	build.clear_source(ArmorPerks.SOURCE)   # step 507: the armor perks written as rules, and built-in bonuses
 	for r in ArmorPerks.rules_for(progress.equipment.pieces()):
 		build.add_rule(r)
+	build.clear_source(ArmorLinks.SOURCE)   # step 724
+	for r in ArmorLinks.rules_for(progress.equipment.core):
+		build.add_rule(r)
 	build.clear_source(Implicits.SOURCE)   # step 405: ascended and Mythic pieces
 	for r in Implicits.rules_for(progress.equipment.pieces()):
 		build.add_rule(r)
@@ -4071,6 +4124,7 @@ func revive() -> void:
 	statuses.active.clear()
 	barrier = 0.0
 	_ward_t = 0.0
+	links.reset()
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO
 	if guarding:

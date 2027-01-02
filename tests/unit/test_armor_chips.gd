@@ -51,9 +51,9 @@ func test_a_special_socket_still_counts() -> void:
 func test_the_menus_say_so() -> void:
 	var c := ChipDef.make(ChipDef.Family.POWER, 2)
 	check(_armor("Bark Plate", c).describe().contains("+6% weapon damage (half here)"), "the card shows what it really gives")
-	check(not _armor("Siege Board", c).describe().contains("half here"), "full where it is at home")
-	check(ChipHelp.tooltip(c).contains("Cinder Coat, Bloodrust Cage and Siege Board"), "the chip names its homes")
-	eq(ChipHelp.fit_note(_armor("Siege Board", c), c), "")
+	check(not _armor("Bloodrust Cage", c).describe().contains("half here"), "full where it is at home")
+	check(ChipHelp.tooltip(c).contains("Cinder Coat and Bloodrust Cage"), "the chip names its homes")
+	eq(ChipHelp.fit_note(_armor("Bloodrust Cage", c), c), "")
 	check(ChipHelp.fit_note(_armor("Bark Plate", c), c).begins_with("HALF STRENGTH"), "the socket page warns")
 	eq(ChipHelp.home_line(ChipDef.Family.WARD), "")
 

@@ -1252,7 +1252,7 @@ const ARMOR_LEAN := {
 	"Sage Board": [Enums.Stat.MP, Enums.Stat.WIS], "Bulwark Board": [Enums.Stat.HP, Enums.Stat.DEF],
 	"Storm Harness": [Enums.Stat.STR, Enums.Stat.SPD],
 	"Gloam Shroud": [Enums.Stat.HP, Enums.Stat.SPI],
-	"Bloodrust Cage": [Enums.Stat.STR],
+	"Bloodrust Cage": [Enums.Stat.HP, Enums.Stat.STR],   # step 724: HP feeds its signature
 	"Catalyst Board": [Enums.Stat.SPI, Enums.Stat.WIS],
 	"Siege Board": [Enums.Stat.STR, Enums.Stat.DEF],
 	"Longsight Board": [Enums.Stat.STR, Enums.Stat.SPD],
@@ -1275,7 +1275,7 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 	a.grade = grade
 	match family:
 		"Bark Plate":
-			a.base = StatBlock.make(30, 0, 0, 26, 2, 0, 0)
+			a.base = StatBlock.make(30, 0, 0, 22, 2, 0, 0)   # step 724: DEF 26 before its signature
 			a.base.resistances[Enums.Element.GROUND] = 50.0
 		"Tide Mail":
 			a.base = StatBlock.make(0, 15, 0, 6, 24, 0, 0)
@@ -1292,7 +1292,7 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(0, 15, 0, 0, 0, 8, 0)
 		"Bulwark Board":
 			a.slot = ArmorDef.Slot.BOARD
-			a.base = StatBlock.make(40, 0, 0, 5, 0, 0, 0)
+			a.base = StatBlock.make(32, 0, 0, 5, 0, 0, 0)   # step 724: HP 40 before its link
 		"Storm Harness":   # step 510: crits
 			a.base = StatBlock.make(0, 0, 4, 6, 10, 0, 4)
 			a.base.resistances[Enums.Element.THUNDER] = 60.0
@@ -1301,14 +1301,14 @@ static func armor(family: String, grade: Enums.Grade = Enums.Grade.ALPHA) -> Arm
 			a.base = StatBlock.make(25, 0, 0, 6, 12, 0, 0)
 			a.base.resistances[Enums.Element.DARK] = 60.0
 		"Bloodrust Cage":   # step 511: low HP and charged blows; no resistance at all
-			a.base = StatBlock.make(0, 0, 16, 4, 0, 0, 0)
+			a.base = StatBlock.make(0, 0, 6, 4, 0, 0, 0)   # step 724: STR 16 before its signature
 		"Catalyst Board":   # step 510: reactions
 			a.slot = ArmorDef.Slot.BOARD
 			a.base = StatBlock.make(0, 0, 0, 0, 6, 4, 0)
 			a.bonus = &"status_secs"
 		"Siege Board":   # step 510: charged blows
 			a.slot = ArmorDef.Slot.BOARD
-			a.base = StatBlock.make(0, 0, 6, 3, 0, 0, 0)
+			a.base = StatBlock.make(0, 0, 2, 3, 0, 0, 0)   # step 724: STR 6 before its link
 			a.bonus = &"charge"
 		"Longsight Board":   # step 511: guns
 			a.slot = ArmorDef.Slot.BOARD
