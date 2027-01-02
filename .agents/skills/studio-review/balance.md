@@ -34,7 +34,7 @@ No verdicts here on purpose. Check the origin yourself before leaning on it.
 | Rule | Where | Origin as far as we know |
 |---|---|---|
 | Hits to kill: fodder 2+, others 3+, Elites 8+ | GDD 09 step 45 C, `hits_table.gd` | the owner's rule "for this stage" (Dec 2026) |
-| A mode's start is a clear step up from the END of the mode before, same build (at least 1x; no upper number yet) | GDD 09 step 728, `*_step` in `balance_targets.json` | the owner's, 1 Jan 2027; replaced "Hard about twice Normal" |
+| A mode's start is a clear step up from the END of the mode before, same build (1.2-1.5x, rooms and boss) | GDD 09 steps 728-729, `*_step` in `balance_targets.json` | the owner's, 1-2 Jan 2027; replaced "Hard about twice Normal" |
 | Kill 0.6-2.5 s, 8-35 blows survived, strong at most 3x thin | `BuildStages.TARGETS` | a session's; "the owner has not set them" |
 | Level 15-18 after Normal's Spire | `balance_targets.json` | the accepted playtest of 18 Dec 2026, older than the harder Normal |
 | `stands` lines, give or take 25% | `balance_targets.json` | how the game measured that day; not goals |

@@ -1481,7 +1481,7 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 
 **Each mode is judged against the end of the mode before (step 728, owner, 1 Jan 2027).** It replaces "Hard costs about twice Normal" (rooms, Sluiceguard, boss and disks), which compared Hard with Normal's *first*
 dungeon, left behind long before. Now the build that starts a mode also plays the last dungeon of the mode it comes from (`--stage hard --in 0`), and the typical (middle) run of each is compared. Below 1 the new mode
-starts easier than what was just beaten, which is off target. How far above 1 a "clear step up" is, the owner hasn't set. Six skilled runs a part; damage as % of max HP:
+starts easier than what was just beaten, which is off target. The owner set the size on 2 Jan 2027 (step 729): **1.2-1.5x**, rooms and boss, every mode. Six skilled runs a part; damage as % of max HP:
 
 | Step | A room, last dungeon -> Spire | | Sovereign -> Leviathan | |
 |---|---|---|---|---|
