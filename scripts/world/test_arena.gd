@@ -378,8 +378,9 @@ func _build_camp() -> void:
 ## Shops stock a tier higher once Hard is unlocked (GDD 10).
 func refresh_shops() -> void:
 	var hard := progress.mode_unlocked(Enums.Mode.HARD)
+	var very := progress.mode_unlocked(Enums.Mode.VERY_HARD)   # step 739: Epsilon gear
 	shops = {&"disk_shop": Shop.disk_shop(), &"chip_shop": Shop.chip_shop(hard, progress.lab_open(), SkyLoot.shop_chips(progress)),
-		&"armory": Shop.armory(hard, ArmorPool.open(progress)), &"arms_dealer": Shop.arms_dealer(hard),
+		&"armory": Shop.armory(hard, ArmorPool.open(progress), very), &"arms_dealer": Shop.arms_dealer(hard, very),
 		&"curio": Shop.curio(progress)}
 
 
@@ -1824,15 +1825,16 @@ func _on_treasure_dropped(at: Vector3, table: String) -> void:
 
 
 ## Step 341 (R4-26): a mode the Zenith Sovereign just opened (`PlayerProgress.unlock_after_master`; -1 = none): the
-## banner, the shops' new tier on Hard, and the bag that grew with it.
+## banner, the shops' new tier on Hard and Very Hard, and the bag that grew with it.
 func announce_mode_unlock(m: int) -> void:
 	if m <= Enums.Mode.NORMAL or m >= Enums.MODE_NAMES.size():
 		return
 	var mname: String = Enums.MODE_NAMES[m]
 	var line := "%s is open at the Mode Stone in camp." % mname
-	if m == Enums.Mode.HARD:
+	var stock := Shop.unlock_line(m)
+	if stock != "":
 		refresh_shops()
-		line += " The shops now stock Beta chips and Gamma gear."
+		line += " " + stock
 	var slots := progress.inventory.capacity
 	get_tree().create_timer(4.5, false).timeout.connect(func():
 		hud.banner("%s mode unlocked" % mname)

@@ -82,22 +82,32 @@ func test_it_is_a_sink() -> void:
 	var back := 0.0
 	for r in 5:
 		back += Tuning.GAMBLE_WEIGHTS[r] / 100.0 * Tuning.SELL_RARITY_VALUE[r]
-	for grade in Shop.top_grade(true) + 1:
+	for grade in Shop.top_grade(true, true) + 1:
 		var w := GearItem.of_weapon(SliceContent.weapon("Longblade", grade))
 		check(back * Tuning.sell_ratio(grade) * w.price() / Shop.gamble_price(w) < 0.4, "%s sells for under 40%% of a try" % Enums.GRADE_NAMES[grade])
 	eq(_entry(Shop.arms_dealer(), "Longblade Alpha").price, Tuning.PRICE_WEAPON[0], "the first swap costs what it did")
 	eq(_entry(Shop.arms_dealer(true), "Longblade Gamma").price, 1800)
 
 
-## Step 737 (owner): Hard opens Delta, 8,000 a try for a weapon or armor.
-func test_hard_sells_delta_for_8000() -> void:
-	for pair in [[Shop.arms_dealer(true), Shop.arms_dealer(false)], [Shop.armory(true), Shop.armory(false)]]:
-		var delta: Array = pair[0].entries.filter(func(e): return e.name.ends_with("Delta"))
-		check(not delta.is_empty() and delta.all(func(e): return e.price == 8000), "%s: Delta at 8,000" % pair[0].display_name)
-		check(not pair[1].entries.any(func(e): return e.name.ends_with("Delta") or e.name.ends_with("Gamma")), "none before Hard")
-		var p := _rich(8000)
-		eq(Shop.buy(p, delta[0]), "")
-		eq([p.gold, delta[0].got.grade()], [0, Enums.Grade.DELTA])
+## Steps 737, 739 (owner): Hard opens Delta at 8,000 a try, Very Hard Epsilon at 20,000, weapons and armor alike.
+func test_harder_modes_open_dearer_grades() -> void:
+	var fams := ArmorPool.ORIGINAL
+	for row in [[Enums.Grade.DELTA, 8000, Shop.arms_dealer(true), Shop.arms_dealer(false)], [Enums.Grade.DELTA, 8000, Shop.armory(true), Shop.armory(false)],
+			[Enums.Grade.EPSILON, 20000, Shop.arms_dealer(true, true), Shop.arms_dealer(true)], [Enums.Grade.EPSILON, 20000, Shop.armory(true, fams, true), Shop.armory(true)]]:
+		var of_grade := func(e): return e.make.call().grade() == row[0]
+		var new: Array = row[2].entries.filter(of_grade)
+		var what := "%s: %s" % [row[2].display_name, Enums.GRADE_NAMES[row[0]]]
+		check(not new.is_empty() and new.all(func(e): return e.price == row[1]), "%s at %d" % [what, row[1]])
+		check(not row[3].entries.any(of_grade), what + " waits for its mode")
+		var p := _rich(row[1])
+		eq(Shop.buy(p, new[0]), "")
+		eq([p.gold, new[0].got.grade()], [0, row[0]])
+
+
+func test_the_unlock_banner_says_what_is_new() -> void:
+	check(Shop.unlock_line(Enums.Mode.HARD).contains("Delta"), "Hard names Delta")
+	check(Shop.unlock_line(Enums.Mode.VERY_HARD).contains("Epsilon"), "Very Hard names Epsilon")
+	eq(Shop.unlock_line(Enums.Mode.NIGHTMARE), "", "Nightmare adds nothing to the shops")
 
 
 func test_a_refused_try_costs_nothing() -> void:

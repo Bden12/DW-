@@ -132,9 +132,10 @@ func test_shop_buy_and_sell() -> void:
 	eq(Shop.chip_shop().entries.size(), 7)
 
 
-## The camp gear shops stop at Tuning.SHOP_TOP_GRADE, whatever is unlocked: Delta since step 737 (owner; was Gamma, step 197).
-func test_shops_stop_at_delta() -> void:
-	eq(Tuning.SHOP_TOP_GRADE, Enums.Grade.DELTA)
+## The camp gear shops stop at Tuning.SHOP_TOP_GRADE, whatever is unlocked: Delta from Hard (step 737), Epsilon from Very Hard (step 739, owner).
+func test_shops_stop_at_epsilon() -> void:
+	eq(Tuning.SHOP_TOP_GRADE, Enums.Grade.EPSILON)
+	eq(Shop.top_grade(true, true), Enums.Grade.EPSILON)
 	for hard in [false, true]:
 		for s in [Shop.arms_dealer(hard), Shop.armory(hard)]:
 			var top := 0

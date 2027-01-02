@@ -42,9 +42,9 @@ static func chip_shop(hard_open: bool = false, lab_open: bool = false, sky_chips
 
 
 ## `families`: what this save can find (ArmorPool.open). Past 24 rows the page asks for cores or boards first.
-static func armory(hard_open: bool = false, families: Array = ArmorPool.ORIGINAL) -> Shop:
+static func armory(hard_open: bool = false, families: Array = ArmorPool.ORIGINAL, very_hard_open: bool = false) -> Shop:
 	var s := _new(&"armory", "Armory", "You pick the piece, luck picks the rarity. Cores take the hits, boards fine-tune you.")
-	for g in _grades(hard_open):
+	for g in _grades(hard_open, very_hard_open):
 		for fam in families:
 			var sample := GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": gamble_price(sample), "desc": sample.describe(),
@@ -53,9 +53,9 @@ static func armory(hard_open: bool = false, families: Array = ArmorPool.ORIGINAL
 	return s
 
 
-static func arms_dealer(hard_open: bool = false) -> Shop:
+static func arms_dealer(hard_open: bool = false, very_hard_open: bool = false) -> Shop:
 	var s := _new(&"arms_dealer", "Arms Dealer", "You pick the weapon, luck picks the rarity. Your tech decides what you can swing.")
-	for g in _grades(hard_open):
+	for g in _grades(hard_open, very_hard_open):
 		for fam in SliceContent.FAMILIES:
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
 			s.entries.append({"name": sample.display_name(), "price": gamble_price(sample), "desc": sample.describe(),
@@ -86,15 +86,24 @@ static func curio(p: PlayerProgress) -> Shop:
 	return s
 
 
-## Grades the Arms Dealer and Armory stock: Alpha and Beta, Gamma and Delta too once Hard is open (step 737), never past
+## Grades the Arms Dealer and Armory stock: Alpha and Beta, Gamma and Delta too once Hard is open (step 737), Epsilon once Very Hard is (step 739), never past
 ## `Tuning.SHOP_TOP_GRADE`.
-static func _grades(hard_open: bool) -> Array:
-	return range(0, top_grade(hard_open) + 1)
+static func _grades(hard_open: bool, very_hard_open: bool) -> Array:
+	return range(0, top_grade(hard_open, very_hard_open) + 1)
 
 
 ## The highest grade the camp gear shops sell right now.
-static func top_grade(hard_open: bool) -> int:
-	return mini(Enums.Grade.DELTA if hard_open else Enums.Grade.BETA, Tuning.SHOP_TOP_GRADE)
+static func top_grade(hard_open: bool, very_hard_open: bool = false) -> int:
+	var top := Enums.Grade.EPSILON if very_hard_open else (Enums.Grade.DELTA if hard_open else Enums.Grade.BETA)
+	return mini(top, Tuning.SHOP_TOP_GRADE)
+
+
+## What a mode that just opened adds to the camp shops, for its banner ("" = nothing new).
+static func unlock_line(m: int) -> String:
+	match m:
+		Enums.Mode.HARD: return "The shops now stock Beta chips, and gear up to %s." % Enums.GRADE_NAMES[top_grade(true)]
+		Enums.Mode.VERY_HARD: return "The shops now stock %s gear." % Enums.GRADE_NAMES[top_grade(true, true)]
+	return ""
 
 
 # --- The gamble (step 731) ---------------------------------------------------------------------

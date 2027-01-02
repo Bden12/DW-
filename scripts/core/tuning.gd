@@ -2015,9 +2015,9 @@ const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000, 12000]
-## The Arms Dealer and the Armory sell gear up to this grade and no higher, whatever modes are open: Delta since step 737 (owner;
-## Gamma since step 197), from Hard. The Curio Trader still ends at Gamma (BuildTargets.grade_for). GDD 06, GDD 10.
-const SHOP_TOP_GRADE := Enums.Grade.DELTA
+## The Arms Dealer and the Armory sell gear up to this grade and no higher, whatever modes are open (owner: Gamma
+## at step 197, Delta from Hard at step 737, Epsilon from Very Hard at step 739; `Shop.top_grade`). The Curio Trader still ends at Gamma (BuildTargets.grade_for). GDD 06, GDD 10.
+const SHOP_TOP_GRADE := Enums.Grade.EPSILON
 ## Step 731 (owner): the Arms Dealer and the Armory are a gamble. You pick the piece, the rarity rolls when you pay (`Shop.roll`),
 ## any of the five on any mode. Chance in % by Rarity, a shade under a plain drop's (RARITY_WEIGHTS); no bad-luck protection.
 const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
@@ -2025,8 +2025,8 @@ const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
 ## a try is 1,800-1,950 gold: a Hard clear (~35,000) is about 19 tries, 1 in 3.6 of them Rare or better; the average piece sells for under a
 ## quarter of its price, so buying to sell always loses (test_step731).
 const GAMBLE_PRICE := [1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
-## Step 737 (owner: "the gamble would start at 8k each"): grades with a flat price a try instead, weapons and armor alike.
-const GAMBLE_GOLD := {Enums.Grade.DELTA: 8000}
+## Steps 737, 739 (owner: Delta "8k each", Epsilon "20k each"): grades with a flat price a try instead, weapons and armor alike.
+const GAMBLE_GOLD := {Enums.Grade.DELTA: 8000, Enums.Grade.EPSILON: 20000}
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).
