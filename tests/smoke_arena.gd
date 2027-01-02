@@ -879,11 +879,17 @@ func _field_phase(player: PlayerController) -> void:
 	if player.ride != null:   # aboard: the leaf goes where it goes, whatever is on the bank
 		_ride_bot.step(player, player.ride, _last_delta, _step_to)
 		return
+	_dbg(player)
+	if f is SaltmereFlats and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump" and OS.get_environment("OLD") == "":
+		# Step 720: from the ramp's foot to the last pier no fight or pickup pulls it away, as on the hooks: this bot sets its own
+		# position, so coming back at the start ledge from the side pressed it through the ledge and out of the world.
+		var foot: Vector3 = f.course.position + SaltmereCourses.RAMP_BASE
+		if _field_route[_fwp].link == 0 and player.global_position.y < 0.4 and absf(player.global_position.x - foot.x) > 1.3:
+			_walk_to(player, foot)
+		else:
+			_fwp = _jump_step(player, _field_route, _fwp)
+		return
 	var nearest := _nearest_enemy(player, 22.0)
-	if f is SaltmereFlats and _on_course(player.global_position) and Engine.get_physics_frames() % 15 == 0:
-		var it := _nearest_item(player, 16.0)
-		print("DBG %.1f wp %d link %s phase %s pos %s enemy %s item %s falls %d" % [_game_time, _fwp, _field_route[_fwp].get("link", "-") if _fwp < _field_route.size() else "-", _jump_bot.phase, player.global_position.snappedf(0.1),
-			"%s %s" % [nearest.get("kind"), nearest.global_position.snappedf(0.1)] if nearest else "-", "%s %s" % [it.loot.get("name"), it.global_position.snappedf(0.1)] if it else "-", _jump_bot.fell])
 	if nearest:
 		_fight(player, nearest)
 		return
@@ -4958,3 +4964,20 @@ func _orrery_checks() -> Dictionary:
 func _start_at_orrery(player: PlayerController) -> void:
 	arena.progress.quests_done[OrreryCitadel.ORREY_STONE] = true
 	_start_at_citadel(player)
+
+
+var _dropped := false
+func _dbg(player: PlayerController) -> void:   # TEMPORARY
+	if not (_field is SaltmereFlats) or _fwp >= _field_route.size():
+		return
+	var w: Dictionary = _field_route[_fwp]
+	var mode := OS.get_environment("DROP")
+	if not _dropped and w.get("action", "") == "jump" and ((mode == "start" and w.link == 0) or (mode == "mid" and w.link == 3)):
+		_dropped = true
+		var at: Vector3 = (_field as SaltmereFlats).course.position + (Vector3(32.5, 0, 3.5) if mode == "start" else Vector3(15.6, 0, 3.0))
+		arena.drop_item(at, {"type": "disk", "item": SliceContent.disk(&"hp_disk_a"), "name": "BAIT", "color": Color.WHITE})
+		print("DBG bait dropped at %s, bot at %s" % [at, player.global_position])
+	if w.get("action", "") == "jump" and Engine.get_process_frames() % 20 == 0:
+		print("DBG %.1f wp %d link %s %s pos %s landed %d falls %d" % [_game_time, _fwp, w.link, _jump_bot.phase, player.global_position.snappedf(0.1), _jump_landed.size(), _jump_bot.fell])
+	elif _dropped and Engine.get_process_frames() % 60 == 0:
+		print("DBG wp %d after, landed %d falls %d" % [_fwp, _jump_landed.size(), _jump_bot.fell])
