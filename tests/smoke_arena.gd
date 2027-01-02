@@ -693,8 +693,8 @@ func _camp_phase(player: PlayerController) -> void:
 	player.toggle_armor(core)
 	core.socket(p.inventory.take_chip(&"power_0"), 0)
 	player.recompute_stats()
-	# Step 152: the Power chip is +4% weapon damage now (Equipment.power), not flat STR.
-	gear_boost = player.stats.defense >= def_before + 18 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0]) < 0.0001
+	# Step 152: the Power chip is +4% weapon damage now (Equipment.power), not flat STR. Step 723: half of it in a Bark Plate, which isn't made for it.
+	gear_boost = player.stats.defense >= def_before + 18 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0] * Tuning.ARMOR_CHIP_AWAY) < 0.0001
 	var m: MenuScreen = arena.menu
 	GameMenus.open_bag(m, player)
 	# Step 354 (M1): the first page leads with Equipment (cursor on it), which holds the build pages.
