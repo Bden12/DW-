@@ -23,13 +23,13 @@ const INFO := {
 	&"groundbreaker": ["Groundbreaker", "Your charged blow sends out a {radius} m shockwave that knocks enemies down for {stun} s."],
 	# Tide Mail: the ward
 	&"ebb": ["Ebb", "A parry heals {v%} of your HP."],
-	&"undertow": ["Undertow", "A parry drags enemies within {radius} m in by {pull} m and Chills them."],
+	&"undertow": ["Undertow", "Your signature reaches {radius} m further, drags enemies {pull} m more and holds them {secs} s longer."],
 	&"tidewall": ["Tidewall", "Living through a telegraphed special puts up a ward worth {v%} of your HP. Once every {cd} s."],
 	&"still_water": ["Still Water", "MP comes back {v}x as fast once you've gone {MPDELAY} s unhit."],
 	&"riptide": ["Riptide", "After a parry, your next blow within {secs} s can't be blocked and hits {v%} harder."],
 	&"cleansing_flow": ["Cleansing Flow", "Debuffs on you last {v%} as long; a disk also cures one."],
 	# Cinder Coat: the striker
-	&"kindle": ["Kindle", "Your combo finisher sets what it hits burning, every time."],
+	&"kindle": ["Kindle", "Your signature sears {v%} harder."],
 	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies {v%} harder."],
 	&"overheat": ["Overheat", "You hit bosses and mini-bosses {v%} harder (their break gauges fill faster)."],
 	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy ({WEAKEN} damage from it)."],
@@ -78,18 +78,29 @@ const INFO := {
 
 ## What each family can roll (only perks whose effect is built).
 const POOLS := {
-	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"deep_roots", &"groundbreaker", &"insulated"],
+	"Bark Plate": [&"rooted", &"bulwark_stance", &"thornbark", &"last_stand", &"groundbreaker", &"insulated"],
 	"Tide Mail": [&"ebb", &"undertow", &"tidewall", &"still_water", &"riptide", &"cleansing_flow", &"insulated"],
-	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"ember_trail", &"overheat", &"firebrand", &"insulated"],
+	"Cinder Coat": [&"kindle", &"stoke", &"flashpoint", &"overheat", &"firebrand", &"insulated"],
 	"Scout Board": [&"slipstream", &"afterimage", &"tailwind", &"hit_and_run", &"momentum", &"skirmisher"],
 	"Sage Board": [&"arcane_echo", &"leyline", &"quickcast", &"mana_shield", &"spellweave", &"wellspring"],
 	"Bulwark Board": [&"second_wind", &"bloodwell", &"lifebloom", &"overflow", &"heartguard", &"endurance"],
-	"Storm Harness": [&"live_wire", &"overcharge", &"static_skin", &"insulated"],
-	"Gloam Shroud": [&"festering", &"contagion", &"harvest", &"insulated"],
-	"Bloodrust Cage": [&"red_line", &"blood_price", &"cornered", &"insulated"],
+	"Storm Harness": [&"live_wire", &"overcharge", &"static_skin"],
+	"Gloam Shroud": [&"festering", &"contagion", &"harvest"],
+	"Bloodrust Cage": [&"red_line", &"blood_price", &"cornered"],
 	"Catalyst Board": [&"volatile", &"chain_lab", &"residue"],
 	"Siege Board": [&"braced", &"breaker", &"aftershock"],
 	"Longsight Board": [&"steady_hand", &"point_blank", &"spotter"],
+}
+
+
+## Step 732: perks a family no longer rolls (drops, rerolls and shops never give them). Pieces that have one keep it, and it works as before: a perk
+## that leaves POOLS must come here, or `valid` takes it off every owned piece as the save loads.
+const RETIRED := {
+	"Bark Plate": [&"deep_roots"],
+	"Cinder Coat": [&"ember_trail"],
+	"Storm Harness": [&"insulated"],
+	"Gloam Shroud": [&"insulated"],
+	"Bloodrust Cage": [&"insulated"],
 }
 
 
@@ -180,9 +191,13 @@ static func roll(rng: RandomNumberGenerator, family: String) -> StringName:
 	return &"" if p.is_empty() else p[rng.randi() % p.size()]
 
 
-## A saved id that this family can roll (an unknown or removed one loads as no perk).
+static func retired(family: String, id: StringName) -> bool:
+	return RETIRED.get(family, []).has(id)
+
+
+## A saved id that this family can roll, or once could (an unknown or removed one loads as no perk).
 static func valid(family: String, id: StringName) -> bool:
-	return id != &"" and pool(family).has(id)
+	return id != &"" and (pool(family).has(id) or retired(family, id))
 
 
 static func display_name(id: StringName) -> String:
@@ -237,7 +252,7 @@ static func _signed(share: float) -> String:
 
 
 ## Step 718: perks that ride something only some weapons have.
-const NEEDS_FINISHER := [&"kindle", &"hit_and_run", &"harvest"]
+const NEEDS_FINISHER := [&"hit_and_run", &"harvest"]
 const NEEDS_GUN := [&"steady_hand", &"point_blank", &"spotter"]
 
 

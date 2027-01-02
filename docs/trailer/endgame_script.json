@@ -1,0 +1,191 @@
+{
+ "chapters": [
+  {
+   "id": "open",
+   "lines": [
+    {
+     "say": "Good evening. I see the Zenith Sovereign is dead. Congratulations. That was the front door.",
+     "alt": [
+      "Good evening. I see the Zenith Sovereign is dead... Congratulations. That was the front door.",
+      "Good evening. I see the Zenith Sovereign is dead. Congratulations... That was the front door."
+     ]
+    },
+    {
+     "say": "Do come in. I shall show you the rest of the house.",
+     "alt": [
+      "Do come in... I shall show you the rest of the house."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "siege",
+   "lines": [
+    {
+     "say": "We begin at the gate. Three dungeons stay sealed until you win the siege at their door."
+    },
+    {
+     "say": "Raise your wards, and hold the lanes. When the heart itself gets up to greet you, strike its open side."
+    },
+    {
+     "say": "Partway through, the Wardheart will offer you a bargain. I always read the second half. You, I suspect, will not.",
+     "alt": [
+      "Partway through, the Wardheart will offer you a bargain. I always read the second half... You, I suspect, will not."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "modes",
+   "lines": [
+    {
+     "say": "The Sovereign's death opens Hard. Beyond that, Very Hard. And then, Nightmare.",
+     "alt": [
+      "The Sovereign's death opens Hard. Beyond that, Very Hard. And then... Nightmare."
+     ]
+    },
+    {
+     "say": "Your enemies stay above your level, always. Every boss learns a new attack, and by Nightmare, it will use it three times running."
+    },
+    {
+     "say": "The rewards improve accordingly. So, one hopes, will you.",
+     "alt": [
+      "The rewards improve accordingly... So, one hopes, will you."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "below",
+   "lines": [
+    {
+     "say": "From Hard upwards, a fallen boss leaves a staircase. A sensible guest would go home.",
+     "alt": [
+      "From Hard upwards, a fallen boss leaves a staircase... A sensible guest would go home."
+     ]
+    },
+    {
+     "say": "Down there are three puzzles, three chimes, and one great door. It was kept shut for a reason.",
+     "alt": [
+      "Down there are three puzzles, three chimes, and one great door... It was kept shut for a reason."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "distorted",
+   "lines": [
+    {
+     "say": "Should you tire of a dungeon, the Distortion Engine will ruin it for you. It rolls the modifiers, and the curses. You may ask it to reconsider. Once.",
+     "alt": [
+      "Should you tire of a dungeon, the Distortion Engine will ruin it for you. It rolls the modifiers, and the curses. You may ask it to reconsider... Once."
+     ]
+    },
+    {
+     "say": "It pays in Aether Cores. Your element trees cannot be finished without them."
+    }
+   ]
+  },
+  {
+   "id": "deep",
+   "lines": [
+    {
+     "say": "Beneath the Spire, a beetle carries a lantern. Stay in its light. The dark down there is occupied.",
+     "alt": [
+      "Beneath the Spire, a beetle carries a lantern. Stay in its light... The dark down there is occupied.",
+      "Beneath the Spire, a beetle carries a lantern. Stay in its light. The dark down there... is occupied."
+     ]
+    },
+    {
+     "say": "At depth twelve, the Lode Warden receives visitors. Past him, it simply goes on down. There is no last depth.",
+     "alt": [
+      "At depth twelve, the Lode Warden receives visitors. Past him, it simply goes on down... There is no last depth."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "wager",
+   "lines": [
+    {
+     "say": "The Long Wager is a simple game. Clear a wave, and the pot grows. Then take on a burden and play again. Or cash out, and go to bed.",
+     "alt": [
+      "The Long Wager is a simple game. Clear a wave, and the pot grows. Then take on a burden and play again... Or cash out, and go to bed."
+     ]
+    },
+    {
+     "say": "Fall, and you lose all of it. In my experience, nobody goes to bed.",
+     "alt": [
+      "Fall, and you lose all of it... In my experience, nobody goes to bed.",
+      "Fall, and you lose all of it. In my experience... nobody goes to bed."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "overload",
+   "lines": [
+    {
+     "say": "Once Nightmare's Sovereign falls, we simply number the levels. Choose a dungeon. Choose a number. We have yet to run out.",
+     "alt": [
+      "Once Nightmare's Sovereign falls, we simply number the levels. Choose a dungeon. Choose a number... We have yet to run out."
+     ]
+    },
+    {
+     "say": "Five, ten, and fifteen each pay a guaranteed Mythic, the first time you clear them."
+    }
+   ]
+  },
+  {
+   "id": "fault",
+   "lines": [
+    {
+     "say": "And then, the Aether Faults. Six rooms, torn from dungeons you have cleared. One Warden. Twelve minutes.",
+     "alt": [
+      "And then... the Aether Faults. Six rooms, torn from dungeons you have cleared. One Warden. Twelve minutes."
+     ]
+    },
+    {
+     "say": "Finish early, and your key may climb three tiers at once. Fall, and the time comes off your clock."
+    },
+    {
+     "say": "Each week, one Fault is the same for everyone. Do compare times. I would wait until yours improves.",
+     "alt": [
+      "Each week, one Fault is the same for everyone. Do compare times... I would wait until yours improves."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "challenge",
+   "lines": [
+    {
+     "say": "And if all that sounds too comfortable, begin again. A fresh creature, a save of its own, and a running clock. One life. An ember that burns down. A weapon that changes every minute."
+    },
+    {
+     "say": "Choose the rule that frightens you. It is usually the right one.",
+     "alt": [
+      "Choose the rule that frightens you... It is usually the right one."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "close",
+   "lines": [
+    {
+     "say": "Those are the rooms. I have aired them all, and the occupants are expecting you.",
+     "alt": [
+      "Those are the rooms. I have aired them all... and the occupants are expecting you."
+     ]
+    },
+    {
+     "say": "Off you go, then. I shall leave a light on.",
+     "alt": [
+      "Off you go, then... I shall leave a light on."
+     ]
+    }
+   ]
+  }
+ ]
+}

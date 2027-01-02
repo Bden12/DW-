@@ -55,8 +55,8 @@ func test_storm_harness_is_the_thunder_crit_core() -> void:
 	var a := SliceContent.armor("Storm Harness", Enums.Grade.GAMMA)
 	eq(a.slot, ArmorDef.Slot.CORE)
 	check(a.stats().get_res(Enums.Element.THUNDER) > 60.0, "resists Thunder")
-	near(a.bonus_value(&"crit"), 0.06)
-	near(_player("Storm Harness").progress.equipment.crit_bonus(), 0.04)
+	near(a.bonus_value(&"crit"), 0.03)   # step 732: halved, its signature pays instead
+	near(_player("Storm Harness").progress.equipment.crit_bonus(), 0.02)
 
 
 func test_live_wire() -> void:
@@ -199,7 +199,7 @@ func test_drops_and_chests_follow_the_pool() -> void:
 func test_armory_stocks_what_is_open() -> void:
 	eq(Shop.armory(false).entries.size(), 12)
 	var s := Shop.armory(true, ArmorPool.open(_cleared()))
-	eq(s.entries.size(), SliceContent.ARMOR_FAMILIES.size() * 3)
+	eq(s.entries.size(), SliceContent.ARMOR_FAMILIES.size() * 4)
 	for e in s.entries:
 		check(e.group in ["Cores", "Boards"], "grouped, so the page asks which first")
 
