@@ -332,6 +332,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 		ReactionFx.play(target.get_parent(), id, at, linked, target,
 			{"burst": burst, "radius": burst_radius(player), "known": known, "by": player, "strong": strong})
 		Sfx.play("react_burst_" + String(id), at + Vector3(0, 0.6, 0), -1.0, 1.0, true)
+	player.links.reacted()   # step 733: the Catalyst Board
 	if player.build != null:   # step 223: Meltdown Cell rides Overload
 		player.build.fire(BuildEvents.REACTION, {"enemy": target, "reaction": id, "base": base * float(cfg.mult), "by_spell": by_spell, "result": {}})
 	if player.build != null:   # step 285 (R1): tree nodes and chips can hook the burst

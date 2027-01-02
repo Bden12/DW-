@@ -222,7 +222,7 @@ func headline() -> Dictionary:
 
 
 ## The headline keys that are shares (shown as "+5%").
-const SHARES := ["CRIT", "HASTE", "STATUS TIME", "CHARGE SPEED"]
+const SHARES := ["CRIT", "HASTE", "CHARGE SPEED"]
 
 
 ## What this piece alone gives of `key`: a stat's short name, ATK, or one of SHARES in %.

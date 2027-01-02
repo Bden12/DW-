@@ -174,6 +174,7 @@
 | The gear shops gamble | Step 731 (owner: "gamble gold sinks"): the Arms Dealer and the Armory sell the piece you pick and roll its rarity when you pay, mostly Common, rarely anything up to Mythic; a result page to try again, wear or sell back ([06](06-equipment-items.md) Shops, [22](22-builds.md) Economy targets) |
 | Delta in the gear shops | Step 737 (owner: "hard can start selling Delta items but the gamble would start at 8k each"): the Arms Dealer and the Armory stock Delta from Hard, 8,000 gold a try ([06](06-equipment-items.md) Shops) |
 | The other four cores have a signature | Step 732 ([PLAN-armor-links](../PLAN-armor-links.md) AL4, part 1): Tide Mail catches on a parry, Cinder Coat sears, Storm Harness calls a bolt and Gloam Shroud leaves venom every fifth blow; paid for with Tide's SPI, Cinder's STR and Storm's crit; five perks no longer roll but still work on owned pieces ([06](06-equipment-items.md) Armor links) |
+| The other four boards have a link | Step 733 (PLAN-armor-links AL4, part 2): Scout is speed and crits, Sage lets a spell set the signature off, Catalyst makes a reaction's next blow hard, Longsight's shots hit what the signature marked; each answers any core; paid for with Scout's haste, Catalyst's longer statuses, Longsight's STR and Tide's MP |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.

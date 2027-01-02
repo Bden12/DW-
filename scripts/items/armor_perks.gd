@@ -8,7 +8,7 @@ class_name ArmorPerks
 
 const SOURCE := &"armor"
 ## A built-in bonus (Tuning.ARMOR_BONUS) that is a standing modifier. "crit" is read by Equipment.crit_bonus instead.
-const BONUS_MODS := {&"status_secs": BuildEvents.MOD_STATUS_SECS, &"charge": BuildEvents.MOD_CHARGE,
+const BONUS_MODS := {&"charge": BuildEvents.MOD_CHARGE,
 	&"aim_speed": BuildEvents.MOD_AIM_SPEED}
 
 ## id -> [display name, what it does (for the item page and the Compendium)]. Step 718: every text says how much, and no number is typed:

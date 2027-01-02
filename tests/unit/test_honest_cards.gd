@@ -29,7 +29,7 @@ func test_no_family_leads_with_zero() -> void:
 		for grade in [Enums.Grade.ALPHA, Enums.Grade.OMEGA]:
 			var h := _armor(fam, &"", grade).headline()
 			check(h.value >= 1.0, "%s leads with %s %s" % [fam, h.text, h.key])
-	eq(_armor("Scout Board").headline().text, "+6%")
+	eq(_armor("Scout Board").headline().text, "+3%")
 	eq(_armor("Bark Plate").headline().key, "DEF")
 
 
@@ -56,7 +56,7 @@ func test_a_perk_swap_shows() -> void:
 func test_compares_what_the_old_one_left_out() -> void:
 	var p := _progress(_armor("Bark Plate"), _armor("Bulwark Board"))
 	var board := _rows(p, _armor("Scout Board"))
-	near(board["swing and run speed"].delta, 6.0, 0.01)
+	near(board["swing and run speed"].delta, 3.0, 0.01)   # step 733: 6 until its link
 	check(board["weapon damage, perks aside"].good and not board["toughness against blows"].good, "faster, and frailer")
 	var core := _rows(p, _armor("Storm Harness"))
 	near(core["crit"].delta, 2.0, 0.01, "built-in crit")   # step 732: 5% until its signature
