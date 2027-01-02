@@ -35,7 +35,7 @@ static func _build() -> void:
 			[_p("Dancer", "A dodge gives +20% damage for 3 s.", "dodge", _dmg(0.2, 3.0))]],
 		"Greatblade": [
 			[_p("Cleave", "Charged blows Weaken what they hit.", "charged", _st(S.WEAKEN), 1.0)],
-			[_p("Crushing Arc", "Charged blows leave Elites and up Exposed.", "charged", _st(S.EXPOSED), 1.0, [{"k": "elite"}])],
+			[_p("Crushing Arc", "Charged blows leave Elites and bosses Exposed.", "charged", _st(S.EXPOSED), 1.0, [{"k": "elite_or_boss"}])],
 			[_p("Wall Breaker", "Finishers on bosses give +20% damage for 5 s.", "finisher", _dmg(0.2, 5.0), 1.0, [{"k": "boss"}])],
 			[_p("Unstoppable", "A charged blow makes you Fortified for 4 s.", "charged", _buff(S.FORTIFIED, 4.0))],
 			[_p("Heft", "A charged blow gives +15% damage for 4 s.", "charged", _dmg(0.15, 4.0))],
@@ -59,7 +59,7 @@ static func _build() -> void:
 			[_p("Flourish", "Kills heal 2% of your HP.", "kill", _heal(0.02))]],
 		"Lance": [
 			[_p("Skewer Deep", "Charged blows Shock what they pierce.", "charged", _st(S.SHOCK))],
-			[_p("Couched Charge", "Charged blows on Elites and up give +30% damage for 4 s.", "charged", _dmg(0.3, 4.0), 1.0, [{"k": "elite"}])],
+			[_p("Couched Charge", "Charged blows on Elites and bosses give +30% damage for 4 s.", "charged", _dmg(0.3, 4.0), 1.0, [{"k": "elite_or_boss"}])],
 			[_p("Thunderhead", "Every 5th hit Shocks.", "hit", _st(S.SHOCK), 1.0, [], 5)],
 			[_p("Pin", "Finishers may Bind the enemy for a moment.", "finisher", _st(S.BIND), 0.3)],
 			[_p("Static Tip", "Hits may Shock.", "hit", _st(S.SHOCK), 0.08)],

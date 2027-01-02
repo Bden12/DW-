@@ -94,6 +94,24 @@ static func imprint_targets(p: PlayerProgress, from: GearItem) -> Array[GearItem
 	return out
 
 
+## The Primes of yours that could lift `to` but for a reason, best first: [{"from", "why"}] (step 730: the one in your hand was simply not
+## shown, so a Prime's levels looked stuck to it).
+static func imprint_held_back(p: PlayerProgress, to: GearItem) -> Array:
+	var out := []
+	for g: GearItem in p.all_gear():
+		if g.is_weapon() and g.prime and not g.is_ascended() and imprint_source_blocker(p, g) != "" and imprint_targets(p, g).has(to):
+			out.append({"from": g, "why": imprint_source_blocker(p, g)})
+	out.sort_custom(func(a, b): return a.from.prime_level > b.from.prime_level)
+	return out
+
+
+## What an imprint onto `to` should warn of: "" when you can use it. It never blocks: tech grows.
+static func tech_warning(p: PlayerProgress, to: GearItem) -> String:
+	if p.tech.can_equip(to.weapon.type, to.weapon.grade):
+		return ""
+	return "You can't use it yet: it needs %s tech %d, you have %d." % [Enums.WEAPON_TYPE_NAMES[to.weapon.type], to.weapon.tech_required(), p.tech.display(to.weapon.type)]
+
+
 ## Gold to bring the Masterwork of `from` along too (step 706): what its Mks cost on the new weapon, less what they cost on
 ## the old one and never under 0. 0 as well when `to` has as many Mks already.
 static func carry_gold(from: GearItem, to: GearItem) -> int:
