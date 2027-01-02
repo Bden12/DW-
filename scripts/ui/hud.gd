@@ -1144,7 +1144,8 @@ func _update_meters() -> void:
 		if icon.glow != float(full):
 			icon.glow = float(full)
 			icon.queue_redraw()
-		(box.get_child(1) as Label).text = "READY" if full else "%d/%d" % [m.n, m.of]
+		var text: String = m.get("text", "")
+		(box.get_child(1) as Label).text = text if text != "" else ("READY" if full else "%d/%d" % [m.n, m.of])
 	for k in _meters.keys():
 		if not seen.has(k):
 			_meters[k].queue_free()

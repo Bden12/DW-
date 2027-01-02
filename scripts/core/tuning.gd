@@ -1049,9 +1049,22 @@ const BOSS_MYTHIC := {
 	&"bm_ninth_wave": {"need": 9, "parry": 3, "v": 1.5, "radius": 8.0, "ward": 0.02, "cap": 0.10},
 	&"bm_breakwater": {"v": 0.30, "radius": 4.0, "secs": 3.0},                             # v: share of STR for each 1% of your HP the ward was worth
 	&"bm_three_wells": {"v": 0.45, "radius": 1.6, "secs": 10.0, "most": 3},
-	&"bm_safe_tiles": {"v": 0.70, "radius": 1.1, "secs": 6.0, "most": 3, "out": 2.2},       # out: how far from you they light
-	&"bm_high_dry": {"v": 0.20, "radius": 3.0, "secs": 6.0, "most": 2, "every": 5},
+	&"bm_safe_tiles": {"v": 0.90, "radius": 1.1, "secs": 6.0, "most": 3, "out": 2.2},       # out: how far from you they light
+	&"bm_high_dry": {"v": 0.15, "radius": 3.0, "secs": 6.0, "most": 2, "every": 5},
 	&"bm_spout_brood": {"v": 0.25, "burst": 0.90, "radius": 3.0, "secs": 10.0, "most": 3, "reach": 14.0, "gap": 2.5, "first": 0.6},
+	# Step 742: the Gloam Matriarch's and Specimen Zero's.
+	&"bm_borrowed_sac": {"need": 8, "over": 0.10, "v": 0.40, "radius": 5.0},                 # over: the share of your HP a blow must be worth
+	&"bm_lily_pads": {"v": 0.30, "radius": 2.2, "secs": 6.0, "most": 2},
+	&"bm_egg_clutch": {"v": 0.35, "radius": 2.5, "secs": 12.0, "most": 4},
+	&"bm_lash": {"v": 0.35, "reach": 9.0, "width": 1.4, "secs": 3.0, "hit": 0.5, "stand": 1.2},   # stand: how far from its body you end up
+	&"bm_venom_weave": {"v": 0.80, "drops": 12},                                             # v: a drop's share of the whole shot; one an enemy a ring
+	&"bm_spreading_gloom": {"rates": [0.10, 0.22, 0.35, 0.50], "radius": 2.0, "secs": 8.0, "most": 4},   # of the finisher, a second, by pools joined
+	&"bm_red_heat": {"need": 5, "v": 0.20, "taken": 0.15, "secs": 6.0, "radius": 4.0, "vent": 1.0},
+	&"bm_locked_on": {"v": 0.40, "lock": 0.6, "most": 3, "secs": 8.0},
+	&"bm_left_in": {"v": 0.20, "secs": 6.0, "radius": 3.0},
+	&"bm_prisms": {"v": 0.40, "lone": 0.35, "secs": 10.0, "most": 2, "radius": 1.2, "reach": 12.0},
+	&"bm_sweep": {"v": 0.30, "hold": 1.5, "reach": 9.0, "width": 1.0, "turn": 100.0, "vent": 1.0, "radius": 4.0, "scald": 1.0},
+	&"bm_off_leash": {"v": 0.03, "cap": 0.30, "gap": 2.0, "radius": 2.0, "secs": 5.0, "most": 2, "puddle": 0.15},
 }
 const BOSS_MYTHIC_SHOT := 5   # a gun has no finisher: every 5th shot is its big blow
 ## The odds a boss's kill drops one, by Enums.Mode: x `part` with its breakable part broken, +`miss` for each miss on that boss, the whole

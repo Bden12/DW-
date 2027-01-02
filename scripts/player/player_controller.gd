@@ -398,7 +398,7 @@ func move_speed() -> float:
 
 ## Swings, shots and wind-ups take 1 / this as long (Numb slows them: GDD 17 A).
 func attack_speed() -> float:
-	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste() + _buff_amount(&"quickstep"))
+	return statuses.attack_speed_mult() * (1.0 + _archetype_spd() + _gear_haste() + _buff_amount(&"quickstep") + myth.haste())
 
 
 ## The Scout Board's haste (Tuning.ARMOR_HASTE, step 128).
@@ -1036,6 +1036,7 @@ func _physics_process(delta: float) -> void:
 	var hooked := ride == null and _update_tool(delta)
 	if not hooked:
 		_update_jump(delta)
+	var yaw_was := rotation.y
 	if _aim_on and not _mouse_aim:
 		face(_aim_vector(), delta, 22.0)   # aiming with a stick: face the aim, strafe
 	elif _mouse_aim and _jolt_t <= 0.0:
@@ -1046,6 +1047,9 @@ func _physics_process(delta: float) -> void:
 		face(ride.heading(), delta, 9.0)
 	elif dir.length() > 0.1:
 		_face_walk(dir, delta)
+	var turn := myth.zero.turn_cap() * delta   # step 742: the Clock Hand is slow to turn
+	if turn < TAU:
+		rotation.y = yaw_was + clampf(angle_difference(yaw_was, rotation.y), -turn, turn)
 	move_and_slide()
 	# Walls and slopes take their share of the walk (so you do not push into a wall at full speed).
 	_walk_vel = Vector3.ZERO if hooked else Vector3(velocity.x - _shove.x, 0.0, velocity.z - _shove.z)
@@ -1114,11 +1118,17 @@ func _read_attack(delta: float) -> void:
 		pass
 	elif _holding and Input.is_action_pressed(attack):
 		_hold += delta
+		if myth.zero.hold(_hold):   # step 742: the Clock Hand burns as long as you hold
+			_update_charge_ring()
+			return
 		# Holding for a charged blow: draw back into a wind-up and hold it (anticipation).
 		if _hold > 0.2 and model and model.current_action() == "" and _swing_cd <= 0.0:
 			animate(moves().windup, 60.0)
 		if _charge_spell >= 0 and _hold >= charge_needed() and _jolt_t <= 0.0:
 			_let_go_charged(_charge_spell)
+	elif _holding and myth.zero.let_go():
+		_holding = false
+		_hold = 0.0
 	elif _holding:
 		_holding = false
 		if _charge_spell >= 0 and _hold < charge_needed():
@@ -2469,9 +2479,21 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	var dist := weapon.reach
 	if weapon.lob or (_aim_on and _ground_aimed()):
 		dist = clampf(_aim_distance(aim), 3.0, weapon.reach)
+	if myth.zero.beaming:   # step 742: the Clock Hand's spray, narrowed to a line
+		mult *= 1.0 + myth.num(MythicZero.SWEEP)
+		dist = myth.num(MythicZero.SWEEP, "reach")
+		aim = forward()   # slow to turn
+		spread = 0.0
+	myth.fired(pull)
+	var drops := myth.gloam.drops(pull)   # step 742: Venom Weave's ring
+	if drops > 0:
+		mult *= pellets * myth.num(MythicGloam.WEAVE)
+		pellets = drops
 	for i in pellets:
 		var ang := 0.0
-		if pellets > 1:
+		if drops > 0:
+			ang = TAU * i / drops
+		elif pellets > 1:
 			ang = deg_to_rad(lerpf(-spread * 0.5, spread * 0.5, i / float(pellets - 1)))
 		var dir := aim.rotated(Vector3.UP, ang)
 		if weapon.blast_radius > 0.0:
@@ -2492,9 +2514,11 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				blast_round.show_landing(radius)
 		else:
 			@warning_ignore("integer_division")
-			var power := mult * (heavy if i == pellets / 2 else 1.0)
+			var power := mult * (heavy if i == pellets / 2 and drops == 0 else 1.0)
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
+					if drops > 0 and not myth.gloam.first_drop(pull, t):
+						return
 					_land_round(pull, _gun_hit.bind(t, power, dir, special))
 					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
 						_ricochet(t, mult * relic.power, relic.every_n, [t])
@@ -3214,7 +3238,7 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 	spell_landing = true
 	var expected := DamageCalc.player_spell(s.mult, stats.wisdom, weapon_item.shown_atk() if weapon_item else 0.0, spell_atk_share(),
 		progress.tech.get_tech(Enums.WeaponType.CAST), enemy.stats.spirit, enemy.stats.get_res(s.element)) * boost \
-		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy, "mp_at": mp_at}) + _buff_amount(&"war"))
+		* (1.0 + progress.equipment.focus()) * maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_SPELL_DMG, {"enemy": enemy, "mp_at": mp_at}) + _buff_amount(&"war") + myth.spell_bonus(null))
 	# Crit from gear counts for spells (step 512). Hunter's Flame (step 241) adds the weapon's and the tree's own, and fires CRIT.
 	# So does a casting weapon in hand (step 528), with its crit damage too.
 	var casting := weapon != null and weapon.uses_wisdom()
@@ -3460,6 +3484,7 @@ func can_guard() -> bool:
 ## one that caught nothing opened moments ago.
 func guard_up() -> void:
 	guarding = true
+	myth.guard_raised()
 	if _swing_cd <= Tuning.GUARD_CUT:
 		_swing_cd = 0.0
 	if _press_age <= 0.15 and _window_age >= Tuning.PARRY_COOLDOWN:
@@ -3515,6 +3540,8 @@ func parry_open() -> bool:
 
 
 func receive(result: Dictionary, from: Node = null) -> void:
+	if result.get("dot", false) and not result.get("heal", false) and not result.get("hush", false) and not result.get("drain", false) and myth.dot_safe():
+		return   # step 742: on a lily pad
 	if is_dead() or not (from is Enemy) or result.get("dot", false) or result.get("heal", false) \
 			or result.get("hazard", false):
 		if not result.get("dot", false) and not result.get("heal", false) and result.get("damage", 0) > 0:
@@ -3556,13 +3583,14 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if _stoke > 0 and result.get("damage", 0) > 0 and not result.get("guarded", false):
 		_stoke = 0
 		popup_text("Stoke out", Color(0.8, 0.8, 0.8))
+	result = myth.soften(result)
 	super.receive(result, from)
 	if result.get("damage", 0) > 0:
 		if not result.get("guarded", false):
 			end_parry_chain()   # step 563: a hit got through (one your guard holds doesn't)
 		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
 	if result.get("damage", 0) > 0 or result.get("guarded", false):
-		myth.taken()
+		myth.taken(result.get("guarded", false))
 	if not is_dead():
 		_perk_after_taken(telegraphed)
 		if result.get("guarded", false):
@@ -4065,6 +4093,7 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 	if enemy == null or enemy.is_dead():
 		return ""
 	if react and Reactions.try(self, enemy, kind, hit_damage, share):
+		myth.inflicted(enemy, kind)
 		return "reaction"
 	hit_damage *= share   # step 732: a weak status still sets off a whole reaction
 	if build != null:   # step 241: tree mods on the statuses you apply (Gnash, Lingering Flame, Flash Point, Hamstring)
@@ -4079,6 +4108,8 @@ func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_
 			enemy.statuses.slowed_by[kind] = clampf(1.0 - slow, 0.0, 1.0)
 	enemy.dot_by = get_instance_id()   # step 507: DOT_KILL's credit
 	var got := enemy.apply_status(kind, hit_damage, add_stack, seconds)
+	if react and got in ["applied", "stacked"]:
+		myth.inflicted(enemy, kind)
 	if react and build != null and got in ["applied", "stacked", "jolt"]:   # step 223: Arc Coil rides this
 		build.fire(BuildEvents.STATUS, {"enemy": enemy, "status": kind, "by_spell": spell_landing, "result": {}})
 	return got

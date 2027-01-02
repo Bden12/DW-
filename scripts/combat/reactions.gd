@@ -178,6 +178,7 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 		player.progress.add_kill(&"reaction")
 		player.progress.add_kill(counter(id))
 	player.last_reaction = id
+	player.myth.reacted(target)   # step 742: before it runs, while the enemy still stands there
 	var base := hit_damage if hit_damage > 0.0 else player.stats.strength * Tuning.REACTION_STR_BASIS
 	run(player, target, id, base, owed)
 	if target is OrdealGuardian:
@@ -213,7 +214,7 @@ static func run(player: PlayerController, target: Combatant, id: StringName, bas
 	count(String(id))
 	var by_spell := player.spell_landing   # step 538
 	if player.build != null:
-		var more := maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}))
+		var more := maxf(0.0, 1.0 + player.build.mod(BuildEvents.MOD_REACT_DMG, {"enemy": target, "reaction": id, "by_spell": by_spell}) + player.myth.reaction_bonus())
 		base *= more
 		owed *= more
 	var inside := target.is_inside_tree()

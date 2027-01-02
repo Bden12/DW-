@@ -172,7 +172,7 @@ func _go() -> void:
 				continue
 			if c.how == "free":
 				pc.caster.mp = pc.caster.max_mp
-			var release: bool = armor and (c.held or play == "mix" and int(c.get("swings", 0)) == mix - 1)   # letting a full charge go doesn't wait for the tap's swing to end
+			var release: bool = armor and (play == "charge" and c.held or play == "mix" and int(c.get("swings", 0)) == mix - 1)   # letting a full charge go doesn't wait for the tap's swing to end
 			if pc._swing_cd > 0.0 and not release or pc._cast_lock > 0.0 or c.hold > 0.0:
 				continue
 			if c.charging >= 0:   # a staff's hold is full: the spell goes

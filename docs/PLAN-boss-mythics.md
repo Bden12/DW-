@@ -230,7 +230,7 @@ Seventy powers come from **twelve shared parts**, so most pieces are a row of da
 | ~~BM1~~ (step 735) | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand | unit; `--spire` |
 | BM1b | **The six's own models** (section 8), and the look wired by piece, not family: in hand, worn, on cards and in the boss-finish film. The template for every later row | unit; renders in play |
 | BM2 | Take it home (D1), on those six | unit, save round trip |
-| BM3 | Measure the six against rule 7 with `tools/power_table.gd`, set the numbers | skill `balance-pass` |
+| BM3 | **Built, step 742** (`tools/mythic_table.gd`). Measured against the best perk the piece could have rolled, used well: see section 9 | skill `balance-pass` |
 | BM4 | From here every row ships powers **and** models together. Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |
 | BM5 | The three Royals and the Zenith Sovereign (orbit, replay) | unit; `--region skyreach` |
 | BM6 | The four Knellborn and the Lode Warden (link) | unit; each boss alone |
@@ -260,3 +260,16 @@ One model a piece (70), built by `tools/blender/build_mythics.py`, keyed by the 
 | **Spoutmother** (Lobber) | the Spout Pups | a swollen mother with three pup necks fanned out as barrels, and a curled tail |
 | **Hull of the Ninth Wave** (Tide Mail) | the ships it sank | a wreck's prow curling forward off each shoulder, broken open behind to bare ribs |
 | **Breakwater Rig** (Bulwark Board) | its crown, where you broke it | crystals bursting out of a toothed jaw across the back, one snapped off with its pieces hanging |
+| **Clutchfangs** (Twinblades) | a string of her spawn | four eggs on a curled root, big to small, the last one split by the fang hatching out of it |
+| **The Long Tongue** (Flail) | her tongue lash | a toad's gaping head over the fist, and a fat tongue winding out of it to a split, sticky tip |
+| **Rainspitter** (Scattergun) | the drowned lotus of her hollow | a seed head as wide as a shield, twelve drips hanging round its rim |
+| **Gloomtrail Claws** (Talons) | her hands | four splayed fingers, webbed, each ending in a round sucker with one claw through it |
+| **Venomback Shroud** (Gloam Shroud) | the venom sac | a heap of swollen bubbles on each shoulder, eggs lit inside, caged by black roots |
+| **Lilypad Harness** (Catalyst Board) | Bog Flood's pads | two great round leaves, each with its notch, overlapping under one open flower |
+| **Specimen Arm** (Lance) | the arm it was built with | a jointed arm: shoulder ring, bent elbow with its tank, wrist, and a claw of four shut on a spike |
+| **Prismlock** (Rifle) | the prism puzzle | a big open triangle set point first across the barrel, a prism hung in the middle |
+| **The Clock Hand** (Burner) | the clock-hand beam | a toothed wheel over the fist and one long clock hand with a ring before its tip |
+| **Patient Hands** (Gauntlets) | its restraints | a broken shackle: a great open cuff round the fist, its chain torn short and swinging |
+| **Containment Coat** (Cinder Coat) | the Crucible's hatches | a round hatch with a valve wheel on each shoulder, two stacks venting behind |
+| **Emitter Array** (Longsight Board) | the emitter array | three long emitters fanned out like a hand of cards, no two the same length |
+

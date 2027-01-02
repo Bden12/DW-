@@ -93,7 +93,7 @@ func _near01(a: float, b: float, label: String = "") -> void:
 func test_six_pieces_named_and_numbered() -> void:
 	eq(BossMythics.of_boss(LEV).size(), 6, "the Leviathan has six")
 	var n := {"board": 0, "core": 0, "weapon": 0}
-	for id in BossMythics.ROWS:
+	for id in BossMythics.of_boss(LEV):
 		var g := _piece(id)
 		eq(g.perk, id, "the power survives the drop's own rolls")
 		eq(g.rarity, Enums.Rarity.MYTHIC)
@@ -273,7 +273,7 @@ func test_safe_tiles() -> void:
 	_near(_blow(p, e), _lost(e), "a blow from between them is only a blow")
 	p.global_position = tiles[0].global_position
 	var hit := _blow(p, e)
-	_near(_lost(e), hit * 1.7, "from a tile, 70% more as lightning")
+	_near(_lost(e), hit * 1.9, "from a tile, 90% more as lightning")
 	check(e.statuses.has(Enums.Status.SHOCK), "it Shocks")
 	eq(p.myth.of(MythicPlay.TILES).size(), 2, "and the tile goes out")
 	hit = _blow(p, e)
@@ -290,7 +290,7 @@ func test_high_and_dry() -> void:
 	eq(p.myth.hit_bonus(e), 0.0)
 	_shot(p, e, 5)
 	eq(p.myth.of(MythicPlay.BRINE).size(), 1, "the fifth leaves a pool")
-	eq(p.myth.hit_bonus(e), 0.20, "+20% in it")
+	eq(p.myth.hit_bonus(e), 0.15, "+15% in it")
 	e.global_position += Vector3(6, 0, 0)
 	eq(p.myth.hit_bonus(e), 0.0, "none outside")
 
@@ -365,7 +365,7 @@ func test_the_compendium_marks() -> void:
 	var pr := PlayerProgress.new()
 	var c := Compendium.context(pr)
 	var rows := CompendiumPages.mythic_entries(c)
-	eq(rows.size(), 7, "how they drop, and six pieces")
+	eq(rows.size(), BossMythics.ROWS.size() + 1, "how they drop, and a page a piece")
 	rows[3].action.call()
 	eq(pr.mythic_marks.size(), 1)
 	check(CompendiumPages.mythic_entries(c)[3].tag.contains("MARKED"), "and the row says so")

@@ -10,6 +10,22 @@ const NONE := &"-"
 
 func _process(delta: float) -> bool:
 	for c: Dictionary in cells:
+		var z: MythicZero = c.pc.myth.zero
+		if c.pc.myth.wears(MythicZero.LOCK):   # its owner aims all the while
+			c["aimed"] = float(c.get("aimed", 0.0)) + 1.0 / Engine.physics_ticks_per_second
+			z._aim = c.enemy
+			z._aim_t = c.aimed
+			z.look_at(c.enemy)
+			if z._aim_t == 0.0:
+				c.aimed = 0.0
+		if c.pc.myth.holds(MythicZero.SWEEP) and c.has("t0"):   # held for most of the fight: 1.5 s of plain fire, 6 s of beam, the vent
+			var t := fmod(c.t0, 8.5)
+			if t >= 1.5 and t < 7.5:
+				z.hold(t)
+				c.hold = 0.1
+			elif z.beaming:
+				z.let_go()
+		c["t0"] = float(c.get("t0", 0.0)) + 1.0 / Engine.physics_ticks_per_second
 		if not c.has("home"):
 			c["home"] = c.at
 		c.at = c.home

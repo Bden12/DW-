@@ -25,8 +25,18 @@ var _settle_t := 0.0       # until it next looks for a rise you can take (step 7
 var _cast_t := 0.0         # a charged spell is on its way: its first hit is the big blow
 
 
+## Step 742: the other bosses' powers, a script a boss, and what they leave on enemies.
+var gloam: MythicGloam
+var zero: MythicZero
+var sets: Array[MythicSet] = []
+var marks: Array[MythicMark] = []
+
+
 func _init(p: PlayerController) -> void:
 	pc = p
+	gloam = MythicGloam.new(p)
+	zero = MythicZero.new(p)
+	sets = [gloam, zero]
 
 
 func wears(id: StringName) -> bool:
@@ -49,6 +59,10 @@ func reset() -> void:
 	for s in spots:
 		s.end()
 	spots.clear()
+	for m in marks.duplicate():
+		drop_mark(m)
+	for s in sets:
+		s.reset()
 
 
 func tick(delta: float) -> void:
@@ -64,10 +78,16 @@ func tick(delta: float) -> void:
 	for s: MythicSpot in spots.duplicate():
 		s.left -= delta
 		s.age += delta
-		if s.left <= 0.0 or not holds(s.power) or pc.is_dead() or s.global_position.distance_to(pc.global_position) > FAR:
+		if s.left <= 0.0 or not (holds(s.power) or wears(s.power)) or pc.is_dead() or s.global_position.distance_to(pc.global_position) > FAR:
 			_drop(s)
 		elif s.power == PUPS:
 			_pup(s, delta)
+	for m in marks.duplicate():
+		m.left -= delta
+		if m.power != MythicZero.TIP and (m.left <= 0.0 or not m.alive() or not (holds(m.power) or wears(m.power))):   # a tip bursts as it goes
+			drop_mark(m)
+	for s in sets:
+		s.tick(delta)
 
 
 ## Step 741: the rises your worn pieces are owed and can now take (BossMythics.settle), shown and told.
@@ -91,6 +111,9 @@ func struck(enemy: Combatant, result: Dictionary) -> void:
 	var dmg := float(result.get("damage", 0)) * (maxi(pc.weapon.pellets, 1) if not pc._shot.is_empty() else 1)   # the whole shot, not one pellet
 	if clean and _is_big(pull):
 		_break_wave(dmg)
+	if pc.is_inside_tree() and enemy.is_inside_tree():
+		for s in sets:
+			s.struck(enemy, dmg, clean, pull)
 	if pc.weapon_item == null or not pc.is_inside_tree() or not enemy.is_inside_tree():
 		return
 	match pc.weapon_item.perk:
@@ -114,6 +137,8 @@ func struck(enemy: Combatant, result: Dictionary) -> void:
 
 ## A charged blow went off up close, hit or miss, after all it struck.
 func charge_swung() -> void:
+	for s in sets:
+		s.charge_swung()
 	if not holds(TILES):
 		return
 	for s in of(TILES):
@@ -146,17 +171,70 @@ func spell_struck(result: Dictionary) -> void:
 
 ## The share your shots gain on `enemy` (Brinelock's pool).
 func hit_bonus(enemy: Combatant) -> float:
+	var sum := spell_bonus(enemy)
 	if not holds(BRINE) or not enemy.is_inside_tree():
-		return 0.0
-	return num(BRINE) if of(BRINE).any(func(s): return s.covers(enemy)) else 0.0
+		return sum
+	return sum + num(BRINE) if of(BRINE).any(func(s): return s.covers(enemy)) else 0.0
 
 
-func taken() -> void:
+func taken(guarded := false) -> void:
 	_count(1)
+	for s in sets:
+		s.taken(guarded)
 
 
 func parried() -> void:
 	_count(int(num(NINTH, "parry")))
+
+
+# Step 742: passed on to each boss's set (MythicSet says what each is).
+
+func spell_bonus(enemy: Combatant) -> float:
+	return sets.reduce(func(sum, s): return sum + s.bonus(enemy), 0.0)
+
+
+func fired(pull: Dictionary) -> void:
+	for s in sets:
+		s.fired(pull)
+
+
+func inflicted(enemy: Combatant, kind: Enums.Status) -> void:
+	for s in sets:
+		s.inflicted(enemy, kind)
+
+
+func reacted(enemy: Combatant) -> void:
+	for s in sets:
+		s.reacted(enemy)
+
+
+func reaction_bonus() -> float:
+	return sets.reduce(func(sum, s): return sum + s.reaction_bonus(), 0.0)
+
+
+func guard_raised() -> void:
+	for s in sets:
+		s.guard_raised()
+
+
+func dot_safe() -> bool:
+	return sets.any(func(s): return s.dot_safe())
+
+
+func haste() -> float:
+	return sets.reduce(func(sum, s): return sum + s.haste(), 0.0)
+
+
+## An enemy's blow as it reaches you, cut or swollen by what you wear.
+func soften(result: Dictionary) -> Dictionary:
+	var k := 1.0
+	for s in sets:
+		k *= s.soften(float(result.get("damage", 0)))
+	if k == 1.0:
+		return result
+	result = result.duplicate()
+	result.damage = maxi(1, roundi(result.damage * k))
+	return result
 
 
 func ward_gained() -> void:
@@ -185,9 +263,12 @@ func ward_broke() -> void:
 
 ## What the HUD counts for you: [{key, name, icon, n, of}].
 func meters() -> Array:
+	var out: Array = []
+	for s in sets:
+		out.append_array(s.meters())
 	if not wears(NINTH):
-		return []
-	return [{"key": NINTH, "name": BossMythics.display_name(NINTH), "icon": "wave", "n": wave, "of": int(num(NINTH, "need"))}]
+		return out
+	return out + [{"key": NINTH, "name": BossMythics.display_name(NINTH), "icon": "wave", "n": wave, "of": int(num(NINTH, "need"))}]
 
 
 # --- The powers ----------------------------------------------------------------------------
@@ -335,6 +416,16 @@ func _lay(power: StringName, at: Vector3) -> MythicSpot:
 func _drop(s: MythicSpot) -> void:
 	spots.erase(s)
 	s.end()
+
+
+func marks_of(power: StringName) -> Array:
+	return marks.filter(func(m): return m.power == power)
+
+
+func drop_mark(m: MythicMark) -> void:
+	marks.erase(m)
+	if is_instance_valid(m):
+		m.queue_free()
 
 
 func _hurt(e: Combatant, dmg: float) -> void:

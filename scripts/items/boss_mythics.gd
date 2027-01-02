@@ -12,8 +12,20 @@ const ROWS := {
 	&"bm_safe_tiles": {"boss": &"spire_leviathan", "family": "Greatblade", "weapon": true, "name": "Stormglass", "power": "Safe Tiles"},
 	&"bm_high_dry": {"boss": &"spire_leviathan", "family": "Handcannon", "weapon": true, "name": "Brinelock", "power": "High and Dry"},
 	&"bm_spout_brood": {"boss": &"spire_leviathan", "family": "Lobber", "weapon": true, "name": "Spoutmother", "power": "Spout Brood"},
+	&"bm_borrowed_sac": {"boss": &"gloam_matriarch", "family": "Gloam Shroud", "weapon": false, "name": "Venomback Shroud", "power": "Borrowed Sac"},
+	&"bm_lily_pads": {"boss": &"gloam_matriarch", "family": "Catalyst Board", "weapon": false, "name": "Lilypad Harness", "power": "Lily Pads"},
+	&"bm_egg_clutch": {"boss": &"gloam_matriarch", "family": "Twinblades", "weapon": true, "name": "Clutchfangs", "power": "Egg Clutch"},
+	&"bm_lash": {"boss": &"gloam_matriarch", "family": "Flail", "weapon": true, "name": "The Long Tongue", "power": "Lash"},
+	&"bm_venom_weave": {"boss": &"gloam_matriarch", "family": "Scattergun", "weapon": true, "name": "Rainspitter", "power": "Venom Weave"},
+	&"bm_spreading_gloom": {"boss": &"gloam_matriarch", "family": "Talons", "weapon": true, "name": "Gloomtrail Claws", "power": "Spreading Gloom"},
+	&"bm_red_heat": {"boss": &"specimen_zero", "family": "Cinder Coat", "weapon": false, "name": "Containment Coat", "power": "Red Heat"},
+	&"bm_locked_on": {"boss": &"specimen_zero", "family": "Longsight Board", "weapon": false, "name": "Emitter Array", "power": "Locked On"},
+	&"bm_left_in": {"boss": &"specimen_zero", "family": "Lance", "weapon": true, "name": "Specimen Arm", "power": "Left In"},
+	&"bm_prisms": {"boss": &"specimen_zero", "family": "Rifle", "weapon": true, "name": "Prismlock", "power": "Prisms"},
+	&"bm_sweep": {"boss": &"specimen_zero", "family": "Burner", "weapon": true, "name": "The Clock Hand", "power": "Sweep"},
+	&"bm_off_leash": {"boss": &"specimen_zero", "family": "Gauntlets", "weapon": true, "name": "Patient Hands", "power": "Off the Leash"},
 }
-const BOSS_NAMES := {&"spire_leviathan": "Spire Leviathan"}
+const BOSS_NAMES := {&"spire_leviathan": "Spire Leviathan", &"gloam_matriarch": "Gloam Matriarch", &"specimen_zero": "Specimen Zero"}
 
 
 static func has(id: StringName) -> bool:
@@ -63,6 +75,42 @@ static func describe(id: StringName) -> String:
 		&"bm_spout_brood":
 			return "A kill, or a charged shell that lands on open floor, leaves a spout pup of your own (%s s, %s at most). It spits at the nearest enemy for %s of a plain shell. A charged shell on a pup bursts them all, each for %s of that shell." % [
 				n.call("secs"), n.call("most"), pct.call("v"), pct.call("burst")]
+		&"bm_borrowed_sac":
+			return "Your Poison fills a sac on your back. Once it has taken %s, the next blow worth over %s of your HP is cut by %s and the sac bursts: everything within %s m is Poisoned at full strength." % [
+				n.call("need"), pct.call("over"), pct.call("v"), n.call("radius")]
+		&"bm_lily_pads":
+			return "A reaction of yours leaves a lily pad at the enemy's feet, on your side (%s s, %s at most). While you stand on a pad, damage over time can't touch you and your reactions deal %s more." % [
+				n.call("secs"), n.call("most"), pct.call("v")]
+		&"bm_egg_clutch":
+			return "Each finisher lays an egg on the enemy (%s s, %s at most). A charged blow on it, or its death, hatches them all at once: each bursts %s m wide for %s of that blow, and Poisons." % [
+				n.call("secs"), n.call("most"), n.call("radius"), pct.call("v")]
+		&"bm_lash":
+			return "A charged blow lashes out %s m in a line, for %s of it past your reach, and drags what it catches to your feet. A boss or an Elite stays put and you are pulled to it. Your next finisher within %s s hits %s harder." % [
+				n.call("reach"), pct.call("hit"), n.call("secs"), pct.call("v")]
+		&"bm_venom_weave":
+			return "Your shots take turns. One is the usual cone. The next goes out as %s drops all round you: an enemy takes one, for %s of a whole shot, and it Poisons." % [n.call("drops"), pct.call("v")]
+		&"bm_spreading_gloom":
+			var rates: Array = Tuning.BOSS_MYTHIC[id].rates
+			return "A finisher leaves a pool of gloom under the enemy (%s m, %s s, %s at most). Pools that touch join, and hurt more: %d%% of the finisher a second for one, %d%% for %s." % [
+				n.call("radius"), n.call("secs"), n.call("most"), roundi(rates[0] * 100), roundi(rates[-1] * 100), n.call("most")]
+		&"bm_red_heat":
+			return "Each Burn you cause heats the coat. At %s you run hot for %s s: +%s damage dealt, +%s taken. Raise your guard to vent it early: %s m of coolant all round for %s of your STR, which Chills, and can react with the Burn." % [
+				n.call("need"), n.call("secs"), pct.call("v"), pct.call("taken"), n.call("radius"), pct.call("vent")]
+		&"bm_locked_on":
+			return "Aim a gun at an enemy for %s s to lock an emitter on it (%s s), %s at most, on one enemy or several. Your next charged shot fires them all too, wherever it goes: each does %s of it." % [
+				n.call("lock"), n.call("secs"), n.call("most"), pct.call("v")]
+		&"bm_left_in":
+			return "A charged thrust leaves the lance's tip in the enemy for %s s, one at a time. It stores %s of the damage your blows do there, then bursts for all of it, %s m wide." % [
+				n.call("secs"), pct.call("v"), n.call("radius")]
+		&"bm_prisms":
+			return "A charged shot hangs a prism where it hits (%s s, %s at most). A shot that reaches an enemy past a prism splits there: on to the two nearest others for %s of it, walls or no walls, or back into a lone enemy for %s." % [
+				n.call("secs"), n.call("most"), pct.call("v"), pct.call("lone")]
+		&"bm_sweep":
+			return "Keep fire held for %s s and the spray narrows to a beam %s m long, for %s more than the spray. You turn slowly while it burns. Letting go vents: %s s without fire, and a %s m scald round you for %s of a shot." % [
+				n.call("hold"), n.call("reach"), pct.call("v"), n.call("vent"), n.call("radius"), pct.call("scald")]
+		&"bm_off_leash":
+			return "Each punch that lands makes you %s faster, up to %s. At the top, each finisher leaves a puddle that Shocks (%s m, %s s) for %s of it a second. A blow that gets through your guard, or %s s without a punch, puts you back to the start." % [
+				pct.call("v"), pct.call("cap"), n.call("radius"), n.call("secs"), pct.call("puddle"), n.call("gap")]
 	return ""
 
 
