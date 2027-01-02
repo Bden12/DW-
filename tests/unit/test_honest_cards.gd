@@ -34,7 +34,7 @@ func test_no_family_leads_with_zero() -> void:
 
 
 func test_every_perk_text_is_filled_in() -> void:
-	var plain := [&"kindle", &"static_skin", &"harvest"]   # always happens: no number to give
+	var plain := [&"static_skin", &"harvest"]   # always happens: no number to give
 	for id in ArmorPerks.INFO:
 		var t := ArmorPerks.describe(id)
 		check(not t.contains("{") and not t.contains("}"), "%s: %s" % [id, t])
@@ -59,7 +59,7 @@ func test_compares_what_the_old_one_left_out() -> void:
 	near(board["swing and run speed"].delta, 6.0, 0.01)
 	check(board["weapon damage, perks aside"].good and not board["toughness against blows"].good, "faster, and frailer")
 	var core := _rows(p, _armor("Storm Harness"))
-	near(core["crit"].delta, 5.0, 0.01, "built-in crit")
+	near(core["crit"].delta, 2.0, 0.01, "built-in crit")   # step 732: 5% until its signature
 	check(core["Thunder res"].good and not core["Ground res"].good, "resistances")
 
 
@@ -92,9 +92,10 @@ func test_idle_perks_say_so() -> void:
 	var rifle := SliceContent.weapon("Rifle")
 	var blade := SliceContent.weapon("Longblade")
 	var wand := SliceContent.weapon("Wand")
-	check(ArmorPerks.idle_with(&"kindle", rifle).contains("Rifle"), "guns have no finisher")
-	eq(ArmorPerks.idle_with(&"kindle", blade), "")
-	eq(ArmorPerks.idle_with(&"kindle", wand), "", "a wand's third bolt is its finisher")
+	check(ArmorPerks.idle_with(&"hit_and_run", rifle).contains("Rifle"), "guns have no finisher")
+	eq(ArmorPerks.idle_with(&"kindle", rifle), "", "step 732: it feeds charged shots too")
+	eq(ArmorPerks.idle_with(&"hit_and_run", blade), "")
+	eq(ArmorPerks.idle_with(&"hit_and_run", wand), "", "a wand's third bolt is its finisher")
 	check(ArmorPerks.idle_with(&"steady_hand", blade) != "", "needs a gun")
 	check(ArmorPerks.idle_with(&"steady_hand", wand) != "", "a wand's bolt is no gun's round")
 	eq(ArmorPerks.idle_with(&"steady_hand", rifle), "")
