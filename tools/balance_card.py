@@ -29,7 +29,8 @@ def load(path=TARGETS):
 
 def measure(run, what):
     """One number of one run: "falls", "disks", "level", "run_s", "taken N:a N:b" (% of max HP), "room N:a N:b" (the same, a room: for dungeons with
-    different numbers of rooms), "falls_in N:boss", "time boss"."""
+    different numbers of rooms), "falls_in N:boss", "time boss",
+    "outside N:boss N:sluice" (% of max HP everywhere but there: a dungeon's whole walk)."""
     word, *areas = what.split()
     if word == "falls":
         return float(len(run["falls"]))
@@ -45,6 +46,8 @@ def measure(run, what):
         return 100.0 * sum(run["hits"].get(a, {}).get("all", 0.0) for a in areas)
     if word == "room":
         return 100.0 * sum(run["hits"].get(a, {}).get("all", 0.0) for a in areas) / len(areas)
+    if word == "outside":
+        return 100.0 * sum(h.get("all", 0.0) for a, h in run["hits"].items() if a not in areas)
     if word == "time":
         return float(run["boss_time"].get(areas[0], 0.0))
     raise ValueError("unknown measure " + what)

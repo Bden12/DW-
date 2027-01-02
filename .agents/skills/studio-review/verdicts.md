@@ -55,3 +55,6 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2027-01-01 · combat-director · Long Wager relics · every-10th-hit and half-damage relics play themselves · accepted · reworked round the charged blow, the finisher and the parry chain in step 736
 2027-01-01 · systems-designer · Echo Debt, pledge streak, Blightsalt · a copy of Echoing; a punishing streak; a job that no longer exists · accepted · first two cut, Blightsalt held until it has a job
 2027-01-01 · balance-director · Long Wager marks by mode · harder modes should pay more a minute · later · needs real wave times
+2027-01-02 · balance-director · mode steps · the bot was blind to the Riptide, so Nightmare's Leviathan read 2.8x; don't soften it · accepted · bot taught in step 738
+2027-01-02 · balance-director · mode steps · damage per room compares big halls with small rooms; count everything outside the boss rooms · accepted · step 738
+2027-01-02 · balance-director · mode steps · Hard's Leviathan +75% HP · accepted if it tested 1.2-1.5x · it gave 0.75x in whole runs, so not built; fights alone had flattered it

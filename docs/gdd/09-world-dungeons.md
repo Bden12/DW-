@@ -1481,16 +1481,22 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 
 **Each mode is judged against the end of the mode before (step 728, owner, 1 Jan 2027).** It replaces "Hard costs about twice Normal" (rooms, Sluiceguard, boss and disks), which compared Hard with Normal's *first*
 dungeon, left behind long before. Now the build that starts a mode also plays the last dungeon of the mode it comes from (`--stage hard --in 0`), and the typical (middle) run of each is compared. Below 1 the new mode
-starts easier than what was just beaten, which is off target. The owner set the size on 2 Jan 2027 (step 729): **1.2-1.5x**, rooms and boss, every mode. Six skilled runs a part; damage as % of max HP:
+starts easier than what was just beaten, which is off target. The owner set the size on 2 Jan 2027 (step 729): **1.2-1.5x**, rooms and boss, every mode. Since step 738 (owner) the rooms half counts
+everything outside the boss rooms, paths included (`outside N:boss N:sluice`): damage per room compared big halls with small ones. Skilled hands, damage as % of max HP, 90% range in brackets
+(step 738, 2 Jan 2027; 6 to 12 runs a part):
 
-| Step | A room, last dungeon -> Spire | | Sovereign -> Leviathan | |
+| Step | Outside the boss rooms, last dungeon -> Spire | | Sovereign -> Leviathan | |
 |---|---|---|---|---|
-| Normal -> Hard | 68 -> 23 | **0.33x** (0.23 to 0.75) | 318 -> 194 | **0.61x** (0.38 to 0.84) |
-| Hard -> Very Hard | 156 -> 94 | 0.61x (0.15 to 3.0: unclear) | 343 -> 544 | 1.6x (1.3 to 1.8) |
-| Very Hard -> Nightmare | 256 -> 256 | 1.0x (0.7 to 5.2: unclear) | 579 -> 1,602 | 2.8x (1.8 to 3.5) |
+| Normal -> Hard | 263 -> 381 | **1.45x** (0.9 to 2.6) | 218 -> 130 | **0.59x** (0.4 to 0.8): too soft |
+| Hard -> Very Hard | 573 -> 704 | 1.23x (0.8 to 2.1) | 306 -> 297 | 0.97x (0.4 to 1.7: unclear) |
+| Very Hard -> Nightmare | 911 -> 2,440 | 2.7x (1.2 to 6.4: unclear) | 715 -> 512 | 0.72x (0.6 to 1.1): too soft |
 
-A minute of fighting outside the boss rooms costs 101% at Normal's end, 60% at Hard's start; 130 -> 89; 127 -> 227. The Sluiceguards' room: 98, 455, 1,584. Nightmare's start is 4 runs (2 stalled), and it and Very Hard's
-hold rooms with dozens of falls where the bot can't finish a Super Elite Hexlantern that wards itself: hence the middle run. Hard and up stand on estimated builds.
+- **It replaces step 728's table, which was wrong about the Leviathan** (1.6x and 2.8x on the two later steps): the bot never jumped the Riptide, so it took every wave. It now jumps the ring waves, sees the
+  Sovereign's lance, and leaves the Citadel's sun flares and falling stars (`human_hand.gd`, `tests/unit/test_step738.gd`). Nightmare's Leviathan needs no softening.
+- **Nightmare's rooms are not a clean reading:** in 2 of the 6 runs one room holds 23 and 32 falls to a Hexlantern the bot can't finish, and a third holds 16 falls, mostly to burning.
+- **Hard's Leviathan, tried in private copies, not in the game:** HP x1.75 gave 0.75x (0.6 to 1.1) in whole runs, though 1.16x when fought alone: a whole run brings the player about 4 to 6 levels further, so judge a
+  boss by whole runs. HP x2.75 gave 1.18x (0.95 to 1.9; by the mean 1.34x), a fight of 139 to 179 s instead of 61 to 105. More damage instead (`LEVIATHAN_MODE_DMG` 3.5) brought back blows of a full bar.
+
 **The lab's copies had no `art/` from step 621 to 728:** it played with placeholder models (other hitboxes), so drift lines and tables it measured in that time are rough until played again.
 
 Measured with the skilled bot on 30 Dec 2026 (30 of 33 on target, 2 off, 1 unclear):

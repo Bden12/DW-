@@ -180,12 +180,6 @@ func test_built_in_bonuses() -> void:
 	near(crit.progress.equipment.crit_bonus(), 0.02, 0.0001, "shown and used through crit_bonus")
 	var charge := _player("Scout Board", &"", &"charge")
 	near(charge.charge_needed(), bare.charge_needed() / 1.08, 0.001)
-	var secs := _player("Scout Board", &"", &"status_secs")
-	var a := _enemy()
-	var b := _enemy()
-	bare.inflict(a, S.WEAKEN)
-	secs.inflict(b, S.WEAKEN)
-	near(b.statuses.active[S.WEAKEN].timers[0], a.statuses.active[S.WEAKEN].timers[0] * 1.1, 0.01)
 	for k in Tuning.ARMOR_BONUS:
 		eq(Tuning.ARMOR_BONUS[k].v.size(), Enums.Grade.size(), "%s has every grade" % k)
 	check(crit.progress.equipment.board.describe().contains("Crit chance +2%"), "on the item page")

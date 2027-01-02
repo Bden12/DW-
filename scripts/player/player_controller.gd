@@ -2278,7 +2278,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 		else:
 			_shot.seen[id] = {"first": true, "full": enemy.hp >= enemy.max_hp - 0.5}
 		pre["shot"] = _shot
-	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + links.blow_bonus(_finishing or _charged_blow, _charged_blow, _shot if not _shot.is_empty() else links.bolt) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
+	mult *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_HIT_DMG, pre) + links.blow_bonus(_finishing or _charged_blow, _charged_blow, _shot if not _shot.is_empty() else links.bolt, enemy) + _stack_v * _stack_n + focus_bonus(enemy) + _buff_amount(&"war"))
 	var magic := weapon.uses_wisdom()   # step 517: a staff or wand
 	var expected := DamageCalc.physical(weapon_item.shown_atk(), stats.wisdom if magic else stats.strength,
 		progress.tech.get_tech(weapon.type), mult * weapon.damage_scale * (1.0 + elem[1]), enemy.stats.spirit if magic else enemy.stats.defense,
@@ -2890,7 +2890,7 @@ func _wind_wave_hit(t: Combatant, power: float, dir: Vector3) -> void:
 		return
 	var was := _charged_blow
 	_charged_blow = true   # it lands after the blow, but it is part of it
-	links.bolt = {"link": 0.0}   # step 724: the blow itself spent the ward and the load
+	links.bolt = {"link": 0.0, "wave": true, "boost": 0.0}   # step 724: the blow itself spent the ward and the load
 	weapon_strike(t, power)
 	links.bolt = {}
 	_charged_blow = was
@@ -3002,6 +3002,7 @@ func cast(s: SpellDef, charged: bool = false) -> bool:
 			boost += float(_next_spell[from].v)
 			popup_text(from, Color(0.6, 0.75, 1.0))
 		_next_spell.clear()
+		boost += links.take_boost()   # step 733: a Catalyst's reaction
 		if _relic_is(RelicDef.Effect.SPELL_ANSWER):
 			ready_next_hit("Answering Star", relic.power, false, Tuning.CAST_RELIC_SECS)
 	if _perk(&"leyline") and caster.mp + caster.cost(s) >= caster.max_mp * ArmorPerks.value(&"leyline", "above"):
@@ -3543,7 +3544,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if not is_dead():
 		_perk_after_taken(telegraphed)
 		if result.get("guarded", false):
-			links.guarded()   # after the blow, so the ward it raises meets the next one
+			links.guarded(from as Combatant)   # after the blow, so the ward it raises meets the next one
 
 
 func _dodged(attacker: Combatant = null) -> void:
@@ -4087,7 +4088,7 @@ func _sync_chip_rules() -> void:
 	for r in ArmorPerks.rules_for(progress.equipment.pieces()):
 		build.add_rule(r)
 	build.clear_source(ArmorLinks.SOURCE)   # step 724
-	for r in ArmorLinks.rules_for(progress.equipment.core):
+	for r in ArmorLinks.rules_for(progress.equipment.core) + ArmorLinks.rules_for(progress.equipment.board):
 		build.add_rule(r)
 	build.clear_source(Implicits.SOURCE)   # step 405: ascended and Mythic pieces
 	for r in Implicits.rules_for(progress.equipment.pieces()):
