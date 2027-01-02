@@ -69,8 +69,15 @@ python3 tools/endgame_cut.py clips proj out.mp4                        # --only 
 STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh m_wedge:6      # a contact sheet, two pictures a second
 TIMES=1 $GODOT --headless --path . --fixed-fps 60 --audio-driver Dummy --script res://tools/trailer_endgame.gd -- m_wedge 6   # no picture: hits, foes, errors (20 s)
 ```
-- On the owner's PC the whole set takes about 13 minutes at 1920x1080 (`JOBS=3`) and the cut about 8. Words get a dark fade behind them, darker over menus (`MENUS`). Keep
-  `e_lode` under 6.3 s (the Warden's blue shell). Videos, clips and voice files are not committed.
+- **As short videos, one a section (what the owner chose, 1 Jan 2027)**: recorded at 2560x1440 and 240 pictures a second, blended to 60 with motion blur, then `tools/sh/endgame_clips.sh`: ten videos of
+  18-25 s, each with its title, music and the logo; 1080p60 under 30 MB, and a 1440p master.
+```
+printf '[display]\nwindow/size/borderless=true\n[editor]\nmovie_writer/mjpeg_quality=0.95\n' > override.cfg     # Windows cuts a window with a title bar to the monitor's height; delete it afterwards
+RATE=240 SIZE=2560x1440 TRAILER_DIR=raw JOBS=3 tools/sh/trailer_endgame.sh $(python3 tools/endgame_cut.py x proj x --shots)   # 53 min; b_fall with SEED=1
+RATE=240 QUALITY=1 tools/sh/trailer_blur.sh raw clips; JOBS=2 tools/sh/endgame_clips.sh clips proj out                       # 8 min, 19 min
+```
+  Three recordings at once: five left the PC (16 GB) without memory. Camera shake is turned down at `RATE` 240, or a hard hit shows double.
+- The long cut is the same command at 1080p without `RATE` (13 min, `JOBS=3`; cut 8 min). Words get a dark fade behind them, darker over menus (`MENUS`). Videos, clips and voice files are not committed.
 - In a container record at 1280x720 (about 1.2 frames a second in all, 3 h for the set); never change `trailer_endgame.sh` while it runs.
 
 ## Remaking it

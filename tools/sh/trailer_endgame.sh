@@ -2,6 +2,7 @@
 # Records the endgame showcase's shots (tools/trailer_endgame.gd) as <TRAILER_DIR>/<name>.avi + .rec + .log, for tools/endgame_cut.py.
 #   TRAILER_DIR=... JOBS=2 tools/sh/trailer_endgame.sh name:seconds[:from] ...    (the list: endgame_cut.py --shots; nothing is drawn before `from`)
 #   STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh name:seconds ...    contact sheets only (<name>.jpg, two pictures a second)
+# RATE=240: four pictures a frame, for tools/sh/trailer_blur.sh to blend into motion blur.
 # SHOT_TIMEOUT: seconds a shot may take before it is stopped (3600; a strip 90).
 set -uo pipefail
 cd "$(dirname "$0")/../.."
@@ -18,7 +19,7 @@ one() {
     strip=$(mktemp -d "$DIR/strip_${name}_XXXX"); out=(--audio-driver Dummy); limit="${SHOT_TIMEOUT:-90}"
   fi
   STRIP_DIR="$strip" FROM="${from:-0}" timeout "$limit" "${RUN[@]}" "$GODOT" --path . --rendering-driver vulkan ${DISP[@]+"${DISP[@]}"} --resolution "$SIZE" \
-    "${out[@]}" --fixed-fps 60 --script res://tools/trailer_endgame.gd -- "$name" "$secs" > "$DIR/$name.log" 2>&1
+    "${out[@]}" --fixed-fps "${RATE:-60}" --script res://tools/trailer_endgame.gd -- "$name" "$secs" > "$DIR/$name.log" 2>&1
   grep -a "^REC " "$DIR/$name.log" | tail -1 | awk '{print $2}' > "$DIR/$name.rec"
   echo "$name done: rec $(cat "$DIR/$name.rec")"
   grep -aE "SCRIPT ERROR|Parse Error" -A3 "$DIR/$name.log" | head -8

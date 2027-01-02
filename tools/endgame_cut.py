@@ -78,6 +78,9 @@ shots("challenge-2", "", ("b_klaxon", 1.9, 1, -29), ("e_lode", 3.2, 1, -29))
 shots("close-1", "", ("b_tolmarrow", 5.6, 1, -29), ("sovereign", 6.2, 1, -29))
 shots("close-2", "", ("sovereign", 2.6, 1, -99))
 TITLE_BEATS = 12
+CARD_BEATS = 8
+shots("card", "", ("sovereign", 2.6, 1, -99))   # --card: the logo after a chapter that is a video of its own
+ENDS = ("close-2", "card")
 MENUS = {"s_offer", "m_stone", "d_page", "w_offer", "v_page", "f_gate", "f_weekly", "c_title"}   # full of small print: the words get a darker fade behind them
 
 
@@ -104,17 +107,26 @@ def lines_of(project, only):
     return out
 
 
+def with_card(lines):
+    """A chapter as a video of its own ends on the logo."""
+    if lines[-1]["id"] in ENDS:
+        return lines
+    return lines + [{"id": "card", "ch": lines[-1]["ch"], "say": "", "secs": 0.0, "voice": None, "gap": 0.0}]
+
+
 def lay_out(lines):
     """Beats for every line and shot: a line is whole beats, a chapter whole bars (its last line takes what is over)."""
     at = 0
     for i, ln in enumerate(lines):
-        last = i + 1 == len(lines) or lines[i + 1]["ch"] != ln["ch"]
+        last = i + 1 == len(lines) or lines[i + 1]["ch"] != ln["ch"] or lines[i + 1]["id"] == "card"
         ln["first"] = i == 0 or lines[i - 1]["ch"] != ln["ch"]
         if ln["first"]:
             start = at
         beats = math.ceil((LEAD + ln["secs"] + ln["gap"]) / BEAT)
         if ln["id"] == "close-2":
             beats = max(beats, TITLE_BEATS)
+        if ln["id"] == "card":
+            beats = CARD_BEATS
         if last:
             beats += -(at + beats - start) % 4
         ln["at"], ln["beats"] = at, beats
@@ -149,6 +161,9 @@ def bed(lines, total):
             tc.add(out, tc.boom(rng, 2.4, hit), at * BEAT)
             if at >= 4:
                 tc.add(out, tc.riser(rng, 4 * BEAT, hit * 0.5), (at - 4) * BEAT)
+    if lines[-1]["id"] == "card":
+        tc.add(out, tc.riser(rng, 4 * BEAT, 0.2), (lines[-1]["at"] - 4) * BEAT)
+        tc.add(out, tc.boom(rng, 2.4, 0.5), lines[-1]["at"] * BEAT)
     return out
 
 
@@ -242,9 +257,12 @@ def main():
     ap.add_argument("--only", default="")
     ap.add_argument("--draft", action="store_true")
     ap.add_argument("--shots", action="store_true")
+    ap.add_argument("--card", action="store_true", help="end on the logo: with --only, a chapter as a video of its own")
     ap.add_argument("--subs", action="store_true", help="the spoken words in the lower bar; always on while there is no voice")
     a = ap.parse_args()
     lines = lines_of(a.project, set(filter(None, a.only.split(","))))
+    if a.card:
+        lines = with_card(lines)
     total = lay_out(lines) * BEAT
     if a.shots:   # half a second over. With the voice recorded the lengths are its own; before that they are a guess
         need = {}
@@ -253,7 +271,7 @@ def main():
             need[name] = (max(was[0], start + beats * BEAT + 0.5), min(was[1], start))
         print(" ".join(f"{n}:{s:.1f}:{f:.1f}" for n, (s, f) in need.items()))
         return
-    work = os.path.join(a.project, "cut")
+    work = os.path.join(a.project, "cut" + "-".join(["", *filter(None, a.only.split(","))]))   # two cuts can run at once
     os.makedirs(work, exist_ok=True)
     cuts = [c for ln in lines for c in ln["cuts"]]
     short = False
@@ -270,7 +288,7 @@ def main():
     tc.write_wav(track, sound(lines, a.clips, a.project, work, total))
     # One shot at a time to a lossless-looking piece, then the finish over all of it: thirty decoders at once do not fit in memory.
     parts = []
-    last = next((ln["cuts"][-1] for ln in lines if ln["id"] == "close-2"), None)   # behind the logo: dimmed, out of focus
+    last = next((ln["cuts"][-1] for ln in lines if ln["id"] in ENDS), None)   # behind the logo: dimmed, out of focus
     for i, cut in enumerate(cuts):
         name, start, _, at, beats = cut
         frames = round((at + beats) * BEAT * FPS) - round(at * BEAT * FPS)
@@ -293,7 +311,7 @@ def main():
         t0, t1 = ln["at"] * BEAT + 0.15, (ln["at"] + ln["beats"]) * BEAT - 0.1
         title, sub = CHAPTERS[ln["ch"]][:2]
         for name, _, _, at, beats in ln["cuts"]:
-            if title:
+            if title and ln["id"] != "card":
                 menu = name in MENUS
                 spans = fades.setdefault((250 if menu and ln["first"] else 130, 0.2 if menu else 0.07), [])
                 if spans and abs(spans[-1][1] - at * BEAT) < 0.02:
@@ -308,7 +326,7 @@ def main():
         if CAPS[ln["id"]] and t1 - t0 > 1.2:
             words += text(CAPS[ln["id"]], 31, "(w-text_w)/2", f"h-{bar}-{62 * k:.0f}", t0, t1, k, font)
     words = "".join(shade(tall, dark, spans, height, bar, k) for (tall, dark), spans in fades.items()) + words
-    logo = [ln for ln in lines if ln["id"] == "close-2"]
+    logo = [ln for ln in lines if ln["id"] in ENDS]
     pic = ("[0:v]eq=contrast=1.05:saturation=1.08,format=gbrp,split[g0][g1];"
            f"[g1]scale=iw/4:ih/4:flags=area,gblur=sigma={3 * k:.2f},scale={width}:{height}:flags=bicubic,eq=brightness=-0.25:contrast=1.3,format=gbrp[bl];"
            f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/7,scale={TV},format=yuv420p,{words}"
@@ -323,7 +341,7 @@ def main():
         pic += "[pic]"
     pic += f"fade=t=in:st=0:d=0.6,fade=t=out:st={total - 1.2:.3f}:d=1.2,format=yuv420p[v]"
     subprocess.run(head + ["-filter_complex", pic, "-map", "[v]", "-map", "1:a", "-c:v", "libx264", "-preset", "ultrafast" if a.draft else "slow", "-crf", "30" if a.draft else "18",
-                           "-maxrate", "16M", "-bufsize", "24M", "-x264-params", "aq-mode=3:aq-strength=0.9", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
+                           "-maxrate", f"{16 * max(1, (height / 1080) ** 2):.0f}M", "-bufsize", f"{24 * max(1, (height / 1080) ** 2):.0f}M", "-x264-params", "aq-mode=3:aq-strength=0.9", "-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709",
                            "-color_trc", "bt709", "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.3f}", "-movflags", "+faststart", a.out], check=True)
     print(f"{a.out}: {total:.1f} s, {os.path.getsize(a.out) / 1e6:.1f} MB, {tc.loudness(a.out)} LUFS, {'with the voice' if said else 'NO VOICE YET (subtitles and music)'}{', shots too short' if short else ''}")
     for ln in lines:

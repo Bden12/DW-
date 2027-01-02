@@ -45,12 +45,14 @@ func _initialize() -> void:
 
 
 func _process(delta: float) -> bool:
+	if _fine > 1:
+		CameraRig.shake_scale = 0.25   # a full shake jumps between the pictures of one blended frame: double images
 	if not _own:
 		var done := super(delta)
 		_draws(rec_at > 0)
 		return done
 	_drawn += 1
-	frames = _drawn
+	frames = _drawn / _fine   # sixtieths, also when RATE draws more of them
 	if OS.get_environment("TIMES") != "" and frames % 7 == 0:
 		print("MS f", frames, " ", Time.get_ticks_msec(), " proc ", snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000, 1), " phys ", snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000, 1), " 3d off ", root.disable_3d)
 	if is_instance_valid(arena) and arena.player:
@@ -63,7 +65,7 @@ func _process(delta: float) -> bool:
 	if OS.get_environment("TIMES") != "" and rec_at > 0 and frames % 20 == 0:
 		print("FIGHT ", frames - rec_at, " hits ", _hits, " cd ", snappedf(arena.player._swing_cd, 0.01), " foes ", get_nodes_in_group("enemies").filter(func(e): return e.global_position.distance_to(arena.player.global_position) < 12.0).map(func(e): return "%s %d/%d" % [e.kind, e.hp, e.max_hp]))
 	if rec_at > 0 and _tick.is_valid():
-		_tick.call(maxf(float(frames - rec_at) / FPS, 0.0), delta)
+		_tick.call(maxf((float(_drawn) / _fine - rec_at) / FPS, 0.0), delta)
 	_draws(rec_at > 0)
 	if rec_at > 0 and frames >= rec_at + int(seconds * FPS):
 		Engine.time_scale = 1.0
@@ -116,12 +118,12 @@ func _in_camp() -> bool:
 # --- Setting a scene ------------------------------------------------------------------------------------
 
 func _frames(n: int) -> void:
-	for i in n:
+	for i in n * _fine:
 		await process_frame
 
 
 func _until(ok: Callable, most := 1500) -> bool:
-	for i in most:
+	for i in most * _fine:
 		if ok.call():
 			return true
 		await process_frame
@@ -843,6 +845,8 @@ func s_e_lode() -> void:
 	w.rotation.y = PI
 	w.target = pc
 	w._attack_timer = 999.0
+	w.max_hp *= 20.0   # one great blow would reach the end of a phase, where it raises the blue shell
+	w.hp = w.max_hp
 	await _frames(40)
 	_rec(func(tc: float, delta: float):
 		if not is_instance_valid(w):
@@ -852,7 +856,7 @@ func s_e_lode() -> void:
 			w.use("slam")
 		if tc > 2.4:
 			w._attack_timer = minf(w._attack_timer, 0.2)
-		w.hp = w.max_hp   # at a phase's end it raises the blue shell, which hides it
+		w.hp = w.max_hp
 		_fight(pc, delta, 3.0)
 		_ride(tc, delta, _between(pc, w, 0.5), [-26, 24, 14.0, 44, 1.8], [8, 20, 11.0, 40, 1.8]))
 
@@ -1042,7 +1046,9 @@ func s_c_title() -> void:
 	title.save_path = save
 	title.run_path = "user://showcase_none.json"
 	title.live = false
+	var size := root.size
 	root.add_child(title)
+	root.size = size   # the title applies the window settings; a recording can't change size once it has begun
 	await _frames(60)
 	title.ui._enter_menu()
 	await _frames(130)
@@ -1082,10 +1088,12 @@ func s_c_run() -> void:
 	_hide_signs(at, 14.0)
 	_clear_enemies(at, 300.0)
 	_put(pc, at, at + Vector3.RIGHT)
-	_foe_list([["Gristlehop", 3.0, 0.0], ["Gristlehop", 4.4, 1.8], ["Gristlehop", 4.8, -1.6], ["Rustcarapace", 7.0, 0.4]], at, 1.2, Enums.Mode.NORMAL, 4)
+	_foe_list([["Gristlehop", 3.0, 0.0], ["Gristlehop", 4.4, 1.8], ["Gristlehop", 4.8, -1.6], ["Rustcarapace", 7.0, 0.4]], at, 3.0, Enums.Mode.NORMAL, 4)
+	arena.director.set_process(false)
 	_rec(func(tc: float, delta: float):
 		arena.hud._log.hide()
-		arena.director._last_us = Time.get_ticks_usec() - int(delta * 1e6)   # a slow recording, and the run's clock is the real one
+		arena.director._last_us = Time.get_ticks_usec() - int(delta * 1e6)   # a slow recording, and the run's clock is the real one:
+		arena.director._process(delta)   # so it is stepped by hand
 		if tc > seconds * 0.5 and not _did.has("turn"):
 			_did["turn"] = true
 			arena.director.turn_weapon(pc)
