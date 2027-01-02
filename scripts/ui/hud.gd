@@ -42,7 +42,7 @@ var _xp: Bar
 var _status_row: HBoxContainer
 ## Enums.Status -> its UiIcon in the row.
 var _status_icons := {}
-var _meter_icons := {}
+var _meters := {}
 var _weapon_icon: UiIcon
 var _weapon: Label
 var _tech: Bar
@@ -1123,28 +1123,32 @@ func _update_statuses() -> void:
 			_status_icons.erase(k)
 
 
-## Step 735: what your boss Mythics count, after the statuses: a glyph that fills, and the number on it ("5/9").
+## Step 735: what your boss Mythics count, after the statuses: a glyph that fills, and the number beside it ("5/9", "READY").
 func _update_meters() -> void:
 	var seen := {}
 	for m: Dictionary in player.myth.meters():
 		seen[m.key] = true
-		var icon: UiIcon = _meter_icons.get(m.key)
-		if icon == null:
-			icon = UiIcon.make(m.icon, MythicPlay.PALE, STATUS_ICON)
-			_status_row.add_child(icon)
-			_meter_icons[m.key] = icon
-			var count := UiStyle.label(icon, "", 13, UiStyle.TEXT, null, 4)
-			count.name = "Count"
-			count.position = Vector2(STATUS_ICON * 0.35, STATUS_ICON * 0.5)
-		_status_row.move_child(icon, -1)
+		var box: HBoxContainer = _meters.get(m.key)
+		if box == null:
+			box = HBoxContainer.new()
+			box.add_theme_constant_override("separation", 4)
+			box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			box.add_child(UiIcon.make(m.icon, MythicPlay.PALE, STATUS_ICON))
+			UiStyle.label(box, "", 14, UiStyle.TEXT, null, 4).vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_status_row.add_child(box)
+			_meters[m.key] = box
+		_status_row.move_child(box, -1)
+		var full: bool = m.n >= m.of
+		var icon: UiIcon = box.get_child(0)
 		icon.set_sweep(float(m.n) / maxi(m.of, 1))
-		icon.glow = 1.0 if m.n >= m.of else 0.0
-		icon.modulate.a = 0.55 if m.n == 0 else 1.0
-		(icon.get_node("Count") as Label).text = "%d/%d" % [m.n, m.of]
-	for k in _meter_icons.keys():
+		if icon.glow != float(full):
+			icon.glow = float(full)
+			icon.queue_redraw()
+		(box.get_child(1) as Label).text = "READY" if full else "%d/%d" % [m.n, m.of]
+	for k in _meters.keys():
 		if not seen.has(k):
-			_meter_icons[k].queue_free()
-			_meter_icons.erase(k)
+			_meters[k].queue_free()
+			_meters.erase(k)
 
 
 ## Red rims a debuff on you (danger), blue a buff.

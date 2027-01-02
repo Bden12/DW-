@@ -146,6 +146,10 @@ func _draw() -> void:
 			draw_polyline(PackedVector2Array([c + Vector2(-k * 0.45, -k * 0.66), c + Vector2(-k * 0.62, k * 0.7), c + Vector2(k * 0.62, k * 0.7), c + Vector2(k * 0.45, -k * 0.66)]), col, w)
 			draw_line(c + Vector2(-k * 0.75, k * 0.86), c + Vector2(k * 0.75, k * 0.86), col, w * 1.6)
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -k * 0.4), c + Vector2(k * 0.24, k * 0.15), c + Vector2(0, k * 0.45), c + Vector2(-k * 0.24, k * 0.15)]), col)
+		"wave":   # step 735: a breaking wave over flat water
+			draw_arc(c + Vector2(-k * 0.05, k * 0.1), k * 0.75, PI, TAU * 0.93, 20, col, w * 1.5)
+			draw_arc(c + Vector2(k * 0.3, -k * 0.05), k * 0.35, -PI * 0.35, PI * 0.8, 14, col, w * 1.3)
+			draw_line(c + Vector2(-k, k * 0.75), c + Vector2(k, k * 0.75), col, w * 1.3)
 		"moss":   # step 413: a tuft of glowmoss, three beads of light on stalks
 			for v in [Vector2(-0.6, -0.15), Vector2(0, -0.6), Vector2(0.6, -0.05)]:
 				draw_line(c + Vector2(v.x * 0.35, 0.75) * k, c + v * k, col, w)
@@ -392,10 +396,6 @@ func _status_glyph(id: String, c: Vector2, k: float, w: float, col: Color) -> vo
 			if id == "st_poison":
 				draw_circle(c + Vector2(-k * 0.2, k * 0.25), w * 0.9, Color(0, 0, 0, 0.55))
 				draw_circle(c + Vector2(k * 0.22, k * 0.45), w * 0.7, Color(0, 0, 0, 0.55))
-		"wave":   # step 735: a breaking wave over flat water
-			draw_arc(c + Vector2(-k * 0.05, k * 0.1), k * 0.75, PI, TAU * 0.93, 20, col, w * 1.5)
-			draw_arc(c + Vector2(k * 0.3, -k * 0.05), k * 0.35, -PI * 0.35, PI * 0.8, 14, col, w * 1.3)
-			draw_line(c + Vector2(-k, k * 0.75), c + Vector2(k, k * 0.75), col, w * 1.3)
 		"st_chill", "st_numb":
 			for i in 3:
 				var d := Vector2.from_angle(PI / 2 + PI * i / 3.0) * k

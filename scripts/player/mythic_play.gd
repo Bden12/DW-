@@ -77,7 +77,7 @@ func struck(enemy: Combatant, result: Dictionary) -> void:
 	var dmg := float(result.get("damage", 0)) * (maxi(pc.weapon.pellets, 1) if not pc._shot.is_empty() else 1)   # the whole shot, not one pellet
 	if clean and _is_big(pull):
 		_break_wave(dmg)
-	if pc.weapon_item == null:
+	if pc.weapon_item == null or not pc.is_inside_tree() or not enemy.is_inside_tree():
 		return
 	match pc.weapon_item.perk:
 		WELLS:
@@ -191,7 +191,7 @@ func _count(n: int) -> void:
 
 
 func _break_wave(dmg: float) -> void:
-	if wave < int(num(NINTH, "need")) or not wears(NINTH):
+	if wave < int(num(NINTH, "need")) or not wears(NINTH) or not pc.is_inside_tree():
 		return
 	wave = 0
 	var r := num(NINTH, "radius")
