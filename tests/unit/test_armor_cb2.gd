@@ -199,7 +199,7 @@ func test_drops_and_chests_follow_the_pool() -> void:
 func test_armory_stocks_what_is_open() -> void:
 	eq(Shop.armory(false).entries.size(), 12)
 	var s := Shop.armory(true, ArmorPool.open(_cleared()))
-	eq(s.entries.size(), SliceContent.ARMOR_FAMILIES.size() * 3)
+	eq(s.entries.size(), SliceContent.ARMOR_FAMILIES.size() * 4)
 	for e in s.entries:
 		check(e.group in ["Cores", "Boards"], "grouped, so the page asks which first")
 

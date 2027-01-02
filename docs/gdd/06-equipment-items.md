@@ -148,8 +148,8 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - **Disk Shop**: HP, MP and Gate disks (Alpha, plus Beta once Hard is unlocked).
 - **Arms Dealer and Armory: a gold gamble (step 731, owner: "gamble gold sinks").** You pick the exact piece (a Gamma Longblade), and its rarity rolls when you pay: **Common 72%, Rare 21%, Epic 5.6%, Legendary 1.3%, Mythic 0.1%**
   (`Tuning.GAMBLE_WEIGHTS`), any of the five on any mode, Mythic on Normal too. The rest rolls as a drop's does (stat roll, affixes, perk, a granted spell on armor, a Mythic's unique), with at least one chip slot; never Prime, and never for Weapon Parts
-  (step 706: gold must not buy Prime levels). No bad-luck protection, and tries don't feed the drops' own. A try costs the grade's Common price x `Tuning.GAMBLE_PRICE`: x1 at Alpha (100 / 120, a new player's first swap), x1.5 above (Beta 600 / 675, Gamma 1,800 / 1,950).
-  Every weapon family is stocked, and every armor family your save can find, Alpha and Beta, Gamma once Hard is open. The shelf card says "Rarity ?", the odds, and how a plain Common compares. After paying you see the piece, with *Try again*, *Put it on* and *Sell it back* beneath (Epic and up asks first);
+  (step 706: gold must not buy Prime levels). No bad-luck protection, and tries don't feed the drops' own. A try costs the grade's Common price x `Tuning.GAMBLE_PRICE`: x1 at Alpha (100 / 120, a new player's first swap), x1.5 above (Beta 600 / 675, Gamma 1,800 / 1,950), and **Delta a flat 8,000 a try, weapon or armor** (step 737, owner; `Tuning.GAMBLE_GOLD`).
+  Every weapon family is stocked, and every armor family your save can find, Alpha and Beta, Gamma and Delta once Hard is open. The shelf card says "Rarity ?", the odds, and how a plain Common compares. After paying you see the piece, with *Try again*, *Put it on* and *Sell it back* beneath (Epic and up asks first);
   a Rare or better comes with a burst of rays, more the rarer. Code: `Shop.roll`, `GameMenus._gamble_page`.
 - **Chip Shop**: Alpha chips.
 - **Forge**: Prime weapon upgrades, salvage (break items into materials), and reroll. It never gambles.
@@ -163,7 +163,7 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 - **Forge stock (step 205):** the Forge sells Sapstones at 1,500 gold (`Shop.forge_stock`, type "material"), dear enough not to replace the Gate Siege. Never Weapon Parts (step 706): gold would buy Prime levels. `Shop.buy` refuses a type it can't hand over before taking gold.
 - **Four materials on Normal (step 706):** Weapon Parts (raise a Prime), Prime Hearts (from main bosses, GDD 07: +3, +6, +8, +10 and an Imprint), Sapstones (from a won siege: rerolls and Stir) and gold (Masterwork). They replace 22 family components, 7 boss cores, three Sapstone grades and the Bog Spore nobody could use. Older saves convert once on load (`Materials.convert_old`): a component is 4 Parts, a core a Heart, Rough / Clear / Radiant 1 / 3 / 9 Sapstones, and 10 left-over fodder points a Part. Bag > **Materials** lists what you have met, with what each is for, where it comes from and your next use of it. Grafting is gone; a chip grafted before keeps its graft.
 - **The Forge, piece first (step 707):** the first page is what you wear and your Primes (the weapon in hand on top, a tag says how many works you could pay for now), then *Another piece from the bag*. A piece's page (`GameMenus._forge_piece`) has every work it can take, each with its price or what it is short of, and where more comes from: raise the Prime, Masterwork, reroll, Imprint (from either end), and for a Mythic in the Overload the Aetherforge and Pure Cut. Chests, caches and schematics show only once you have one. Each material has its own icon (`Materials.icon`), the bag's Materials page says each one's source on its row, and the Compendium's material table is under *Forge, shops and money*.
-- **Curio Trader (step 165):** a camp stall beside the Mode Stone. Every return to camp is a new visit (`PlayerProgress.curio_visit`) with a new theme (a status, a weapon type or an armor family) and four Rare+ pieces with perks at 2.5x the normal price (`Tuning.CURIO_PREMIUM`), one of each. Its grade follows your modes but stops at `Tuning.SHOP_TOP_GRADE` (Gamma, step 197). The stock is a pure function of the visit number, so a reload shows the same stall; sold slots are saved (`curio_sold`, both default empty).
+- **Curio Trader (step 165):** a camp stall beside the Mode Stone. Every return to camp is a new visit (`PlayerProgress.curio_visit`) with a new theme (a status, a weapon type or an armor family) and four Rare+ pieces with perks at 2.5x the normal price (`Tuning.CURIO_PREMIUM`), one of each. Its grade follows your modes but stops at Gamma (`BuildTargets.grade_for`). The stock is a pure function of the visit number, so a reload shows the same stall; sold slots are saved (`curio_sold`, both default empty).
 
 ## Slice numbers (step 6)
 - **Bag:** 60 weapons and armor pieces, +15 for each difficulty mode unlocked (60 / 75 / 90 / 105; the highest unlocked counts, never the current mode; `PlayerProgress.bag_size`, `Tuning.BAG_PER_MODE`). A one-time HUD line announces the new size. Chips and disks stack and don't count toward the cap. Equipped gear stays in the bag and can't be sold. A Prime weapon (the first clear's one-time reward) goes in even over the cap, so it is never left behind.
@@ -175,35 +175,39 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 | Piece | Slot | Alpha stats | Archetype |
 |---|---|---|---|
 | Bark Plate | Core | +30 HP, +22 DEF (26 until step 724), +2 SPI, +50 Ground res; **signature** | The wall: blows hurt far less, specials don't |
-| Tide Mail | Core | +15 MP, +6 DEF, +18 SPI (24 until step 732), +8 WIS, +60 Water res; **signature** | The ward: specials and spells hurt far less, blows don't |
+| Tide Mail | Core | +6 DEF, +18 SPI, +8 WIS (+15 MP, +24 SPI and no WIS until steps 732-733), +60 Water res; **signature** | The ward: specials and spells hurt far less, blows don't |
 | Cinder Coat | Core | +5 STR (10 until step 732), +10 DEF, +6 SPI, +60 Fire res; **signature** | The striker: hits harder, guards middling |
-| Scout Board | Board | +8 SPD, **Haste +5%** swing and run speed (6 / 7 / 8 / 9 / 10 / 12% by grade, `Tuning.ARMOR_HASTE`; stacks with the weapon's archetype bonus) | Speed |
-| Sage Board | Board | +15 MP, +8 WIS | Spells |
+| Scout Board | Board | +8 SPD, **Haste +2%** swing and run speed (3 / 3 / 4 / 4 / 5 / 6% by grade, `Tuning.ARMOR_HASTE`; 5 to 12% until step 733; stacks with the weapon's archetype bonus); **link** | Speed |
+| Sage Board | Board | +15 MP, +8 WIS; **link** | Spells |
 | Bulwark Board | Board | +32 HP (40 until step 724), +5 DEF; **link** | Health |
 | Storm Harness (step 510) | Core | +4 STR, +6 DEF, +10 SPI, +4 SPD, +60 Thunder res, **Crit +2%** (2 to 5% by grade; 4 to 10% until step 732); **signature** | Crits, quick blows |
 | Gloam Shroud (step 510) | Core | +25 HP, +6 DEF, +12 SPI, +60 Dark res; **signature** | Damage over time |
-| Catalyst Board (step 510) | Board | +6 SPI, +4 WIS, **statuses you apply last 10% longer** (10 to 16%) | Reactions |
+| Catalyst Board (step 510) | Board | +6 SPI, +4 WIS; **link** (until step 733 statuses also lasted 10 to 16% longer) | Reactions |
 | Siege Board (step 510) | Board | +2 STR (6 until step 724), +3 DEF, **charging 8% faster** (8 to 18%); **link** | Charged blows |
-| Longsight Board (step 511) | Board | +5 STR, +3 SPD, **moving while aiming a gun +20%** (every grade) | Guns |
+| Longsight Board (step 511) | Board | +2 STR (5 until step 733), +3 SPD, **moving while aiming a gun +20%** (every grade); **link** | Guns |
 | Bloodrust Cage (step 511) | Core | +6 STR (16 until step 724), +4 DEF, no resistance, no gear spell; **signature** | Low HP, charged blows |
 
 - **Where the later families come from (step 510, `ArmorPool`).** Everything after the first six opens with the first Spire Leviathan clear, as relic slot 2 does: drops, the Armory,
   goal chests, Fault caches and the Curio Trader. From then on a region's armor drops lean 3 to 1 to its own two (`RegionDef.armor`): Saltmere Siege and Scout, Gloamfen Gloam Shroud and
   Catalyst, Aetherworks Storm Harness and Longsight, Skyreach Bloodrust and Sage. Past 24 rows the Armory asks for cores or boards first. The Curio Trader is about armor as often as before.
 - All 12 families are built (steps 507 to 511) and measured (step 519: GDD 22 "Armor builds"; no number changed).
-- **Armor links (steps 724 and 732, PLAN-armor-links AL3 and AL4).** The core makes something (its **signature**), the board decides what you do with it (its **link**). Fixed on every piece of the family, shop pieces too; the rolled
+- **Armor links (steps 724, 732 and 733, PLAN-armor-links AL3 and AL4).** The core makes something (its **signature**), the board decides what you do with it (its **link**). Fixed on every piece of the family, shop pieces too; the rolled
   perk comes on top. Numbers in `Tuning.ARMOR_LINK`, words and rules in `ArmorLinks`, the fight in `LinkPlay`. A board answers to `BuildEvents.SIGNATURE`, never to a named core, so the other families join by getting a row and firing it.
 
   | Piece | What it does (shares of max HP) | Key stat: what it raises |
   |---|---|---|
   | Bark Plate | a guarded blow raises a ward of 3% (once a second at most, after the blow), a parry 6%, up to 9% | DEF: the ward and its limit |
   | Bloodrust Cage | a charged blow or shot costs 5% (never your last), hits 15% harder and Bleeds at a third of full strength | HP: the harder blow and the Bleed |
-  | Tide Mail (732) | a parry catches the attacker and everything within 5 m for 5 s: dragged in by 2.5 m (a boss stays), Chilled, and your blows, shots and spells hit it 20% harder | SPI: the extra damage |
+  | Tide Mail (732) | a parry catches the attacker and everything within 5 m for 5 s: dragged in by 2.5 m (a boss stays), Chilled, and your blows, shots and spells hit it 15% harder | SPI: the extra damage |
   | Cinder Coat (732) | a finisher, charged blow or charged shot sears what it hits for 25% of its damage again over 3 s, and Burns at a third of full strength | STR: the searing |
   | Storm Harness (732) | every 5th blow, shot or spell that lands calls a bolt worth 14% of all that those five dealt; half of it leaps to one more enemy within 7 m; both are Shocked | SPD: the bolt |
   | Gloam Shroud (732) | every 5th blow, shot or spell that lands leaves venom worth 16% of all that those five dealt, over 6 s, and a stack of Poison at a third | HP: the venom |
   | Bulwark Board | the signature also adds a ward of 4% (a parry 8%), with room for 12% more; a finisher or charged blow that lands spends up to 8%, +7% damage for each 1% | DEF: the blow |
   | Siege Board | the signature fills 20% of your next charge and makes that blow 15% harder (a parry, or two signatures: twice both); raising the guard keeps the charge you hold | STR: the blow |
+  | Scout Board (733) | the signature Hastens you for 3 s (a parry 6 s); while Hastened, by this or anything else, +5% crit chance and +10% crit damage | SPD: both crit bonuses |
+  | Sage Board (733) | a spell that hits sets off the core's signature, at most every 4 s (Tide gathers round the target, Bloodrust asks no blood); each signature makes your next damaging spell 30% harder (a parry 60%) | WIS: the spell |
+  | Catalyst Board (733) | after a signature, your next reaction makes the blow, shot or spell after it 90% harder (a parry: the next two reactions) | SPI: the blow |
+  | Longsight Board (733) | the signature marks what it touches for 6 s; your shots and wand bolts hit marked enemies 18% harder | SPD: the shots |
 
   - **Key stat:** only that piece's own % affixes count (no chips, no other piece), so the card can say its own number. An average roll adds 45% at every grade (Bulwark 75%), +100% at most.
   - **Order:** a charged blow spends the old ward first and raises the new one after, so paying blood leaves a ward up. A miss spends no ward. Everything one blow strikes gets the same bonus.

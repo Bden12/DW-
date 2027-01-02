@@ -1763,11 +1763,10 @@ const ARMOR_RES_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
 ## Step 128: the Scout Board's haste, by grade: a direct share added to swing / shot / wind-up speed
 ## and run speed (flat SPD was divided by 1000-2000 and could not be felt). Stacks with the weapon's
 ## archetype bonus (ARCHETYPE_SPD).
-const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
+const ARMOR_HASTE := [0.02, 0.03, 0.03, 0.04, 0.04, 0.05, 0.06]   # step 733: halved (5 to 12%) for its link
 ## Step 507: a family's built-in bonus (ArmorDef.bonus): a share by grade, and how the item page says it.
 const ARMOR_BONUS := {
 	&"crit": {"v": [0.02, 0.02, 0.03, 0.03, 0.04, 0.04, 0.05], "text": "Crit chance +%d%%"},
-	&"status_secs": {"v": [0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16], "text": "Statuses you apply last +%d%% longer"},
 	&"charge": {"v": [0.08, 0.09, 0.10, 0.12, 0.14, 0.16, 0.18], "text": "Charging +%d%% faster"},
 	&"aim_speed": {"v": [0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20], "text": "Moving while aiming +%d%%"},
 }
@@ -1846,11 +1845,15 @@ const PERK := {
 const ARMOR_LINK := {
 	"Bark Plate": {"stat": Enums.Stat.DEF, "v": 0.03, "cap": 0.09},                    # ward from a guarded blow, and the most it holds
 	"Bloodrust Cage": {"stat": Enums.Stat.HP, "cost": 0.05, "v": 0.15, "bleed": 0.33},  # a charged blow's price, +damage, share of a full Bleed
-	"Tide Mail": {"stat": Enums.Stat.SPI, "v": 0.20, "secs": 5.0, "radius": 5.0, "pull": 2.5},   # step 732: +damage from you to what a parry caught, how long, how far it reaches and drags
+	"Tide Mail": {"stat": Enums.Stat.SPI, "v": 0.15, "secs": 5.0, "radius": 5.0, "pull": 2.5},   # step 732: +damage from you to what a parry caught, how long, how far it reaches and drags
 	"Cinder Coat": {"stat": Enums.Stat.STR, "v": 0.25, "secs": 3.0},                      # share of a finisher or charged blow it deals again, over secs
 	"Storm Harness": {"stat": Enums.Stat.SPD, "every": 5, "v": 0.14, "leap": 0.5, "radius": 7.0},   # blows between two bolts, a bolt's share of what they dealt, the leap's share of the bolt, how far it goes
 	"Gloam Shroud": {"stat": Enums.Stat.HP, "every": 5, "v": 0.16, "secs": 6.0},          # share of what the blows dealt that the venom deals again, over secs
 	"Bulwark Board": {"stat": Enums.Stat.DEF, "v": 0.04, "cap": 0.12, "spend": 0.08, "per": 7.0, "roll": 0.75},   # ward a signature, its room, the most a blow spends, +damage for each 1.0 of max HP spent; its rolls count for more, as it only pays on finishers and charged blows
+	"Scout Board": {"stat": Enums.Stat.SPD, "secs": 3.0, "v": 0.05, "crit_dmg": 0.10},   # step 733: s of Hastened a signature (a parry twice), +crit chance and +crit damage while Hastened
+	"Sage Board": {"stat": Enums.Stat.WIS, "cd": 4.0, "v": 0.30, "secs": 8.0},          # s between two signatures a spell sets off, +damage of the next spell, how long it waits
+	"Catalyst Board": {"stat": Enums.Stat.SPI, "v": 0.90, "secs": 5.0},                 # +damage of the blow after a reaction, how long it waits
+	"Longsight Board": {"stat": Enums.Stat.SPD, "v": 0.18, "secs": 6.0},                # shots at a marked enemy, how long a mark lasts
 	"Siege Board": {"stat": Enums.Stat.STR, "fill": 0.20, "v": 0.15},                  # share of a charge a signature fills, +damage of that blow
 }
 const LINK_STATUS := 0.33      # how much of a full Burn or Poison a signature leaves beside its own damage (a reaction it sets off is whole)
@@ -2015,9 +2018,9 @@ const AFFIX_STAT_BASE := {"hp": 30.0, "stat": 5.0, "res": 25.0, "crit": 0.02}
 const PRICE_WEAPON := [100, 400, 1200, 3000, 6500, 12000, 20000]
 const PRICE_ARMOR := [120, 450, 1300, 3200, 7000, 13000, 22000]
 const PRICE_CHIP := [150, 900, 4000, 12000]
-## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
-## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
-const SHOP_TOP_GRADE := Enums.Grade.GAMMA
+## The Arms Dealer and the Armory sell gear up to this grade and no higher, whatever modes are open: Delta since step 737 (owner;
+## Gamma since step 197), from Hard. The Curio Trader still ends at Gamma (BuildTargets.grade_for). GDD 06, GDD 10.
+const SHOP_TOP_GRADE := Enums.Grade.DELTA
 ## Step 731 (owner): the Arms Dealer and the Armory are a gamble. You pick the piece, the rarity rolls when you pay (`Shop.roll`),
 ## any of the five on any mode. Chance in % by Rarity, a shade under a plain drop's (RARITY_WEIGHTS); no bad-luck protection.
 const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
@@ -2025,6 +2028,8 @@ const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
 ## a try is 1,800-1,950 gold: a Hard clear (~35,000) is about 19 tries, 1 in 3.6 of them Rare or better; the average piece sells for under a
 ## quarter of its price, so buying to sell always loses (test_step731).
 const GAMBLE_PRICE := [1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
+## Step 737 (owner: "the gamble would start at 8k each"): grades with a flat price a try instead, weapons and armor alike.
+const GAMBLE_GOLD := {Enums.Grade.DELTA: 8000}
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).

@@ -22,7 +22,7 @@ extends SceneTree
 ##       foe=guard|parry (step 724): every FOE_EVERY s the stage's middle regular lands a plain blow that you guard or parry, for GUARD_SECS of not hitting (every third is twice as hard and hits you);
 ##       `lost` is then the share of your HP those blows and your own prices took in a minute. Pair it with `boss`: a parried regular is stunned for good here.
 ##       rolls=2 | rolls=1:0 (step 732): that many average key-stat affixes, and no others, on every core and board (or core:board), with pairs=all. foes=5: a pack of five in front of
-##       you, their damage added up. play=cast: spells whenever one is ready, blows between (use form=ashveil kind=caster). `parry` alone is foe=parry.
+##       you, their damage added up. play=cast: spells whenever one is ready, blows between (use form=ashveil kind=caster, and secs=90: in 30 s one cast more or less is 10%). `parry` alone is foe=parry.
 ##       A hit looks at every enemy, so many fights in one world are slow: run it as `part=1/3` ... `part=3/3` side by side (about 80 s).
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -36,7 +36,7 @@ extends SceneTree
 ## so a fight reads the same alone or beside twenty others. On the clock a real fight lasts about a tenth longer: its own freezes.
 ## Not counted here: spells (their own page), parries, kill triggers (the enemy never dies), and movement.
 
-const SECS := 30.0
+var SECS := 30.0   # secs=N: a longer fight, for casters (in 30 s one cast more or less is 10%)
 const KINDS := {
 	"saltmere": ["Gullrake", "Gristlehop", "Siltmaw", "Stormwing", "Reedlash", "Mirebulb", "Hexlantern", "Tidepot", "Rustcarapace"],
 	"gloamfen": Encounter.REGION2_KINDS, "aetherworks": Encounter.REGION3_KINDS, "skyreach": Encounter.REGION4_KINDS}
@@ -110,6 +110,7 @@ func _go() -> void:
 	fill = opt.get("chips", "")
 	foes = int(opt.get("foes", "1"))
 	seeds = int(opt.get("seeds", "3"))
+	SECS = float(opt.get("secs", "30"))
 	if opt.has("rolls"):
 		var n: PackedStringArray = String(opt.rolls).split(":")
 		rolls = [int(n[0]), int(n[-1])]

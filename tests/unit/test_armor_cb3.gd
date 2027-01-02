@@ -53,10 +53,9 @@ func test_both_are_boards_with_their_bonus() -> void:
 	var cat := SliceContent.armor("Catalyst Board", Enums.Grade.OMEGA)
 	var siege := SliceContent.armor("Siege Board")
 	eq([cat.slot, siege.slot], [ArmorDef.Slot.BOARD, ArmorDef.Slot.BOARD])
-	near(cat.bonus_value(&"status_secs"), 0.16)
+	eq(cat.bonus, &"", "step 733: its link instead of longer statuses")
 	near(siege.bonus_value(&"charge"), 0.08)
 	near(_player("Siege Board").charge_needed(), _player("Sage Board").charge_needed() / 1.08, 0.001)
-	check(GearItem.of_armor(cat).describe().contains("+16% longer"), "on the item page")
 
 
 func test_volatile() -> void:

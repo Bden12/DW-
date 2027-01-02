@@ -183,6 +183,8 @@ const SOUNDS := {
 	"finish_ricochet": 0.35, "finish_pierce": 0.5, "finish_scatter": 0.7, "finish_cluster": 0.5,
 	"finish_afterburst": 0.9, "finish_fire": 0.6, "finish_burst": 0.9, "hit_staff": 0.4,   # the last two: step 528
 	"finish_star": 0.6, "hit_wand": 0.3,   # step 535
+	# Step 730: a Prime weapon's every-4th-attack effect, the same chime over a body of each type's own (PrimeFx.sound).
+	"prime_slash": 0.6, "prime_blunt": 0.7, "prime_shot": 0.5, "prime_pierce": 0.5, "prime_crush": 0.8, "prime_blast": 0.7, "prime_force": 0.6, "prime_cast": 0.7,
 	# Step 10 polish (GDD 19): the Rotbloom heart's tell, burst and lash, its opening and rising, a
 	# spore sac popping, a rot cache growing, and building, upgrading and selling a ward at a plinth.
 	"rot_tell": 1.0, "rot_burst": 0.8, "rot_lash": 0.6, "heart_open": 1.1, "heart_rise": 2.2,
@@ -805,6 +807,40 @@ static func render(name: String, variant: int = 0) -> PackedFloat32Array:
 			_thump(buf, j.call(110.0), 45.0, j.call(0.14), 0.4)
 			_sweep_air(buf, rng, 0.0, j.call(0.3), j.call(600.0), j.call(2400.0), 0.7)
 			_noise_band(buf, rng, 0.0, j.call(0.18), 0.0, 700.0, 0.3)
+		"prime_slash":   # two blades of air, the second on the heels of the first
+			_prime_chime(buf, j)
+			_sweep_air(buf, rng, 0.0, j.call(0.26), j.call(1500.0), j.call(4800.0), 0.5)
+			_sweep_air(buf, rng, 0.09, j.call(0.26), j.call(1900.0), j.call(5600.0), 0.35)
+		"prime_blunt":   # a struck gong's low edge, rolling out
+			_prime_chime(buf, j)
+			_thump(buf, j.call(130.0), 55.0, j.call(0.16), 0.5)
+			_modal(buf, j.call(310.0), [1.0, 1.52, 2.31], [0.3, 0.2, 0.12], [0.3, 0.18, 0.1])
+			_noise_band(buf, rng, 0.0, j.call(0.25), 200.0, 1600.0, 0.3)
+		"prime_shot":   # a hard bright crack
+			_prime_chime(buf, j)
+			_transient(buf, rng, j.call(0.004), 3600.0, 0.8)
+			_noise_band(buf, rng, 0.0, j.call(0.12), 1800.0, 6000.0, 0.3)
+		"prime_pierce":   # a thin tear, falling as it flies off
+			_prime_chime(buf, j)
+			_transient(buf, rng, j.call(0.003), 4500.0, 0.6)
+			_chirp(buf, 0.0, j.call(3400.0), j.call(1300.0), 0.22, 0.2)
+		"prime_crush":   # stone splitting: a crack, a deep drop, rubble
+			_prime_chime(buf, j)
+			_transient(buf, rng, j.call(0.006), 1400.0, 0.8)
+			_thump(buf, j.call(85.0), 32.0, j.call(0.22), 0.4)
+			_grains(buf, rng, 0.05, j.call(0.5), 34, 3200.0, 0.5)
+		"prime_blast":   # a shell with more in it: a deep cough and a rising hiss
+			_prime_chime(buf, j)
+			_thump(buf, j.call(105.0), 42.0, j.call(0.18), 0.5)
+			_sweep_air(buf, rng, 0.02, j.call(0.4), j.call(700.0), j.call(3200.0), 0.4)
+		"prime_force":   # a soft deep push of air
+			_prime_chime(buf, j)
+			_thump(buf, j.call(115.0), 48.0, j.call(0.13), 0.35)
+			_sweep_air(buf, rng, 0.0, j.call(0.28), j.call(500.0), j.call(2000.0), 0.6)
+		"prime_cast":   # glass struck high, its notes falling
+			_prime_chime(buf, j)
+			_modal(buf, j.call(1480.0), [1.0, 2.0, 2.98], [0.3, 0.2, 0.12], [0.2, 0.12, 0.07])
+			_chirp(buf, 0.03, j.call(2900.0), j.call(1450.0), 0.3, 0.08)
 		"finish_ricochet":
 			# A bullet glancing off: a bright ping falling in pitch as it flies away.
 			_transient(buf, rng, j.call(0.003), 3500.0, 0.6)
@@ -2225,6 +2261,13 @@ static func _chirp(buf: PackedFloat32Array, start: float, f0: float, f1: float, 
 		var u := float(i - s) / n
 		phase += TAU * lerpf(f0, f1, u) / RATE
 		buf[i] += sin(phase) * sin(u * PI) * gain
+
+
+## The two notes every Prime effect shares (step 730): a fifth, the second a breath later. Quiet, under the type's own body.
+static func _prime_chime(buf: PackedFloat32Array, j: Callable) -> void:
+	var f: float = j.call(1046.0, 0.02)
+	_ring(buf, 0.0, f, 0.16, 0.16)
+	_ring(buf, 0.045, f * 1.5, 0.24, 0.2)
 
 
 ## A soft bell tone from `start`: a sine and a quiet octave with a click-free attack and a decay.

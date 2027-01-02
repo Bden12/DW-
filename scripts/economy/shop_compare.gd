@@ -86,10 +86,10 @@ static func real_changes(p: PlayerProgress, form: CreatureFormDef, g: GearItem, 
 
 ## The sums that lead on armor: plain weapon hits, and how much you can take before you fall. Perks are not in them.
 const LEADS := {"_dmg": "weapon damage, perks aside", "_blows": "toughness against blows", "_specials": "toughness against specials and spells"}
-const NAMES := {"CRIT": "crit", "HASTE": "swing and run speed", "CHARGE SPEED": "charge speed", "STATUS TIME": "status time", "AIM": "speed while aiming",
+const NAMES := {"CRIT": "crit", "HASTE": "swing and run speed", "CHARGE SPEED": "charge speed", "AIM": "speed while aiming",
 	"POWER": "weapon damage (chips)", "FOCUS": "spell power", "LEECH": "leech", "GLASS": "damage taken (glass)"}
-const BUILT_IN := {"CHARGE SPEED": &"charge", "STATUS TIME": &"status_secs", "AIM": &"aim_speed"}   # Tuning.ARMOR_BONUS keys
-const SHARES := ["CRIT", "HASTE", "CHARGE SPEED", "STATUS TIME", "AIM", "POWER", "FOCUS", "LEECH", "GLASS"]
+const BUILT_IN := {"CHARGE SPEED": &"charge", "AIM": &"aim_speed"}   # Tuning.ARMOR_BONUS keys
+const SHARES := ["CRIT", "HASTE", "CHARGE SPEED", "AIM", "POWER", "FOCUS", "LEECH", "GLASS"]
 
 
 ## Your numbers in `eq`. Keys starting "_" are the LEADS sums; shares are in %.

@@ -3160,7 +3160,7 @@ static func item_shape(g: GearItem) -> Node3D:
 
 ## A second pass on the steel (slots metal and edge): two more draws, only on a weapon that has a layer.
 static func dress_layers(root: Node3D, g: GearItem) -> void:
-	if not g.is_ascended() and not g.aetherforged and not DeepGear.is_deep(g):
+	if not g.is_ascended() and not g.aetherforged and not DeepGear.is_deep(g) and not g.prime:
 		return
 	var mi := root.get_node_or_null("Mesh") as MeshInstance3D
 	if mi == null:
@@ -3175,10 +3175,42 @@ static func dress_layers(root: Node3D, g: GearItem) -> void:
 	m.set_shader_parameter("lantern", 1.0 if DeepGear.is_deep(g) else 0.0)   # step 676
 	m.set_shader_parameter("axis", Vector3(0, -1, 0) if worn else Vector3(0, 0, -1))
 	m.set_shader_parameter("reach", maxf(-box.position.y if worn else -box.position.z, 0.2))
+	if g.prime:   # step 730
+		var span := _steel_span(mi.mesh as ArrayMesh, worn)
+		m.set_shader_parameter("prime", 1.0 if g.prime_level < Tuning.PRIME_MAX_LEVEL else 2.0)
+		m.set_shader_parameter("bands", 1.0 + PrimeUpgrade.effects_unlocked(g.prime_level))
+		m.set_shader_parameter("steel_from", span.x)
+		m.set_shader_parameter("steel_to", span.y)
 	for slot in ["metal", "edge"]:
 		var mat := weapon_slot_material(root, slot)
 		if mat:
 			mat.next_pass = m
+
+
+## The layer pass a weapon made by `item_shape` wears, or null.
+static func layer_material(root: Node3D) -> ShaderMaterial:
+	for slot in ["metal", "edge"]:
+		var mat := weapon_slot_material(root, slot)
+		if mat and mat.next_pass is ShaderMaterial:
+			return mat.next_pass
+	return null
+
+
+static var _spans := {}
+
+## Where a weapon's steel starts and ends, in metres from the grip: a hammer's is all at its head.
+static func _steel_span(mesh: ArrayMesh, worn: bool) -> Vector2:
+	if mesh == null:
+		return Vector2(0.2, 1.2)
+	if not _spans.has(mesh):
+		var box := AABB()
+		for i in mesh.get_surface_count():
+			if _slot_base(_surface_slot(mesh, i)) in ["metal", "edge"]:
+				var one := ArrayMesh.new()
+				one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, mesh.surface_get_arrays(i))
+				box = one.get_aabb() if box.size == Vector3.ZERO else box.merge(one.get_aabb())
+		_spans[mesh] = Vector2(-box.end.y, -box.position.y) if worn else Vector2(-box.end.z, -box.position.z)
+	return _spans[mesh]
 
 
 ## Frees a model at once, also one made this same frame. The renderer looks a new model over on its next update,
