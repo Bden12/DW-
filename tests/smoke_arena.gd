@@ -880,6 +880,10 @@ func _field_phase(player: PlayerController) -> void:
 		_ride_bot.step(player, player.ride, _last_delta, _step_to)
 		return
 	var nearest := _nearest_enemy(player, 22.0)
+	if f is SaltmereFlats and _on_course(player.global_position) and Engine.get_physics_frames() % 15 == 0:
+		var it := _nearest_item(player, 16.0)
+		print("DBG %.1f wp %d link %s phase %s pos %s enemy %s item %s falls %d" % [_game_time, _fwp, _field_route[_fwp].get("link", "-") if _fwp < _field_route.size() else "-", _jump_bot.phase, player.global_position.snappedf(0.1),
+			"%s %s" % [nearest.get("kind"), nearest.global_position.snappedf(0.1)] if nearest else "-", "%s %s" % [it.loot.get("name"), it.global_position.snappedf(0.1)] if it else "-", _jump_bot.fell])
 	if nearest:
 		_fight(player, nearest)
 		return
