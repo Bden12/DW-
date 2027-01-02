@@ -559,6 +559,7 @@ read true: a Normal clear covers early rerolls, a first Prime switch and a hub s
 **The gear shops gamble (step 731).** Owner: the Arms Dealer and the Armory should stay useful, as gold sinks where you pick the piece and its rarity rolls. A Gamma try is 1,800-1,950 gold, so a Hard clear (~35,000) is about 19 tries: about 4 Rares and
 1 Epic of the exact family you want, and a Legendary or better about every 4 clears (1.4%, ~129,000 gold; near a Mk 10 at 81,600). Per Rare-or-better that is 5.4x the Common price against the Curio Trader's 5x for one you can see first, so the Curio stays the sure buy and this the targeted one.
 The average try sells back for 34% of an Alpha's price, 23% above: a loss by design (`test_step731` keeps it under 40%). Worked out, not measured: the bots don't gamble.
+**Delta (step 737, owner):** from Hard, 8,000 a try, so a Hard clear is about 4 tries: a Rare or better nearly every clear, an Epic or better about every 3, a Legendary or better about every 16. The average try sells back for 13%.
 
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the

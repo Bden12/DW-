@@ -169,6 +169,7 @@
 | Prime Hearts rarer, Prime effects fixed | Step 727 (owner: "build the prime heart change and fix the broken effects"; [PLAN-primes](../PLAN-primes.md) PR1, PR2): at most one Heart a kill, after a boss's first kill only with its part broken; a relic's split and the +10 add up (five rounds, not nine), Longblade's extra waves at 25% on one enemy, a +3 of its own for the Rifle, Blunt's +6 works on bosses, Crush pays on finishers, +6 crit damage 40% ([04](04-weapons-tech.md)) |
 | Modes judged against the end of the mode before | Step 728 (owner: "yes change it that way please"): new `*_step` targets replace "Hard about twice Normal"; Hard's start measures easier than Normal's end ([GDD 09](09-world-dungeons.md) "The scorecard and the tuner"). The balance lab copies `art/` too |
 | The gear shops gamble | Step 731 (owner: "gamble gold sinks"): the Arms Dealer and the Armory sell the piece you pick and roll its rarity when you pay, mostly Common, rarely anything up to Mythic; a result page to try again, wear or sell back ([06](06-equipment-items.md) Shops, [22](22-builds.md) Economy targets) |
+| Delta in the gear shops | Step 737 (owner: "hard can start selling Delta items but the gamble would start at 8k each"): the Arms Dealer and the Armory stock Delta from Hard, 8,000 gold a try ([06](06-equipment-items.md) Shops) |
 
 ## Slice: what's out (on paper only)
 Very Hard, Overload, corruption, the other three starters, Apex forms, ROMs, Beta and Gamma chips, co-op, story cutscenes, music, ambience and UI sounds.
