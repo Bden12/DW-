@@ -17,7 +17,7 @@ extends SceneTree
 ##
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
 ##       each armor perk in turn (and the stacks in STACKS), against the same enemy. hp= holds the player at that share of HP (Red Line);
-##       chips=power (or keen, haste, focus) fills every core and board socket with Beta ones (step 723); `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one.
+##       chips=power (or keen, haste, focus) fills every core and board socket with Beta ones (step 723); `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one (mix=10: every tenth).
 ##       pairs (step 724): the four AL3 pairs bare, and each with one key-stat affix on its core, its board, both, and as many as it takes, instead of the perk rows. pairs=bare: no affixes at all. pairs=all: all 36 pairs, no perks.
 ##       foe=guard|parry (step 724): every FOE_EVERY s the stage's middle regular lands a plain blow that you guard or parry, for GUARD_SECS of not hitting (every third is twice as hard and hits you);
 ##       `lost` is then the share of your HP those blows and your own prices took in a minute. Pair it with `boss`: a parried regular is stunned for good here.
@@ -47,6 +47,7 @@ const POOL := 1.0e7    # the training enemy's HP: it never dies
 var line := &"pyrefang"
 var kind := &"crit"
 var play := "swing"
+var mix := 4             # play=mix: every so manieth blow is the charged one (mix=10: room for whole combos and their finishers, step 742)
 var slots: PackedStringArray = []
 var tap := false   # SPELLS with a staff: tap=1 taps its spells instead of holding for charged ones
 var cells: Array = []
@@ -92,6 +93,7 @@ func _go() -> void:
 	BuildStages.without = String(opt.get("without", "")).split(",", false)
 	BuildStages.prime_pick = int(opt.get("pick", "-1"))
 	play = opt.get("play", "charge" if line == &"magmaul" else "swing")
+	mix = int(opt.get("mix", "4"))
 	if opt.get("write", "") == "fixtures":
 		_write_fixtures()
 		quit(0)
@@ -170,7 +172,7 @@ func _go() -> void:
 				continue
 			if c.how == "free":
 				pc.caster.mp = pc.caster.max_mp
-			var release: bool = armor and (c.held or play == "mix" and int(c.get("swings", 0)) == 3)   # letting a full charge go doesn't wait for the tap's swing to end
+			var release: bool = armor and (c.held or play == "mix" and int(c.get("swings", 0)) == mix - 1)   # letting a full charge go doesn't wait for the tap's swing to end
 			if pc._swing_cd > 0.0 and not release or pc._cast_lock > 0.0 or c.hold > 0.0:
 				continue
 			if c.charging >= 0:   # a staff's hold is full: the spell goes
@@ -181,12 +183,12 @@ func _go() -> void:
 			if not c.how in ["swing", "own"] and not c.held and (c.how != "swing5" or t >= c.casts * 5.0) and _cast(c, t) or c.how in ["cast", "free"]:
 				continue
 			if play == "mix":   # two swings, then a held one
-				c.swings = (int(c.get("swings", 0)) + 1) % 4
+				c.swings = (int(c.get("swings", 0)) + 1) % mix
 				if c.swings == 0:
 					pc.charge_attack()
 				else:
 					pc.attack_once()
-					c.hold = _to_charge(pc) if c.swings == 3 else 0.0
+					c.hold = _to_charge(pc) if c.swings == mix - 1 else 0.0
 				continue
 			if play == "charge" and c.held:
 				pc.charge_attack()

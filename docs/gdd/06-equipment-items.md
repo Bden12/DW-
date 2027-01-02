@@ -121,13 +121,16 @@ Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2,
 
 ## Boss Mythics (step 735, [PLAN-boss-mythics](../PLAN-boss-mythics.md))
 Gear one boss drops and nothing else does, always Mythic, from Hard up (odds: GDD 07). Each is an existing family with a fixed **power** in place of the rolled perk
-(`BossMythics.ROWS`; a piece is one when `GearItem.perk` is an id from there). Built so far: the Spire Leviathan's six. The looks are the family's own until row BM7.
+(`BossMythics.ROWS`; a piece is one when `GearItem.perk` is an id from there). Built so far: the Spire Leviathan's six. Each has **a model of its own** (step 740), never its family's: `MythicLooks`, art README.
 - **Big blow:** a finisher, a charged blow or spell, and every 5th shot of a gun (`BOSS_MYTHIC_SHOT`), as a gun has no finisher.
 - **What a power makes sets nothing off** (`MythicPlay`, `pc.myth`): its damage is no hit, crit, kill or finisher, and the status its text names fires no STATUS event and no reaction.
 - A blocked blow still lays a well or a pool; the ninth wave and a lit tile wait for a clean one.
 - What lies on the floor (`MythicSpot`) goes when its weapon leaves your hand, when you fall, and when you are 60 m away. The oldest makes room.
 - The ninth wave's count is a glyph with its number after your statuses on the HUD.
 - **Numbers (`Tuning.BOSS_MYTHIC`) are first estimates, not measured yet** (row BM3).
+- **Take it home (step 741):** beat a piece's own boss with it worn or in hand and it rises to that mode's best grade, for certain and for nothing: Hard Delta, Very Hard
+  Epsilon, Nightmare Zeta, Overload 5 and up Omega (`BOSS_MYTHIC_OMEGA`). Each affix keeps its roll quality at the new size; the roll, perks, chips and layers stay. What you can't
+  use at the next grade yet is owed (`PlayerProgress.mythic_rises`, on the piece's page) and comes within a second of your being able to. Code: `BossMythics.owe` / `settle` / `raise`.
 - Debug builds: F6 drops every boss Mythic at your feet at the best grade you can use.
 
 ## Loadouts (step 382, UI polish U7)

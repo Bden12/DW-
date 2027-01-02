@@ -1,13 +1,12 @@
 """The boss Mythics' own models (docs/PLAN-boss-mythics.md "Looks"; skill item-economy): art/weapons/mythic/<id>.glb and
 art/armor/mythic/<id>.glb, <id> being the piece's row in scripts/items/boss_mythics.gd.
 
-    python build_mythics.py [id ...] [--peek out.png]     # with Blender's Python module (pip install bpy)
+    python build_mythics.py [id ...]     # with Blender's Python module (pip install bpy); MYTHIC_OUT=<dir> writes there instead of art/
 
 One strong silhouette a piece, made from a part of its boss or its arena, that could not pass for its family's. It keeps
 the family's grip, off-hand segment, reach and barrel line (the move sets and hit areas are the family's). One shape for
 every grade: the `dark` slot takes the grade's trim, and a part or two may be a `tier`. Slots and primitives are
-build_weapons'; armor parts and their spaces are armor_kit's. Colours live in `MythicLooks` (scripts/visuals/mythic_looks.gd);
-COLORS here is only the --peek's.
+build_weapons'; armor parts and their spaces are armor_kit's. Colours live in `MythicLooks` (scripts/visuals/mythic_looks.gd).
 """
 import math
 import os
