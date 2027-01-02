@@ -1793,9 +1793,11 @@ func swing() -> void:
 	_hit_pitch = pitch
 	_finishing = finisher
 	build.fire(BuildEvents.ATTACK, {"finisher": finisher})
+	links.begin()
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
 	if finisher and any_hit:
 		_heavy_spent()
+	links.over(finisher, false)
 	_finishing = false
 	_hit_pitch = 1.0
 	_prime_melee(mult)
@@ -1839,10 +1841,14 @@ func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
 	if how.get("echo", false):
 		t.popup_text("echo", Color(0.7, 0.9, 1.0))
 	links.bolt = how
+	if not how.get("echo", false):
+		links.begin()
 	var result := weapon_strike(t, mult)
 	links.bolt = {}
 	if _finishing or _charged_blow:
 		_spend_stoke()
+	if not how.get("echo", false):
+		links.over(_finishing or _charged_blow, _charged_blow, how)
 	if _charged_blow:
 		links.charged_landed()
 	_finishing = was[0]
@@ -2258,6 +2264,7 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	var ctx := {"enemy": enemy, "result": result, "charged": _charged_blow}
 	if pre.has("shot"):
 		ctx["shot"] = _shot
+	links.struck(enemy, result)
 	build.fire(BuildEvents.HIT, ctx)   # family and element statuses ride this (rules from _sync_build_rules)
 	if result.crit:
 		build.fire(BuildEvents.CRIT, ctx)
@@ -2282,8 +2289,6 @@ func weapon_strike(enemy: Combatant, mult: float, can_block: bool = true, sure_c
 	result["wtype"] = weapon.type   # step 219: Blunt and Crush chip a robot's plates twice as hard
 	result["heavy"] = _charged_blow or _finishing   # a sub-thump under it. Step 613: the blow itself, not `mult` (a strong build thumped on every jab)
 	result["sfx_pitch"] = _hit_pitch
-	if _finishing and _perk(&"kindle") and not result.blocked and rng.randf() < ArmorPerks.value(&"kindle"):
-		inflict(enemy, Enums.Status.BURN, result.damage)
 	enemy.receive(result, self)
 	_perk_after_hit(enemy, result)
 	if enemy.is_dead():
@@ -2448,7 +2453,9 @@ func _land_round(pull: Dictionary, strike: Callable) -> void:
 	var was_charged := _charged_blow
 	_shot = pull
 	_charged_blow = pull.charged
+	links.begin()
 	strike.call()
+	links.over(pull.charged, pull.charged, pull)
 	_shot = was_shot
 	_charged_blow = was_charged
 
@@ -2704,9 +2711,11 @@ func charge_attack() -> void:
 	if weapon.type == Enums.WeaponType.CAST:   # step 528: with no spell to let go, the staff's own blast, all round you
 		arc = 360.0
 		_burst_look(weapon.reach * 1.15)
+	links.begin()
 	var any := _melee_hits(mult, weapon.reach * 1.15, arc)
 	if any:
 		_heavy_spent()
+	links.over(true, true)
 	if _perk(&"groundbreaker"):
 		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -3160,6 +3169,8 @@ func spell_strike(enemy: Combatant, s: SpellDef, boost: float = 1.0, echo: bool 
 		inflict(enemy, build.spell_status(s.status) as Enums.Status, result.damage, s.stacks, true, s.status_secs)
 	var sctx := {"enemy": enemy, "result": result, "spell": s, "echo": echo, "mp_at": mp_at}
 	build.fire(BuildEvents.SPELL_HIT, sctx)
+	if not echo:
+		links.spell_hit(enemy, float(result.damage), _spells_cast)   # step 732
 	if spell_crit and result.crit:
 		build.fire(BuildEvents.CRIT, sctx)
 	result["sfx"] = SfxHits.spell_sound(s.element)
@@ -3531,13 +3542,11 @@ func _parry(e: Enemy) -> void:
 func _parry_reward(e: Enemy, at: Vector3) -> void:
 	parries += 1
 	build.fire(BuildEvents.PARRY, {"enemy": e})
-	links.parried()
+	links.parried(e)
 	if _perk(&"ebb"):
 		heal(max_hp * ArmorPerks.value(&"ebb"))
 	if _perk(&"riptide"):
 		_riptide_t = ArmorPerks.value(&"riptide", "secs")
-	if _perk(&"undertow"):
-		_undertow()
 	if progress:
 		progress.add_kill(&"parry")
 	var step := clampi(_chain - 1, 0, Tuning.PARRY_CHAIN_PITCH.size() - 1)
@@ -3911,25 +3920,6 @@ func _groundbreaker() -> void:
 			c.stun(ArmorPerks.value(&"groundbreaker", "stun"), "Knocked down!")
 
 
-## Undertow: a parry drags regular enemies within reach in towards you and Chills them.
-func _undertow() -> void:
-	if not is_inside_tree():
-		return
-	var r := ArmorPerks.value(&"undertow", "radius")
-	_show_ring(r, Color(0.5, 0.75, 1.0))
-	Sfx.play("whoosh_heavy", global_position + Vector3(0, 1, 0), -8.0, 0.7, true)
-	for e in get_tree().get_nodes_in_group("enemies"):
-		var c := e as Enemy
-		if c == null or c.is_dead() or c.global_position.distance_to(global_position) > r + c.hit_radius():
-			continue
-		if c.boss_rank == "":
-			var to := global_position - c.global_position
-			to.y = 0.0
-			var room := maxf(to.length() - 1.2 - c.hit_radius(), 0.0)
-			c.move_and_collide(to.normalized() * minf(room, ArmorPerks.value(&"undertow", "pull")))
-		inflict(c, Enums.Status.CHILL)
-
-
 ## Ember Trail: for a few seconds after a kill, your steps drop embers; an enemy on one burns.
 func _tick_embers(delta: float) -> void:
 	for i in range(_embers.size() - 1, -1, -1):
@@ -4003,11 +3993,12 @@ func heal(amount: float) -> void:
 ## reaction or area makes itself, so reactions never chain. Returns what apply_status did, or
 ## "reaction".
 func inflict(enemy: Combatant, kind: Enums.Status, hit_damage: float = 0.0, add_stack: bool = true,
-		react: bool = true, seconds: float = -1.0) -> String:
+		react: bool = true, seconds: float = -1.0, share: float = 1.0) -> String:
 	if enemy == null or enemy.is_dead():
 		return ""
-	if react and Reactions.try(self, enemy, kind, hit_damage):
+	if react and Reactions.try(self, enemy, kind, hit_damage, share):
 		return "reaction"
+	hit_damage *= share   # step 732: a weak status still sets off a whole reaction
 	if build != null:   # step 241: tree mods on the statuses you apply (Gnash, Lingering Flame, Flash Point, Hamstring)
 		var sctx := {"enemy": enemy, "by_spell": spell_landing}
 		var stretch := build.mod(BuildEvents.MOD_STATUS_SECS, sctx, kind)
