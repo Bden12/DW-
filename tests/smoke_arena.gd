@@ -1092,6 +1092,13 @@ func _field_phase(player: PlayerController) -> void:
 					&"rockslide", &"burrow":
 						if not ev.node.is_cleared():
 							return
+						if ev.has("ore"):   # step 720: the slide's prize is under the seam, and both throw it up a moment after the fight
+							if is_instance_valid(ev.ore) and ev.ore.live:
+								player.global_position = ev.ore.global_position + Vector3(0, 0.1, 1.6)
+								ev.ore.strike()
+								return
+						if not ev.has("reward_chest"):
+							return
 					&"satchel":
 						# Step 513: wake it, hit the true mound each time it is up, then see to the thief.
 						var h: HoardRunner = ev.node

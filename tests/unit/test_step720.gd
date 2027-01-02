@@ -61,6 +61,8 @@ func test_every_event_you_beat_gives_a_piece() -> void:
 					ev.ore.broken.emit()
 				var c = ev.get("reward_chest", ev.get("chest"))
 				check(c is Chest and String(c.loot_table).begins_with("event"), "%s: %s gives a piece" % [script.ID, ev.kind])
+				if c is Chest:
+					check(f.open_at(c.position), "%s: %s's chest lands where you can walk (%s)" % [script.ID, ev.kind, c.position])
 			TestCase.tree.root.remove_child(f)
 			f.free()
 

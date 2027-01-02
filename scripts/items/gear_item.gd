@@ -194,6 +194,33 @@ func leech() -> float:
 	return chip_sum(ChipDef.Family.LEECH)
 
 
+## Step 718: the card's one big number: {"key", "value", "text"}. ATK on a weapon, its family's own on armor (never "0 HP" on a board).
+func headline() -> Dictionary:
+	var key: String = "ATK" if is_weapon() else SliceContent.ARMOR_HEADLINE.get(armor.family, "DEF")
+	var v := figure(key)
+	return {"key": key, "value": v, "text": "+%d%%" % roundi(v) if SHARES.has(key) else str(roundi(v))}
+
+
+## The headline keys that are shares (shown as "+5%").
+const SHARES := ["CRIT", "HASTE", "STATUS TIME", "CHARGE SPEED"]
+
+
+## What this piece alone gives of `key`: a stat's short name, ATK, or one of SHARES in %.
+func figure(key: String) -> float:
+	match key:
+		"ATK":
+			return shown_atk()
+		"CRIT":
+			return (crit_bonus() + (0.0 if is_weapon() else armor.bonus_value(&"crit"))) * 100.0
+		"HASTE":
+			return (chip_sum(ChipDef.Family.HASTE) + glass_up("haste") + (0.0 if is_weapon() else armor.haste_bonus())) * 100.0
+		"STATUS TIME":
+			return 0.0 if is_weapon() else armor.bonus_value(&"status_secs") * 100.0
+		"CHARGE SPEED":
+			return 0.0 if is_weapon() else armor.bonus_value(&"charge") * 100.0
+	return stat_bonus().get_stat(STAT_SHORT.find(key))
+
+
 ## The element this weapon hits with: an Element chip overrides the weapon's own.
 ## Returns [element, damage bonus].
 func hit_element() -> Array:

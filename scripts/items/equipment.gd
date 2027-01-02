@@ -18,6 +18,23 @@ func pieces() -> Array[GearItem]:
 	return out
 
 
+## Step 718: the same gear with `g` in its slot, for what a menu compares; nothing is put on.
+func with(g: GearItem) -> Equipment:
+	var e := Equipment.new()
+	e.weapon = weapon
+	e.core = core
+	e.board = board
+	e.relic = relic
+	e.relic2 = relic2
+	if g.is_weapon():
+		e.weapon = g
+	elif g.armor.slot == ArmorDef.Slot.CORE:
+		e.core = g
+	else:
+		e.board = g
+	return e
+
+
 func is_equipped(g: GearItem) -> bool:
 	return g != null and (g == weapon or g == core or g == board)
 
