@@ -14,7 +14,7 @@ func test_early_bosses_gain_hp_only_above_normal() -> void:
 		for m in [Enums.Mode.HARD, Enums.Mode.VERY_HARD, Enums.Mode.NIGHTMARE]:
 			var h := _made(kind, m)
 			var plain: float = n.max_hp * Tuning.MODE_ENEMY_HP[m]
-			near(h.max_hp / plain, Tuning.EARLY_BOSS_HP[kind], 0.01, "%s HP on mode %d" % [kind, m])
+			near(h.max_hp / plain, Tuning.EARLY_BOSS_HP[kind] * Tuning.by_mode(Tuning.BOSS_HP, kind, m), 0.01, "%s HP on mode %d" % [kind, m])
 			near(h.break_max / h.max_hp, n.break_max / n.max_hp, 0.001, "%s: as many topples a fight" % kind)
 			near(Compendium.enemy_numbers(kind, 66, m).hp / h.max_hp, 1.0, 0.01, "the Compendium agrees on %s" % kind)
 			ModelLibrary.discard(h)

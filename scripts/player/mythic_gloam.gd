@@ -220,9 +220,9 @@ func _haul(delta: float) -> void:
 
 # --- Venom Weave -------------------------------------------------------------------------------
 
-## Every other pull goes out as drops all round: how many (0 = the usual cone).
+## Every third pull goes out as drops all round: how many (0 = the usual cone).
 func drops(pull: Dictionary) -> int:
-	if not on(WEAVE) or int(pull.n) % 2 == 1:
+	if not on(WEAVE) or int(pull.n) % int(num(WEAVE, "every")) != 1:   # not the third: that one is the family's own
 		return 0
 	pull["weave"] = true
 	return int(num(WEAVE, "drops"))

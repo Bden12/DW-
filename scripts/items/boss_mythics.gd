@@ -88,7 +88,7 @@ static func describe(id: StringName) -> String:
 			return "A charged blow lashes out %s m in a line, for %s of it past your reach, and drags what it catches to your feet. A boss or an Elite stays put and you are pulled to it. Your next finisher within %s s hits %s harder." % [
 				n.call("reach"), pct.call("hit"), n.call("secs"), pct.call("v")]
 		&"bm_venom_weave":
-			return "Your shots take turns. One is the usual cone. The next goes out as %s drops all round you: an enemy takes one, for %s of a whole shot, and it Poisons." % [n.call("drops"), pct.call("v")]
+			return "Every %s shots, one goes out as %s drops all round you instead: an enemy takes one, for %s of all a shot could do, and it Poisons." % [n.call("every"), n.call("drops"), pct.call("v")]
 		&"bm_spreading_gloom":
 			var rates: Array = Tuning.BOSS_MYTHIC[id].rates
 			return "A finisher leaves a pool of gloom under the enemy (%s m, %s s, %s at most). Pools that touch join, and hurt more: %d%% of the finisher a second for one, %d%% for %s." % [

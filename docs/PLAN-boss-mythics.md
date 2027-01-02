@@ -1,4 +1,4 @@
-# Boss Mythics: a core, a board and 3-5 weapons of its own for every main boss (BM1 built: the Spire Leviathan's six)
+# Boss Mythics: a core, a board and 3-5 weapons of its own for every main boss (built: the Spire Leviathan, Gloam Matriarch and Specimen Zero)
 
 Owner, 2 Jan 2027: *"design some unique mythic tier drops that are interesting rare drops from bosses; ideally each boss would rarely drop a unique
 armor board and core and like 3-5 unique weapons in its pool."* **Every number here is a first estimate, not measured or played.**
@@ -228,10 +228,10 @@ Seventy powers come from **twelve shared parts**, so most pieces are a row of da
 | Row | What | Check |
 |---|---|---|
 | ~~BM1~~ (step 735) | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand | unit; `--spire` |
-| BM1b | **The six's own models** (section 8), and the look wired by piece, not family: in hand, worn, on cards and in the boss-finish film. The template for every later row | unit; renders in play |
-| BM2 | Take it home (D1), on those six | unit, save round trip |
+| BM1b | **Built, step 740.** The six's own models (section 8), and the look wired by piece, not family: in hand, worn, on cards and in the boss-finish film. The template for every later row | unit; renders in play |
+| BM2 | **Built, step 741.** Take it home (D1), on those six | unit, save round trip |
 | BM3 | **Built, step 742** (`tools/mythic_table.gd`). Measured against the best perk the piece could have rolled, used well: see section 9 | skill `balance-pass` |
-| BM4 | From here every row ships powers **and** models together. Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |
+| BM4 | **Built, step 742: the twelve.** From here every row ships powers **and** models together. Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |
 | BM5 | The three Royals and the Zenith Sovereign (orbit, replay) | unit; `--region skyreach` |
 | BM6 | The four Knellborn and the Lode Warden (link) | unit; each boss alone |
 | BM7 | A drop moment and a sound of their own | renders, listening |
@@ -273,3 +273,27 @@ One model a piece (70), built by `tools/blender/build_mythics.py`, keyed by the 
 | **Containment Coat** (Cinder Coat) | the Crucible's hatches | a round hatch with a valve wheel on each shoulder, two stacks venting behind |
 | **Emitter Array** (Longsight Board) | the emitter array | three long emitters fanned out like a hand of cards, no two the same length |
 
+## 9. What the powers are worth (step 742)
+`tools/mythic_table.gd`, Hard, crit kit, a boss-ranked enemy; damage against the same Mythic with the best perk it could have rolled. "Used well" is the play each power asks for. Rule 7 allows +15%.
+
+| Piece | Used well | Four enemies | Changed while measuring |
+|---|---|---|---|
+| Wellpiercer | +9% | | |
+| Stormglass | +12% | | |
+| Brinelock | +9% | | the pool's bonus 20% -> 15% |
+| Spoutmother | about +10% (reasoned: the bench can't drop a shell on a pup) | | |
+| Clutchfangs | about +5% | +17% | a hatched egg 60% -> 30% |
+| The Long Tongue | +6%, and the reach | | |
+| Rainspitter | -5% | +27% | every 2nd shot -> every 3rd; an enemy takes one drop a ring, 20% |
+| Gloomtrail Claws | +5% | more as pools join | |
+| Specimen Arm | +7% | the burst is 3 m wide | |
+| Prismlock | +10% | about +20% | a split shot 60% -> 30% |
+| The Clock Hand | +10% | | the beam is the gun's own fire, narrowed |
+| Patient Hands | about +12% (20% haste measured +21%) | | up to 30% faster -> 12%; one puddle, weaker |
+| Hull of the Ninth Wave | +3% guarding, -8% parrying | | |
+| Breakwater Rig | 0 to +4% | | |
+| Containment Coat | -2% (+18% over no perk), for 15% more damage taken | | |
+| Emitter Array | +11% | | |
+
+Rainspitter and Clutchfangs are over the line only with four enemies in reach; kept, since both give something up against one.
+The bench itself was wrong until this step: with `play=swing` on the ARMOR page every second blow skipped its wait. Older `play=swing` armor tables read all rows about twice too fast.

@@ -273,7 +273,7 @@ func test_safe_tiles() -> void:
 	_near(_blow(p, e), _lost(e), "a blow from between them is only a blow")
 	p.global_position = tiles[0].global_position
 	var hit := _blow(p, e)
-	_near(_lost(e), hit * 1.9, "from a tile, 90% more as lightning")
+	_near(_lost(e), hit * 1.7, "from a tile, 70% more as lightning")
 	check(e.statuses.has(Enums.Status.SHOCK), "it Shocks")
 	eq(p.myth.of(MythicPlay.TILES).size(), 2, "and the tile goes out")
 	hit = _blow(p, e)

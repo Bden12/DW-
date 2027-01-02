@@ -51,3 +51,6 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2026-12-30 · art-director · every other enemy and boss · legs come off the body, limbs, wings and worms move as poles · accepted · joints built in steps 615-617, 619, 620
 2026-12-30 · art-director · Mender, Starstag, Repair Drone, birds, shield bearers · poses that hide or blur the warning · accepted · built with the joints
 2027-01-01 · balance-director · difficulty rules · "Hard about twice Normal" compares with Normal's first dungeon · accepted · judge each mode against the end of the one before; built in step 728
+2027-01-02 · balance-director · mode steps · the bot was blind to the Riptide, so Nightmare's Leviathan read 2.8x; don't soften it · accepted · bot taught in step 738
+2027-01-02 · balance-director · mode steps · damage per room compares big halls with small rooms; count everything outside the boss rooms · accepted · step 738
+2027-01-02 · balance-director · mode steps · Hard's Leviathan +75% HP · accepted if it tested 1.2-1.5x · it gave 0.75x in whole runs, so not built; fights alone had flattered it

@@ -49,8 +49,10 @@ func test_weapons_keep_the_familys_grip_and_reach() -> void:
 			var a: AABB = (mine.get_node("Mesh") as MeshInstance3D).mesh.get_aabb()
 			var b: AABB = (family.get_node("Mesh") as MeshInstance3D).mesh.get_aabb()
 			check((mine.get_node("Mesh") as MeshInstance3D).mesh != (family.get_node("Mesh") as MeshInstance3D).mesh, "%s: not the family's mesh" % id)
-			check(absf(a.position.z - b.position.z) <= 0.04, "%s grade %d: the family's reach (%.3f vs %.3f)" % [id, grade, a.position.z, b.position.z])
-			check(absf(a.end.z - b.end.z) <= 0.04, "%s grade %d: the family's length behind the hand (%.3f vs %.3f)" % [id, grade, a.end.z, b.end.z])
+			# Worn on the fist, a weapon runs down the arm (y); held, it runs out from the hand (z).
+			var axis := 1 if BossMythics.ROWS[id].family in ["Gauntlets", "Talons", "Breakers"] else 2
+			check(absf(a.position[axis] - b.position[axis]) <= 0.04, "%s grade %d: the family's reach (%.3f vs %.3f)" % [id, grade, a.position[axis], b.position[axis]])
+			check(absf(a.end[axis] - b.end[axis]) <= 0.04, "%s grade %d: the family's length behind the hand (%.3f vs %.3f)" % [id, grade, a.end[axis], b.end[axis]])
 			eq(str(mine.get_meta("off_grip", [])), str(family.get_meta("off_grip", [])), "%s: the off hand holds it where it holds the family's" % id)
 			for slot in ["metal", "edge", "dark"]:
 				check(ModelLibrary.weapon_slot_material(mine, slot) != null, "%s: has %s, for the grade and the endgame layers" % [id, slot])

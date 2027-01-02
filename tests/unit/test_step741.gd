@@ -109,11 +109,11 @@ func test_in_play_it_rises_in_hand() -> void:
 	tree.root.add_child(p)
 	own(p)
 	p.set_physics_process(false)
-	var hp := p.max_hp
+	var spirit := p.stats.spirit   # Tide Mail gives no HP since step 733
 	var told := []
 	p.notify.connect(func(t): told.append(t))
 	BossMythics.owe(pr, LEV, Enums.Mode.NIGHTMARE)
 	p.myth.settle()
 	eq(int(pr.equipment.core.grade()), Enums.Grade.ZETA, "worn: it rises where it is")
-	check(p.max_hp > hp, "and its larger stats count at once")
+	check(p.stats.spirit > spirit, "and its larger stats count at once (%.0f, was %.0f)" % [p.stats.spirit, spirit])
 	check(told.any(func(t): return String(t).contains("rose to Zeta")), "and you are told: %s" % [told])

@@ -12,6 +12,8 @@ extends RefCounted
 ## Taught in step 687: the Zenith Sovereign's low hands and the Lunarch's sea (jumped), Patient Nine's wall lines (stepped off) and the Custodian's curtain (met in its dry gap).
 ## Taught in step 711: the Gloam Matriarch's mudwaves (jumped), her gloom and rot tide (walked round and out of) and her shots (`GloamShots`: a gap is
 ## walked to, else the guard goes up). A volley is noticed as one thing, late, and now and then not at all.
+## Taught in step 738: the low waves a boss gains from Hard up (HardStrike RINGS: the Leviathan's Riptide, the Sluiceguard's Undertow; jumped), the Sovereign's
+## lance (its circle is orange) and the Citadel's flares, falling stars and glare (stepped out of).
 ## Not taught: a gate's still beam across a corridor (it walks through as it always did).
 ##
 ## The numbers in SKILLS are assumptions until they are fitted to real play. Reaction: about 0.25 s for a good gamer, 0.30 average,
@@ -182,8 +184,10 @@ func _see_marks(p: PlayerController, tree: SceneTree) -> Array:
 	var out: Array = []
 	var live := {}
 	for t in tree.get_nodes_in_group(AttackTelegraph.GROUP):
-		if not t is AttackTelegraph or not t.is_danger() or absf(t.global_position.y - p.global_position.y) > 4.0:
+		if not t is AttackTelegraph or not (t.is_danger() or _is_lance(t, tree)) or absf(t.global_position.y - p.global_position.y) > 4.0:
 			continue
+		if _is_ring_mark(t, tree):
+			continue   # jumped, not walked out of
 		var id: int = t.get_instance_id()
 		live[id] = true
 		if not _marks.has(id):
@@ -204,6 +208,31 @@ func _see_marks(p: PlayerController, tree: SceneTree) -> Array:
 			if plan.room < 0.0:
 				plan.room = plan.lands   # what it had left when it saw it
 			out.append([plan, plan.lands])
+	for h in tree.get_nodes_in_group("hazards"):   # the Sun and Star rooms: flares and falling stars are red circles, a glare a place to step out of once it hums
+		var o := {}
+		var left := 0.0
+		if h is SunHazard and h.active and h.kind == SunHazard.Kind.FLARE and h.look() in [&"warn", &"live"]:
+			o = {"shape": AttackTelegraph.Shape.CIRCLE, "o": h.global_position, "r": SunHazard.FLARE_RADIUS}
+			left = h.seconds_until_live() if h.look() == &"warn" else 0.0
+		elif h is StarHazard and h.active and h.kind == StarHazard.Kind.STAR and h.look() in [&"warn", &"live"]:
+			o = {"shape": AttackTelegraph.Shape.CIRCLE, "o": h.global_position, "r": StarHazard.STAR_RADIUS}
+			left = h.seconds_until_live() if h.look() == &"warn" else 0.0
+		elif h is SunHazard and h.active and h.kind == SunHazard.Kind.GLARE and h.heat_of(p) >= SunHazard.GLARE_HEAT * 0.6 and not h.in_shade(p.global_position.x, p.global_position.z):
+			o = {"shape": AttackTelegraph.Shape.LINE, "o": h.global_position - Vector3(0, 0, h.size.y * 0.5), "dir": Vector3(0, 0, 1), "len": h.size.y, "w": h.size.x}
+			left = maxf(SunHazard.GLARE_HEAT - h.heat_of(p), 0.0)
+		if o.is_empty() or absf(h.global_position.y - p.global_position.y) > 4.0:
+			continue
+		var hid: int = h.get_instance_id()
+		live[hid] = true
+		if not _marks.has(hid):
+			tally.marks += 1
+			_marks[hid] = {"at": _clock + _late(), "how": "miss" if dice.randf() < float(skill.slip) else "step", "err": 0.0, "in": false,
+				"covered": -1.0, "lands": 0.0, "room": -1.0, "parryable": false}
+		var hp: Dictionary = _marks[hid]
+		hp["g"] = o
+		hp.lands = left
+		if _clock >= hp.at:
+			out.append([hp, left])
 	for l in tree.get_nodes_in_group("hazards"):   # a wall line warns its whole length, then burns: a red mark in all but name
 		if not l is PenLaser or l.look() == &"idle":
 			continue
@@ -511,6 +540,21 @@ func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> b
 			for s in m.shots:
 				if s.shape == "turn" and s.low and s.state in [1, 2]:
 					seen[m] = _turn_reaches(m, s, at)
+	for e in tree.get_nodes_in_group("enemies"):
+		var hm: HardMove = e.hard if e is Enemy else null
+		if hm == null or not hm.running() or hm.move.shape != HardStrike.Shape.RINGS:
+			continue
+		for i in hm.move.list.size():
+			var s: Dictionary = hm.move.list[i]
+			if not s.state in [1, 2] or s.hit.has(p.get_instance_id()):
+				continue
+			var wait := maxf(i * Tuning.HARD_RINGS_STEP + hm.move.tell_time - hm.move._clock, 0.0) if s.state == 1 else 0.0   # the drawn warning, then the wave
+			var far: float = _flat(hm.move.centre, at).length()
+			var pad := Tuning.RK_TIDE_WIDTH * 0.5 + p.telegraph_margin()
+			if far > hm.move.reach + pad or far < float(s.r) - pad:
+				continue
+			var secs := wait + maxf(far - pad - float(s.r), 0.0) / Tuning.RK_TIDE_SPEED
+			seen["ring%d_%d" % [hm.move.get_instance_id(), i]] = maxf(secs - WAVE_EARLY, 0.0) if secs <= BEAM_LOOK else INF
 	for k in _beams.keys():
 		if not seen.has(k) or seen[k] == INF:
 			_beams.erase(k)   # past, or gone: the next pass is a new one
@@ -527,6 +571,19 @@ func _mind_the_beams(p: PlayerController, tree: SceneTree, free_feet: bool) -> b
 		tally.hops += 1
 		_jump_until = _clock + JUMP_HOLD
 	return _clock < _jump_until
+
+
+static func _is_lance(t: AttackTelegraph, tree: SceneTree) -> bool:
+	return t.shape == AttackTelegraph.Shape.CIRCLE and is_equal_approx(t.radius, Tuning.ZS_LANCE_RADIUS) \
+		and tree.get_nodes_in_group("enemies").any(func(e): return e is ZenithSovereign and e.moves.running.any(func(m): return m.id == "zenith_lance"))
+
+
+static func _is_ring_mark(t: AttackTelegraph, tree: SceneTree) -> bool:
+	for e in tree.get_nodes_in_group("enemies"):
+		if e is Enemy and e.hard != null and e.hard.running() and e.hard.move.shape == HardStrike.Shape.RINGS \
+				and _flat(e.hard.move.centre, t.global_position).length() < 0.3 and t.outline().get("r", 0.0) >= e.hard.move.reach - 0.1:
+			return true
+	return false
 
 
 ## Seconds until a sweeping laser reaches `at` (INF: not within BEAM_LOOK).

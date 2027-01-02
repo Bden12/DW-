@@ -589,6 +589,10 @@ out), `FORMS=1` for all five forms.
 
 ![The Spire Leviathan's six beside their families](boss_mythics_leviathan.jpg)
 
+![The Gloam Matriarch's six](boss_mythics_matriarch.jpg)
+
+![Specimen Zero's six](boss_mythics_zero.jpg)
+
 **The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
 `ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal
 veins in the power's colour (`VEIN_COLORS`: never red, never Omega's aether blue). **Aetherforged**: a faint gold wash, a brighter

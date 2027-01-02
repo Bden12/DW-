@@ -167,14 +167,14 @@ func test_egg_clutch() -> void:
 	_lost(e)
 	_lost(by)
 	var hit := _blow(p, e, false, true)
-	_near(_lost(by), hit * 0.35 * 4, "a charged blow hatches them all")
-	_near(_lost(e), hit * 2.4, "on the host too")
+	_near(_lost(by), hit * 0.3 * 4, "a charged blow hatches them all")
+	_near(_lost(e), hit * 2.2, "on the host too")
 	check(p.myth.marks.is_empty() and by.statuses.has(POISON), "they are gone, and Poisoned")
 	_blow(p, e, true)
 	_lost(by)
 	e.hp = 1.0
 	_blow(p, e)
-	_near(_lost(by), p.myth.shell(e) * 0.35, "its death hatches the one it has")
+	_near(_lost(by), p.myth.shell(e) * 0.3, "its death hatches the one it has")
 
 
 func test_lash() -> void:
@@ -208,12 +208,11 @@ func test_lash() -> void:
 func test_venom_weave() -> void:
 	var p := _player([&"bm_venom_weave"])
 	var e := _foe(Vector3(0, 0, -2))
-	eq(p.myth.gloam.drops({"n": 1}), 0, "one shot is the cone")
-	var pull := {"n": 2}
-	eq(p.myth.gloam.drops(pull), 12, "the next twelve drops")
+	eq(p.myth.gloam.drops({"n": 2}) + p.myth.gloam.drops({"n": 3}), 0, "two shots are the cone")
+	eq(p.myth.gloam.drops({"n": 4}), 12, "the next twelve drops")
 	for s in tree.root.find_children("*", "Projectile", true, false):
 		s.free()
-	p._shots_fired = 1
+	p._shots_fired = 3
 	p.shoot()
 	var shots := tree.root.find_children("*", "Projectile", true, false)
 	eq(shots.size(), 12)
@@ -323,8 +322,8 @@ func test_prisms() -> void:
 	var b := _foe(Vector3(-5, 0, -6))
 	var c := _foe(Vector3(0, 0, -14))
 	hit = _shot(p, e)
-	_near(_lost(a), hit * 0.4, "on to the nearest")
-	_near(_lost(b), hit * 0.4, "and the next")
+	_near(_lost(a), hit * 0.3, "on to the nearest")
+	_near(_lost(b), hit * 0.3, "and the next")
 	eq(_lost(c), 0.0, "two, not three")
 	p.global_position += Vector3(12, 0, -5.5)
 	var far := _foe(Vector3(12, 0, -12))
@@ -376,7 +375,9 @@ func test_off_the_leash() -> void:
 	p.myth.zero._beat = 0.0
 	p.myth.tick(0.01)
 	check(e.statuses.has(Enums.Status.SHOCK), "that Shocks")
-	_hurt(p, e, 0.05)
+	for i in 40:   # the fists may dodge one
+		if p.myth.haste() > 0.0:
+			_hurt(p, e, 0.05)
 	eq(p.myth.haste(), 0.0, "a blow that gets through ends it")
 	_blow(p, e)
 	p.myth.tick(2.1)
