@@ -2,6 +2,7 @@
 
 Owner, 2 Jan 2027: *"design some unique mythic tier drops that are interesting rare drops from bosses; ideally each boss would rarely drop a unique
 armor board and core and like 3-5 unique weapons in its pool."* **Every number here is a first estimate, not measured or played.**
+Owner, later the same day: *"continue on each time once you finish them. also I want the designs of these to be super unique"*: no stop between rows, and every piece gets a model of its own (section 8).
 
 ## 1. In short
 - **70 pieces from 12 bosses:** 12 cores, 12 boards, 46 weapons. Every weapon and armor family gets **exactly two, from two different bosses**, so every build has two bosses worth hunting and no family is left out.
@@ -226,13 +227,14 @@ Seventy powers come from **twelve shared parts**, so most pieces are a row of da
 ## 7. Build order
 | Row | What | Check |
 |---|---|---|
-| ~~BM1~~ (step 735) | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand. **Stop: the owner plays them** | unit; `--spire` |
+| ~~BM1~~ (step 735) | The frame, and **the Spire Leviathan's six**: drop, mark, collection page, save, six powers, plain looks. Needs meter, ring, mark, pool and stand | unit; `--spire` |
+| BM1b | **The six's own models** (section 8), and the look wired by piece, not family: in hand, worn, on cards and in the boss-finish film. The template for every later row | unit; renders in play |
 | BM2 | Take it home (D1), on those six | unit, save round trip |
 | BM3 | Measure the six against rule 7 with `tools/power_table.gd`, set the numbers | skill `balance-pass` |
-| BM4 | Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |
+| BM4 | From here every row ships powers **and** models together. Gloam Matriarch and Specimen Zero (lane, stack, rhythm, travel) | unit; each boss alone |
 | BM5 | The three Royals and the Zenith Sovereign (orbit, replay) | unit; `--region skyreach` |
 | BM6 | The four Knellborn and the Lode Warden (link) | unit; each boss alone |
-| BM7 | Looks: one trim a boss, in its colour, on the family's own model; a drop moment and sound of their own | renders |
+| BM7 | A drop moment and a sound of their own | renders, listening |
 | BM8 | Three worn at once across the best builds and the Fault ceiling | `wide.py`, `fault_ceiling.py` |
 
 **Watch for:**
@@ -240,3 +242,21 @@ Seventy powers come from **twelve shared parts**, so most pieces are a row of da
 - **Storm with Longsight** is already near the top of the armor table (117 against 100 for Bark and Bulwark, PLAN-armor-links section 5), and it is the Astrarch's pair. Cinder with Scout leads it (119). Measure those two first.
 - **The screen.** A pack fight with pups, pools and plates must still show red first: at most 12 things of yours at once, the oldest goes.
 - **Gemcutter** breaks parts faster, and a broken part pays a Prime Heart and better odds here. Measure how much faster before it ships.
+
+## 8. Looks: no two alike
+One model a piece (70), built by `tools/blender/build_mythics.py`, keyed by the piece's id. Rules:
+1. **Made from its boss**: a body part, its young, its arena or its attack, never the family's weapon with a trim on.
+2. **The outline is the test.** Blacked out from above, it can't pass for its family at any grade, for a shape in art README section 7's list, or for another boss Mythic. A new colour or an extra fin doesn't count.
+3. **It shows its power**: three wells on the spear, three tiles on the blade, three pups on the lobber, nine ribs on the hull.
+4. Grip, off-hand grip, reach, barrel line and move set stay the family's. One shape for every grade; the `dark` parts wear the grade's metal, and a part or two joins late.
+5. A palette of its own. Never red, never Omega's aether blue.
+6. Before modelling a boss's pool, write its rows here.
+
+| Piece | Made from | The outline from above |
+|---|---|---|
+| **Wellpiercer** (Spear) | the Leviathan surfacing | an eel weaving through three open rings, each smaller than the last, its fanged head the point |
+| **Stormglass** (Greatblade) | the storm grid's tiles | three square panes of storm glass, staggered left and right on a zigzag bolt: no blade at all |
+| **Brinelock** (Handcannon) | a nautilus off the Spire's drowned floor | a thorned spiral shell coiled beside the hand, its flared mouth the muzzle |
+| **Spoutmother** (Lobber) | the Spout Pups | a swollen mother with three pup necks fanned out as barrels, and a curled tail |
+| **Hull of the Ninth Wave** (Tide Mail) | the ships it sank | a wreck's prow curling forward off each shoulder, broken open behind to bare ribs |
+| **Breakwater Rig** (Bulwark Board) | its crown, where you broke it | crystals bursting out of a toothed jaw across the back, one snapped off with its pieces hanging |
