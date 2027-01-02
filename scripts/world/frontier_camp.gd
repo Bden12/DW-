@@ -78,7 +78,7 @@ const FOLK := [
 		["You cleared the Spire? Look, the table redrew itself. That spike used to flicker.", "They hung a banner for it, right above us. Not bad for a newcomer."],
 		["Hard mode, and back in one piece. I have stopped giving you directions."]]],
 	[&"scout_imre", "Imre", Vector3(-2.5, 0, -3.4), 0, [
-		["A waystone remembers you once you have touched it. Find the one by the Spire's gate.", "Wren says the Spire hums. I say Wren needs sleep."],
+		["The waystone by the Spire's gate remembers whoever wins the siege there. Then the portal can take you straight back.", "Wren says the Spire hums. I say Wren needs sleep."],
 		["The Leviathan's likeness stands over there. The real one was bigger, I hope.", "It does hum. I heard it stop the day you came back."],
 		["New lights round the plaza. The Shardkeeper says the spring is running stronger."]]],
 	[&"traveler", "Maro", Vector3(-17.2, 0, 5.4), 3, [

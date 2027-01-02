@@ -23,15 +23,33 @@ static func gear_icon(g: GearItem) -> String:
 
 
 ## How a piece of gear would change your numbers against `worn` (null: nothing worn there).
-## Keys are MenuScreen.STATS names ("ATK", "HP", ...).
-static func gear_delta(g: GearItem, worn: GearItem) -> Dictionary:
+## Keys are MenuScreen.STATS names ("ATK", "HP", ...) and GearItem.SHARES. Step 718: from your real totals (ShopCompare.sheet).
+static func gear_delta(player: PlayerController, g: GearItem) -> Dictionary:
 	var out := {}
+	var eq := player.progress.equipment
+	var a := ShopCompare.sheet(player.progress, player.form, eq.with(g))
+	var b := ShopCompare.sheet(player.progress, player.form, eq)
+	for k in MenuScreen.STATS + GearItem.SHARES:
+		out[k] = a[k] - b[k]
+	return out
+
+
+## Step 718: the card's blocks, with a line where a perk or a built-in bonus does nothing with the weapon in your hand.
+static func gear_sections(player: PlayerController, g: GearItem) -> Array:
 	if g.is_weapon():
-		out["ATK"] = g.shown_atk() - (worn.shown_atk() if worn else 0.0)
-	var a := g.stat_bonus()
-	var b := worn.stat_bonus() if worn else StatBlock.new()
-	for st in Enums.Stat.values():
-		out[GearItem.STAT_SHORT[st]] = a.get_stat(st) - b.get_stat(st)
+		return g.sections(player.progress.tech.get_tech(g.weapon.type))
+	var out := g.sections()
+	var w := player.weapon
+	var idle := ArmorPerks.idle_with(g.perk, w)
+	var no_ward := player.build != null and player.build.locked(BuildEvents.LOCK_NO_BARRIER)
+	for sec in out:
+		if idle != "" and sec.title == "Perk":
+			sec.lines.append("✕ " + idle)
+		if sec.get("link", false):   # step 724
+			for why in ArmorLinks.idle(g, player.progress.equipment.core, w, no_ward):
+				sec.lines.append("✕ " + why)
+	if g.armor.bonus == &"aim_speed" and w != null and not (w.ranged and not w.uses_wisdom()):
+		out[0].lines.append("✕ Aiming does nothing with your %s: it needs a gun." % w.family)
 	return out
 
 
@@ -47,7 +65,7 @@ static func worn_for(player: PlayerController, g: GearItem) -> GearItem:
 static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary = {}) -> Dictionary:
 	var eq := player.progress.equipment
 	var worn := worn_for(player, g)
-	var e := {"text": g.row_name(), "desc": "", "sections": g.sections(player.progress.tech.get_tech(g.weapon.type) if g.is_weapon() else -1.0), "icon": gear_icon(g),
+	var e := {"text": g.row_name(), "desc": "", "sections": gear_sections(player, g), "icon": gear_icon(g),
 		"color": UiStyle.rarity_color(g.rarity), "pips": g.rarity + 1,
 		"subtitle": "%s%s  ·  %s" % [UiStyle.RARITY_NAMES[g.rarity], "".join(g.layers().map(func(l): return "  ·  " + l)),
 			(Enums.WEAPON_TYPE_NAMES[g.weapon.type] + " weapon" + ("  ·  Specialty" if player.form != null and player.form.is_specialist(g.weapon.family) else "")) if g.is_weapon() else g.armor.slot_name()],
@@ -62,8 +80,8 @@ static func gear_entry(player: PlayerController, g: GearItem, extra: Dictionary 
 	if g.is_weapon() and not g.applied().is_empty():
 		e.merge(reacts_link(player, g.applied()[0][0]))
 	if not eq.is_equipped(g):
-		e["compare"] = gear_delta(g, worn)
-		e["compare_lines"] = ShopCompare.changes(g, worn)
+		e["compare"] = gear_delta(player, g)
+		e["compare_lines"] = ShopCompare.real_changes(player.progress, player.form, g, worn)
 	e.merge(extra, true)
 	# A long blocker ("needs Slash tech 150 (you have 0)") would squeeze the name off the row:
 	# the row says LOCKED and the card spells it out.
@@ -678,7 +696,7 @@ static func _armor_page(player: PlayerController, slot: ArmorDef.Slot) -> Array:
 			"desc": "Select again to take it off." if eq.is_equipped(g) else "",
 			"disabled": why != "", "action": func(): player.toggle_armor(g)}))
 	if out.is_empty():
-		out.append({"text": "(nothing for this slot yet)", "icon": "lock", "desc": "Armor drops from enemies, or buy some at the Armory."})
+		out.append({"text": "(nothing for this slot yet)", "icon": "lock", "desc": "Armor drops from enemies, or try your luck at the Armory."})
 	return out
 
 
@@ -701,7 +719,7 @@ static func _spell_page(menu: MenuScreen, player: PlayerController) -> Array:
 			"desc": "Choose the spell for slot %d. %s casts it." % [slot + 1, PlayerInput.prompt(PlayerInput.SPELL_ACTIONS[slot])],
 			"action": func(): menu.push("Slot %d spell" % (slot + 1), func(): return _spell_pick_page(menu, player, slot))})
 	out.append({"text": "Granted by gear: %s" % (", ".join(granted.map(func(id): return SliceContent.spell(id).display_name)) if not granted.is_empty() else "none"),
-		"icon": "spell", "desc": "Sage boards, other drops and some relics grant a spell while worn. Shops never sell them.", "disabled": true})
+		"icon": "spell", "desc": "Sage boards, other armor you find or buy, and some relics grant a spell while worn.", "disabled": true})
 	var learned := SliceContent.LEARNED_SPELLS.filter(func(id): return SpellGrants.known(player.progress).has(id))
 	out.append({"text": "Learned: %d of %d" % [learned.size(), SliceContent.LEARNED_SPELLS.size()], "icon": "spell", "disabled": true,
 		"desc": "The first clear of each region's main dungeon teaches you two spells for good, in every form. Pick a slot to see them all."})
@@ -1157,7 +1175,7 @@ static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var c := g.worn_chip(i)
 		var mod: StringName = g.socket_mod(i)
 		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1) + ("" if mod == &"" else "  ·  " + String(Tuning.SOCKET_MODS[mod].name).to_upper()), "icon": "chip",
-			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
+			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.fit_note(g, c) + ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
 		out[-1].merge(chip_reacts(player, c))
@@ -1196,8 +1214,8 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 			continue
 		var id: StringName = c.id()
 		var ok: bool = g.can_socket(c, slot)
-		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
-			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.tooltip(SocketMods.worn(mod, c)), "disabled": not ok,
+		out.append({"text": c.display_name(), "tag": ("half here  ·  " if g.chip_fit(c) < 1.0 else "") + "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
+			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.fit_note(g, c) + ChipHelp.tooltip(g.as_worn(c, slot)), "disabled": not ok,
 			"on_reacts": chip_reacts(player, c).get("on_reacts"),
 			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():
@@ -1455,6 +1473,8 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 		var buy := func():
 			var err := Shop.buy(player.progress, e)
 			menu.flash("Bought %s." % e.name if err == "" else err)
+		if e.get("gamble", false):
+			buy = func(): _gamble(menu, player, e)
 		if e.type != "gear":
 			# Stackable goods ask how many first.
 			buy = func():
@@ -1473,8 +1493,10 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 				row.erase("on_lock")   # a shop sample isn't yours to lock
 				row.erase("chips_off")
 				row.erase("chips_warn")
-				row.compare = gear_delta(sample, worn_for(player, sample))
-				row.compare_lines = ShopCompare.changes(sample, worn_for(player, sample))
+				row.compare = gear_delta(player, sample)
+				row.compare_lines = ShopCompare.real_changes(player.progress, player.form, sample, worn_for(player, sample))
+				if e.get("gamble", false):
+					_unrolled(row, sample)
 			"disk":
 				row.merge({"icon": UiIcon.disk_kind(e.make.call()), "color": UiStyle.AQUA,
 					"subtitle": "Disk  ·  you have %d" % player.progress.inventory.disk_count(e.make.call().id)})
@@ -1484,6 +1506,80 @@ static func _buy_page(menu: MenuScreen, player: PlayerController, shop: Shop, gr
 			"material":
 				row.merge({"icon": "sapstone", "color": UiStyle.AQUA, "subtitle": "You have %d" % Shop.owned(player.progress, e)})
 		out.append(row)
+	return out
+
+
+## Step 731: a shelf row whose rarity is still to be rolled: no rarity colour or pips, and the odds where a real piece shows its roll.
+static func _unrolled(row: Dictionary, sample: GearItem) -> void:
+	row.merge({"unrolled": true, "color": UiStyle.TEXT, "pips": 0,
+		"subtitle": String(row.subtitle).replace(UiStyle.RARITY_NAMES[sample.rarity], "Rarity ?"),
+		"compare_label": "A plain Common, compared with what you wear"}, true)
+	var secs: Array = row.sections.filter(func(s): return s.title != "Chips 0 / 1" and (s.title != "" or s == row.sections[0]))
+	secs.insert(1, {"title": "Rarity: rolls when you buy", "lines": ["  ·  ".join(Shop.odds_lines()),
+		"The numbers here are a plain Common's. Every piece rolls a perk and at least one chip slot; never Prime."]})
+	row.sections = secs
+
+
+## Pays for one try at `e` and shows what came of it. `state` is the result page's own {"g"}: with it, the page is already open.
+static func _gamble(menu: MenuScreen, player: PlayerController, e: Dictionary, state: Dictionary = {}) -> void:
+	var err := Shop.buy(player.progress, e)
+	if err != "":
+		menu.flash(err)
+		return
+	var g: GearItem = e.got
+	g.is_new = true   # a surprise, like a drop
+	if g.rarity > Enums.Rarity.COMMON:
+		menu.play_forge(Enums.RARITY_NAMES[g.rarity].to_lower())
+		Sfx.ui("chest", -12.0 + 3.0 * g.rarity)
+	menu.flash("%s: %s!" % [UiStyle.RARITY_NAMES[g.rarity], g.base_name()])
+	if state.is_empty():
+		var fresh := {"g": g}
+		menu.push("Bought: %s" % e.name, func(): return _gamble_page(menu, player, e, fresh))
+	else:
+		state.g = g
+		menu.refresh()
+
+
+## What a try gave: every row carries its card, so you can keep trying with the last piece in view. It is in the bag already.
+static func _gamble_page(menu: MenuScreen, player: PlayerController, e: Dictionary, state: Dictionary) -> Array:
+	var p := player.progress
+	var g: GearItem = state.g
+	var here := p.inventory.gear.has(g)   # false once sold
+	var on := func(row: Dictionary) -> Dictionary:   # the piece's card under another row's name
+		if not here:
+			return row
+		row["title"] = g.full_name()
+		var card := gear_entry(player, g, row)
+		card.pips = 0
+		if not row.has("color"):
+			card.color = UiStyle.TEXT
+		return card
+	var why := "BAG FULL" if p.inventory.is_full() else ("NOT ENOUGH GOLD" if p.gold < e.price else "")
+	var out: Array = []
+	if here:
+		out.append(gear_entry(player, g, {"text": g.base_name(), "title": g.full_name(), "tag": UiStyle.RARITY_NAMES[g.rarity].to_upper(), "tag_color": UiStyle.rarity_color(g.rarity)}))
+	out.append(on.call({"text": "Try again", "icon": "gold", "tag": why if why != "" else "%d gold" % e.price,
+		"tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD, "disabled": why != "",
+		"desc": "Another %s. What you have stays in your bag." % e.name, "action": func(): _gamble(menu, player, e, state)}))
+	if here:
+		if not p.equipment.is_equipped(g):
+			var cant := Equipment.blocker(g, p)
+			out.append(on.call({"text": "Put it on", "icon": gear_icon(g), "tag": cant, "tag_color": UiStyle.loss(), "disabled": cant != "",
+				"action": func():
+					if g.is_weapon():
+						player.equip_weapon(g)
+					else:
+						player.toggle_armor(g)
+					menu.flash("%s is on." % g.base_name())}))
+		var stuck := Shop.sell_blocker(p, g)
+		var sell := func():
+			menu.flash("Sold for %d gold." % Shop.sell(p, g))
+			menu.refresh()
+		out.append(on.call({"text": "Sell it back", "icon": "bag", "tag": stuck.to_upper() if stuck != "" else "%d gold" % g.sell_price(),
+			"tag_color": UiStyle.loss() if stuck != "" else UiStyle.GOLD, "disabled": stuck != "",
+			"action": sell if g.rarity < Enums.Rarity.EPIC and Shop.chips_returned(g) == 0 else func():
+				menu.ask("Sell %s?" % g.base_name(), _sentences(["You get %d gold." % g.sell_price(), Shop.chips_line(g)]), "Yes, sell", "No, keep it", sell)}))
+	out.append({"text": "Back to the shelves", "icon": "back", "desc": "", "action": func(): menu.back()})
 	return out
 
 
@@ -2474,7 +2570,7 @@ static func _forge_piece(menu: MenuScreen, player: PlayerController, g: GearItem
 	var targets := Reroll.targets(g)
 	var bare := targets.is_empty()
 	out.append(_work_row("Reroll a perk or affix", "sapstone", "nothing to reroll" if bare else Reroll.blocker(p, g, targets[0]), Sapstones.words(Sapstones.cost(g)),
-		"It has no perk or affix: dropped gear rolls them, shop gear has none." if bare else "Change ONE of them; everything else stays. You see the new roll next to the old one and keep either.\n\n%s\n%s" % [
+		"It has no perk or affix. Gear you find or buy today rolls them; plain pieces from the old shops have none." if bare else "Change ONE of them; everything else stays. You see the new roll next to the old one and keep either.\n\n%s\n%s" % [
 			Materials.cost_line(p, Sapstones.ID, Sapstones.cost(g)), Materials.price_line("Gold", p.gold, Reroll.gold_cost(g))],
 		func(): menu.push("Reroll: %s" % g.display_name(), func(): return _forge_reroll_targets(menu, player, g), "", false, Callable(), _on_anvil(g)), bare))
 	if g.is_weapon():
@@ -2741,7 +2837,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 			info.append(Materials.cost_line(p, Materials.HEART, 1))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
-			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
+			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0, g.weapon.family), PrimeEffects.text(g.weapon.type, idx, 1, g.weapon.family)])
 		var have := Materials.count(p, Materials.PARTS)
 		out.append({"header": true, "disabled": true, "text": "Weapon Parts %d / %d" % [have, need] + ("  ·  Prime Heart %d / 1" % Materials.count(p, Materials.HEART) if PrimeUpgrade.needs_material(next) else ""),
 			"tag": "", "desc": "", "meter": [have, need]})
@@ -2762,14 +2858,14 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 		var why2 := PrimeEffects.blocker(g, tier, other, p)
 		var fee := PrimeEffects.switch_fee(g, tier)
 		var tg := "free" if fee == 0 else "%d gold" % fee
-		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
+		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur, g.weapon.family)],
 			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
-			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
+			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other, g.weapon.family), tg],
 			"disabled": why2 != "", "span": true,
 			"action": func():
 				if PrimeEffects.choose(g, tier, other, p):
 					player.recompute_stats()
-					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other)])
+					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other, g.weapon.family)])
 					menu.refresh()
 				else:
 					menu.flash("Not yet: %s." % why2)})
@@ -3196,6 +3292,14 @@ static func open_realm_portal(menu: MenuScreen, player: PlayerController, scene:
 		"Choose a region. Its dungeons lie out in its field: walk to their gates.")
 
 
+## How a region's gate waystone is won (step 719): in regions 1 to 3 touching it starts the siege, and only the win attunes it.
+static func attune_line(id: StringName, gate: String) -> String:
+	var def := RegionDef.by_id(id)
+	if def != null and def.siege_flag != &"":
+		return "Win the siege at the waystone by %s once, and the portal can set you down there." % gate
+	return "Touch the waystone by %s once, and the portal can set you down there." % gate
+
+
 static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var out: Array = []
 	for r in scene.regions():
@@ -3213,7 +3317,7 @@ static func _realm_page(menu: MenuScreen, player: PlayerController, scene: Node)
 		var attuned: bool = scene.gate_attuned(id)
 		out.append({"text": "%s: by %s%s" % [r.name, r.gate_name, "" if attuned else "  (attune its waystone first)"],
 			"desc": "Arrive at the waystone outside %s; walk in from there." % r.gate_name if attuned
-				else "Touch the waystone by %s once, and the portal can set you down there." % r.gate_name,
+				else attune_line(id, r.gate_name),
 			"disabled": not attuned,
 			"action": func():
 				menu.close()

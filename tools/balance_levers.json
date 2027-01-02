@@ -17,10 +17,10 @@
 			"moves": {"normal_boss_s": 0.8, "normal_boss": 0.7}},
 		{"id": "leviathan_dmg_hard", "title": "The Leviathan's damage on Hard", "file": "scripts/core/tuning.gd", "at": "^const LEVIATHAN_MODE_DMG := \\[1\\.0, {n},",
 			"within": [0.8, 2.5], "sets": ["hard"],
-			"moves": {"hard_boss_x": 0.9, "hard_disks_x": 0.3}},
+			"moves": {"hard_boss_step": 0.9, "hard_disks": 0.3}},
 		{"id": "leviathan_hp_hard", "title": "The Leviathan's extra HP from Hard up", "file": "scripts/core/tuning.gd", "at": "^const EARLY_BOSS_HP := \\{\"Spire Leviathan\": {n}",
 			"within": [1.5, 3.0], "sets": ["hard", "very_hard"],
-			"moves": {"hard_boss_x": 0.7, "hard_boss_s": 0.8, "hard_disks_x": 0.3}},
+			"moves": {"hard_boss_step": 0.7, "hard_boss_s": 0.8, "hard_disks": 0.3}},
 		{"id": "sluice_dmg", "title": "The Sluiceguard's damage", "file": "scripts/content/slice_content.gd",
 			"at": "^\\t\"Sluiceguard\": +\\{[^\\n]*\\n\\t\\t\"stats\": \\[\\d+, \\d+, {n},",
 			"with": ["^\\t\"Sluiceguard\": +\\{[^\\n]*\\n[^\\n]*\"growth\": \\[[\\d.]+, [\\d.]+, {n},"],
@@ -28,6 +28,6 @@
 			"moves": {"normal_sluice": 0.6, "normal_disks": 0.2}},
 		{"id": "elite_dmg_hard", "title": "Elites' damage on Hard", "file": "scripts/core/tuning.gd", "at": "^const ELITE_MODE_DMG := \\[1\\.0, {n},",
 			"within": [0.7, 1.2], "sets": ["hard"],
-			"moves": {"hard_rooms_x": 0.5, "hard_sluice_x": 0.5, "hard_disks_x": 0.3}}
+			"moves": {"hard_rooms_step": 0.5, "hard_sluice": 0.5, "hard_disks": 0.3}}
 	]
 }

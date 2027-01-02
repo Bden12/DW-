@@ -60,18 +60,40 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Event | What happens |
 |---|---|
 | Shard meteor | `StarShower`: six small stars land on closing red circles (a few shards each), then the heart of it: a wide circle, a crater, and a crust of star iron. Break the crust (4 hits) and harvest the 30–40 shard bloom inside |
-| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, 70 gold, or 3 minutes of -25% damage taken |
+| Lost traveller | Cornered by three of the valley's small fry. Drive them off and choose the thanks: 2 HP Disks + an MP Disk, a keepsake (one piece, Rare or better; it was 70 gold), or 3 minutes of -25% damage taken |
 | Elite pack | A pack led by an **Elite** one level up (it wakes from 9 m) round its **war banner**: while it stands the pack within 9 m is Fortified and Rallied; 4 hits fell it. The pack down: 20 shards and a chest |
 | Colour pack | A one-affinity pack guards an altar crystal: each one that falls feeds it its light, and full it bursts for 45 shards + 25 gold |
 | Rockslide | Enemies drop in around you in two waves (no gates) while six rocks come down on red circles; the slide leaves a crystal seam to break (3 hits, 35 shards) |
 | Burrow ambush | Step 36: the ground trembles; step onto the spot and diggers burrow up, the first under your feet (a ripple, then a red circle: move); the last one down brings the tunnel in: 25 shards + 30 gold |
 | Bloom surge | Stand in the ring (6 m, it fills as you hold it) for 25 s of being inside while waves boil out. Each wave leaves a **root pod** on the rim (up to 3): a standing pod adds an enemy to the next wave, a smashed one (2 hits) calms the bloom by 3 s. Ends in a 70-shard bloom |
 | Caged scout | A guard pack (`guard`) stands round a cage. Clear it, then 3 blows burst the bars: 2 HP Disks + 1 MP Disk, and the scout runs to a chest 10–18 m away (on the map, under a pillar of light) |
-| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: a `hidden_chest` chest |
+| Cairn lights | Three cairns round a sleeping stone; each one lit throws a beam to it and sounds the next note. All three within 30 s (the last ten tick) wake it: an `event_rich` chest |
 | Wandering trader | A loaded cart with **three** different items (disks or chips) at half price (`TRADER_DISCOUNT`); you may take one |
 | Runaway hoard | `HoardRunner` (in the fallen satchel's place): a chest lies half buried; come close and something drags it off under the ground. Hit it when it surfaces, three times: one mound, then two, then three (only the true one sheds gold as it runs; a wrong one lets 2 diggers out). Each hit spills 15 shards + 20 gold, the third gives up the chest; after 9 runs it gets away with it |
-| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: a `hidden_chest` chest (65%) or an Elite keeper that gives it up when beaten |
-| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: a `hidden_chest` chest. The one event about moving, not fighting |
+| Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: an `event_rich` chest (65%) or an Elite keeper that gives it up when beaten |
+| Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: an `event_rich` chest. The one event about moving, not fighting |
+
+**What an event pays (step 720, owner: "rare items are a better reward than shards").** Every event you win throws up a chest with **one piece of gear, never Common and never a disk or chip** (`test_arena.chest_kind`). The event names its prize as it starts (`FieldEventKit.prize_line`). A chest in the air is not solid, and once down it turns solid only when nobody stands in it (`Chest.fly` / `land`): one that came down on you used to press you into the ground.
+
+| Chest (`DROP_TABLE`) | Epic or better, Normal | From |
+|---|---|---|
+| `event` | about 1 in 6 | meteor, colour pack, burrow, rockslide (under the seam), caged scout, traveller's keepsake, supply pod, malfunction, prism cache, Bounty with 0-1 traits, Saltmere's jump course, the dungeons' events |
+| `event_rich` | about 1 in 3 | Elite pack, Bloom surge, cairns, runaway hoard, wisp (all rings), loose specimen, the well's wish, the named Rare, Bounty with 2+ traits, the whole-map chest |
+| `field_chest` | about 1 in 18, and it may be a disk | the chests that only stand there: one piece where it was 1.5 |
+
+An average Saltmere trip on Normal: 12.3 pieces with 1.0 Epics before, 10.9 pieces with 1.8 after (all 7 events won). **Shards are the side payment**, and grow with the enemies' level as a kill's do (`EventPay.shards`: the number × level / 6, never less): event, wayside, bloom and milestone shards. So a Bloom surge is worth about 3 plain kills in every region and mode; it was 0.8 in Gloamfen and 0.3 in the Skyreach. Shard numbers in the tables here are the first field's. Gold does not scale. Packs still pay what they did. An event that gets away pays nothing and no longer says "Event complete" (step 719).
+
+**A prize looks its size (step 721).** A crystal's size follows what is in it (`AetherBloom.size_for`): a won surge grows, where it used to shrink. An event's chest carries one gold diamond over its lid, a harder one's three, and stands larger (`Chest.RANKS`). An event's shards and gold spill as a heap, more pieces the more plain kills they are worth.
+
+**The gate chest (step 722, Saltmere only, on trial; `GateChest`).** The stake of the crossing. A chest by the Spire's gate with five lamps: each field event you **win** lights one (not the trader, not the well, not one that got away). It opens once a trip, after the siege has been won once.
+
+| Lamps | In it (always one piece) |
+|---|---|
+| 1-2 | Rare or better (`gate_1`) |
+| 3-4 | Epic or better more often than not (`gate_3`) |
+| 5 | Epic or better, and you pick: the family in your hand, any weapon, or armor (`gate_5`) |
+
+The lamps are lost by a knock-out in the field, by going home (the portal asks first; the waystone's page says so), and a trip that starts at the gate's waystone never has any. The Gate Disk keeps them. The other regions get one only if the owner finds they walk by choice here. Tests `test_step719.gd` to `test_step722.gd`; look: `LAMPS=4 tools/sh/render.sh screenshot_field gate_chest out.png`.
 
 **What every event owes you (step 513).** One thing to do that is its own, shown in the world and not only in the message; red closing circles under whatever will hurt; everything you must break answers melee, shots and spells alike (`StrikeProp`); and an end you can see from across the meadow (`EventStage.payoff`, chests that are thrown up out of the ground with `EventStage.toss`). What an event lets loose is that region's own small fry (`FieldEventKit.SMALL_FRY`). No field event is locked to a difficulty. Staging lives in `EventStage`; the fights' in `FieldFights`. Look at one: `EVENT=<kind> STATE=start|live|done DIST=15 tools/sh/render.sh screenshot_field event out.png`.
 
@@ -633,6 +655,16 @@ shrine 3, outside the Matriarch's arena.
 | South-east | the key door (backtrack 2) → **the Rot Shaft** (below) → valve chamber `D`, valve 3, and the Elite room `H` behind secret `Z` (Hard) → back up the shaft's return line to the ring |
 | Down | stair → shrine 3 `z` → arena `M`, the Gloam Matriarch's |
 
+**Much harder (step 710, owner: "I'd like for the second dungeon as a whole to be much harder").** The rooms used about half of the 11 points a wave may cost, and every way back was empty.
+- **Rooms:** about 7 points a wave in `A`, 9 in `W`, 10-11 in `N` and `D`; a second group drops in once half a wave is down; an Elite Sporewing leads `N`'s last wave, an Elite Gloomtoad `D`'s.
+  Mirebulbs, Hexlanterns and a Brinecrab join the region's own kinds, so it is not all Sporewings and poison.
+- **The valves wake the ways back** (`_build_wakes`, `AmbushRoom.dormant`): valve 1 the north path, valve 2 the east one before the plates. The valve's line says something stirs.
+- **The vat's brood:** the third valve wakes it, whatever order they were turned in. Two waves rise round the stair, the second led by an Elite Rootstalker; the stair stays shut until they
+  are beaten (`BROOD_KEY` keeps it open in a saved run; a run saved below the stair owes nothing). No gates, but its enemies neither leave the vat nor give up (`AmbushRoom.holds`).
+- **Pay:** more enemies share out what the dungeon paid (`ROOM_REWARD` 0.7, `WAKE_REWARD` 0.3 of XP and shards; loot is whole). Without it you met the bosses 4-5 levels up, and they got easier.
+- **Very Hard and Nightmare:** no second group in the rooms (the nest keeps its pods), and the three new fights are as big as on Normal.
+- **The Thornwarden:** his own blows ×3.6 Normal and ×3.2 Hard (were ×2), HP ×1.7 and ×1.5; as he was above Hard. Numbers: "The Hollow, much harder (step 710)". Shrine 2 stands off the path now.
+
 Hazards (GDD 14 swamp set): spore traps (taught alone on the entrance corridor), toxic pools (the north pool, `N`,
 `D`), grasping roots in the west gallery only (no roots in a room a Rootstalker fights in on Normal, the Bind rule).
 Secrets (3 on Normal, 4 on Hard): `Y` the nook by the hall (chest and real urns), `X` the **Trial of the Swarm**
@@ -1158,7 +1190,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 |---|---|
 | Zone level | 3–17 (1–15 before step 209), scaled to the player; the Sluiceguard room is +2 levels, the boss +3 |
 | Size | 31 × 39 cells of 5 m (about 155 × 195 m); corridors one cell (5 m) wide |
-| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m (1 + mode Sluiceguards, each rising with a Warden or Mender bound to it and a Rare Spire regular, step 240; an Elite with the first two from Hard up, step 704), C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
+| Rooms | A and B 20×20 m (2 waves each), side ambush 20×20 m (2 waves), Sluiceguard 25×25 m (1 + mode Sluiceguards, each rising with a Warden or Mender bound to it and a Rare Spire regular, step 240; an Elite with the first, and with the second from Hard up, steps 704 and 715), C 25×25 m (3 waves, 12 enemies, forced Elite Rustcarapace), boss arena 30×30 m; plain rooms: chest room and treasure room 15×15 m, lever room 15×10 m, shrine hub 15×15 m, second shrine 20×10 m |
 | Floor hazards | 10 shock panels, 8 geyser vents (3 in the Sluiceguard room, step 240), 6 mire cells (see above); on Hard 12 shock panels and 9 geyser vents |
 | Gates | Floodgate (lever in the lever room), key door (Spire Key), shortcut gate (lever on its north side) |
 | Hidden room (Hard) | 15×15 m west of the chest room, behind a cracked wall that breaks after 3 hits; 2 waves with 4 forced Elites, +2 levels; 2 chests rolling 3 items each with triple Epic weight. It appears on the map only once the wall falls |
@@ -1166,7 +1198,7 @@ The Spire is dressed rather than grey boxes, by `DungeonDressing` (`scripts/worl
 | Patrols | 2 Gristlehops on the entrance path and a Mirebulb on the hub's west path, dormant until you're within 8 m or hit them |
 | Chests | 5: 2 in the chest room, 1 in the side ambush room, 2 in the treasure room; each 2 rolls from the chest table (floor Common) |
 | Sluiceguard | base HP 1300 (+110/level), Water, melee; charge / floodgate / jets in turn; drops the key |
-| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 1.9 / 1.7 / 1.5 s apart by phase (step 47), then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for a second Prime Heart and an extra roll |
+| Spire Leviathan | base HP 3400 (+240/level), Water; rebuilt in step 44 ([18](18-bosses.md#the-spire-leviathan-step-44)): dives between four wells, strings of 2 / 3 / 2 moves 1.9 / 1.7 / 1.5 s apart by phase (step 47), then a lunge that leaves it stranded 3–4 s (×1.5 damage); break gauge (10% of max HP, ×1.25 each time) topples it for 5 s; its crown breaks for an extra roll, and a Prime Heart on every kill after the first (GDD 07) |
 | Storm (Storm phase+) | 5×5 grid of 6 m tiles (never the pylon's or a well's), 4 safe tiles (8 once the crown is broken), 3.4 s warning, STR×4 damage; every 18 s |
 | Drowning (below 30%) | the water rises: a 3 m band of mire along all four walls; double lunge; no adds |
 | First clear | one boss drop is raised to at least Epic, plus a Prime Heart |
@@ -1439,13 +1471,27 @@ The balance bot is watched by the same log, so a person and a bot are measured a
 
 ### The scorecard and the tuner (step 621)
 `tools/balance_card.py` plays seeded bot runs and holds them against `tools/balance_targets.json`; `tools/balance_tune.py` looks for small number changes that bring a missed goal closer (how to: skill `balance-pass`).
-- **Two kinds of target.** The owner's goals (levels per run, Hard at about twice Normal's damage) may move a number. Everything else is a *drift line*, how the game measured on
+- **Two kinds of target.** The owner's goals (levels per run, a clear step up from the end of one mode to the start of the next: step 728 below) may move a number. Everything else is a *drift line*, how the game measured on
   30 Dec 2026 give or take 25%: it only stops a change from breaking something, it doesn't say the number is good.
 - **No target counts falls (step 712, owner).** The card prints them under each part as information: many from full health, or dozens in one room, point to a fault. They never say a fight is hard enough, or too hard.
   The older tables below still show fall goals; those goals are gone. When the owner asks for harder, no line here stands in the way: reach what they asked, then set the lines again.
 - **The tuner proposes, the owner decides.** It tries one number at a time in a private copy of the game, then plays the result on seeds it never tuned on. PROVEN means clearly closer there with nothing clearly
   worse, not always on target: the report says when it falls short. It may only touch `tools/balance_levers.json`; the modes' multipliers, level leads, waves and layouts are left out on purpose.
 - **Self-test** (`selftest all`): 540 trials on a made-up game, a third of them sound, the rest hitting 60% too hard or 40% too soft. It never proved a wrong change. It proved the right one in 34 and 25 of 60 at the defaults, 47 and 41 with `reach=0.40`, 44 and 36 with `proof=30`: so a miss is common and "nothing proven" doesn't mean "nothing wrong".
+
+**Each mode is judged against the end of the mode before (step 728, owner, 1 Jan 2027).** It replaces "Hard costs about twice Normal" (rooms, Sluiceguard, boss and disks), which compared Hard with Normal's *first*
+dungeon, left behind long before. Now the build that starts a mode also plays the last dungeon of the mode it comes from (`--stage hard --in 0`), and the typical (middle) run of each is compared. Below 1 the new mode
+starts easier than what was just beaten, which is off target. The owner set the size on 2 Jan 2027 (step 729): **1.2-1.5x**, rooms and boss, every mode. Six skilled runs a part; damage as % of max HP:
+
+| Step | A room, last dungeon -> Spire | | Sovereign -> Leviathan | |
+|---|---|---|---|---|
+| Normal -> Hard | 68 -> 23 | **0.33x** (0.23 to 0.75) | 318 -> 194 | **0.61x** (0.38 to 0.84) |
+| Hard -> Very Hard | 156 -> 94 | 0.61x (0.15 to 3.0: unclear) | 343 -> 544 | 1.6x (1.3 to 1.8) |
+| Very Hard -> Nightmare | 256 -> 256 | 1.0x (0.7 to 5.2: unclear) | 579 -> 1,602 | 2.8x (1.8 to 3.5) |
+
+A minute of fighting outside the boss rooms costs 101% at Normal's end, 60% at Hard's start; 130 -> 89; 127 -> 227. The Sluiceguards' room: 98, 455, 1,584. Nightmare's start is 4 runs (2 stalled), and it and Very Hard's
+hold rooms with dozens of falls where the bot can't finish a Super Elite Hexlantern that wards itself: hence the middle run. Hard and up stand on estimated builds.
+**The lab's copies had no `art/` from step 621 to 728:** it played with placeholder models (other hitboxes), so drift lines and tables it measured in that time are rough until played again.
 
 Measured with the skilled bot on 30 Dec 2026 (30 of 33 on target, 2 off, 1 unclear):
 
@@ -1471,7 +1517,7 @@ Falls a run in Blightroot Hollow 0, in the Crucible 0.2 (Normal, 6 runs each).
 ### Playtest 6: Normal hits harder (step 651)
 Owner: "it needs to be 25% harder overall straight up", "im basically never in a position to die against random groups of mobs". Enemies hurt more and have no more health; region 1's first hour is unchanged.
 The plan also set "about one fall a dungeon" as a goal; that was its own default, not the owner's words, and step 712 dropped it. `tools/balance_targets.json` is re-centred on the numbers below.
-**Not finished:** the Hollow's and the Crucible's rooms never got their 25% (the table), so the owner's ask is still open there.
+**Finished later:** the Hollow's rooms in step 710, the Crucible's in step 715.
 - **Blows of regulars and Elites** (`Enemy.raised_blow`; never a Super Elite or a boss): plain ones x`BLOW_PLAIN` 1.15 / 1.10 / 1 / 1 by mode, red specials x`BLOW_RED` 1.5 / 1.2 / 1 / 1; nothing up to enemy level 8, all of it at 22.
   From region 3 on (level 36 to 38) Normal climbs to 1.4 and 2.0. On Normal nothing is raised past 45% of max HP (`BLOW_CAP`); a few region 4 Elites already stood above it and stay where they were.
 - **HP Disk:** 20 s to the next disk, every mode (8 before). **Led packs:** one field pack in five with a commander has an Elite for certain, regions 2 to 4 (`LED_PACK_ELITE`).
@@ -1589,7 +1635,50 @@ Owner: "do the first 3" of the [critic's findings](../reviews/2027-01-01-difficu
 - **The Leviathan's one-shots:** her hardest plain blow is now 91% of a bar; 3 criticals in 6 fights still took a full one.
 - **Kept:** Zero with skilled hands on Normal goes 156 to 192, near the owner's 195. The Solarch stays 1.3x Zero. Warnings are not shorter.
 - **Missed** (fall goals, dropped since in step 712): the Leviathan's 3 falls or fewer. A third less damage on top (2.0 / 1.4) gave 5.3 and 11.3, so size is no longer the cause; look at her pace, or the bot. The Thornwarden's and Zero's helpers still land the biggest single blow. The Hollow costs 836 to 1016 but only 0.3 falls a run (about one was the aim).
-- **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up).
+- **Tried and dropped:** the Sluiceguard's Elite swapped for a Rare (155, no falls); Zero's helpers at half (196, too soft); the Thornwarden ×2 on Very Hard and Nightmare (falls went up; put back in step 715).
+
+### The Hollow, much harder (step 710)
+Owner: "I'd like for the second dungeon as a whole to be much harder". The whole dungeon without the Matriarch (step 711 rebuilt her), damage in % of max HP. Falls only to look for faults: the bot stands up on the spot, you go back to a shrine outside the fight.
+
+| Hands, mode (runs before, after) | Damage | Falls a run |
+|---|---|---|
+| New, Normal (2, 2) | 1064 to 3437 | 1 to 18.5 |
+| Average, Normal (6, 6) | 815 to 1643 | 0.7 to 3 |
+| Skilled, Normal (3, 6) | 486 to 1262 | 0 to 1.2 |
+| Skilled, Hard (2, 2) | 1157 to 2066 | 2 to 6.5 |
+| Skilled, Very Hard (2, 3) | 1331 to 2910 | 2.5 to 11.3 |
+| Skilled, Nightmare (2, 2) | 2659 to 4620 | 11 to 20.5 |
+
+- **By place, average hands on Normal:** hall 47 to 169, west 239 to 235, north 130 to 303, Thornwarden 161 to 201, `D` 125 to 164, the ways between and the brood 111 to 571. No fall came from a full bar. You finish at level 20-22 (was 19-20).
+- **With the rebuilt Matriarch at the end** (`main` after 711), her share of a full run: average 206 to 242, skilled 131 to 162, new 174 to 291 on Normal; Hard 148 to 242, Very Hard 85 to 339, Nightmare 186 to 314 or more
+  (both Nightmare runs and one new one hit the bot's 25-minute limit in her fight). Every other run beat her; no fall came from a full bar.
+- **Open, the boss on Normal:** met at the end of a real run she costs average hands a sixth more, not the 169 to 303 of her fight alone. Her target (230 to 380, skilled hands) stays open.
+- **The Thornwarden alone,** same seeds: Normal 190 to 294 (his own share 37 to 53%), Hard 361 to 483.
+- **Open:** the west wing costs average hands no more than before. Sporewings and poison are still about two thirds of the damage. New hands fall most in the nest's wave, on the woken north path and against the brood.
+
+### The Gloam Matriarch's overhaul (step 711)
+Owner: "much harder". Normal 169 to 303% of max HP a fight, Hard 104 to 197, Very Hard 117 to 425, Nightmare 174 to 467; all won. The table is in GDD 18 "The venom weave".
+`tools/balance_targets.json` `gloamfen_boss` is set again around it.
+
+### The Crucible's rooms, the Thornwarden and the Sluiceguard (step 715)
+Owner, after step 712 took the death limits away: "yes, include the harder Thornwarden and tougher Sluiceguard", and playtest 6's "25% harder overall". Same seeds before and after, damage in % of max HP; measured on `main` of step 712, so the Thornwarden's rows are without step 710's rooms.
+
+| Fight | Before | After |
+|---|---|---|
+| Crucible's nine rooms, skilled, Normal (5 and 6 runs) | 273 (183 to 527) | 437 (343 to 541) |
+| The same, Hard (3 and 3) | 614 (414 to 835) | 1074 (927 to 1220) |
+| The same, Very Hard (3 and 3) | 632 (553 to 731) | 1134 (849 to 1475) |
+| Thornwarden, skilled, Very Hard (6 and 6) | 626, his biggest blow 17 | 767, 31 |
+| Thornwarden, skilled, Nightmare (6 and 6) | 1212, 21 | 1618, 42 |
+| Sluiceguard, average hands, Normal (8 and 8) | 153, 34 | 270, 65 |
+
+- **Rooms:** the waves used about half of what a wave may cost; now most of it, a second group drops into six of the nine mid-fight, an Elite Voltoad leads generator 1's second wave and an Elite Bulwark the reactor's. Each enemy pays ×0.7 (`Crucible.ROOM_REWARD`); you finish at level 46-47, as before. Warnings and lasers are unchanged.
+- **The rooms' 25% from playtest 6 (445 to 480 wished) is met** against what they cost before this step; 437 itself is just under the old range.
+- **Still easy on Normal:** the first hall (12) and the tank hall (18).
+- **Very Hard's runs are long for the bot:** two of the three after reached its 1500 s limit in the last two boss fights, every room cleared; Patient Nine takes it about 190 s before and after.
+- **Thornwarden ×2 above Hard** (`BOSS_OWN_DMG`): dropped in step 704 for its falls, which are no target since step 712.
+- **Sluiceguard:** his Elite is back on Normal and he keeps ×1.8, so he is the biggest danger in the room (89 of the 270, the next 50).
+- **Tried and dropped:** Mirebulbs and Sporewings in the rooms (640, a third of it poison and burn you can't answer); the Sluiceguard ×2.4 alone (186); stronger, quicker geysers and ×2.1 (156); ×2.2 with the Elite (283, one blow of 79).
 
 ## Distorted dungeons (step 161 / 166)
 Any dungeon may be built Distorted (GDD 22 "Distorted dungeons"; skill `dungeon`, "Distorted runs"). The dungeon

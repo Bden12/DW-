@@ -387,7 +387,10 @@ func _draw_event_marks(origin: Vector2) -> void:
 		var at := Vector2(ev.at.x, ev.at.z) - origin
 		var u := 1.0 if not expanded else 2.2
 		draw_circle(at, 2.6 * u, Color(0.03, 0.05, 0.08, 0.9))
-		if ev.done:
+		if ev.get("failed", false):   # it got away: a grey cross, never the check mark (step 719)
+			for k: float in [-1.0, 1.0]:
+				draw_line(at + Vector2(-1.2, -1.2 * k) * u, at + Vector2(1.2, 1.2 * k) * u, UiStyle.DIM, 0.7 * u)
+		elif ev.done:
 			var col := UiStyle.safe()
 			draw_polyline(PackedVector2Array([at + Vector2(-1.4, 0.1) * u, at + Vector2(-0.4, 1.2) * u,
 				at + Vector2(1.5, -1.3) * u]), col, 0.7 * u)

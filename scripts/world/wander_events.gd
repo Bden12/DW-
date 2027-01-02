@@ -93,22 +93,24 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 	match ev.kind:
 		&"runaway":
 			if ev.has("caught_at"):
-				_chest(h, ev, ev.caught_at, "chest")
+				_chest(h, ev, ev.caught_at, "event")
 				EventStage.payoff(h, ev.caught_at, EventStage.GOLD, 1)
 				h.say("It lets go. The chest is yours.")
 			else:
+				ev["failed"] = true   # step 719: not "Event complete"
 				h.say("The floor goes quiet. It got away with the chest.")
 		&"motes":
 			ev.bowl_light.light_energy = 2.4 if ev.caught >= MOTES_NEED else 0.0
 			if ev.caught >= MOTES_NEED:
-				_chest(h, ev, ev.at + Vector3(0, 0, 1.9), "chest")
+				_chest(h, ev, ev.at + Vector3(0, 0, 1.9), "event")
 				EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 				h.say("%d lights caught. The bowl overflows!" % ev.caught)
 			else:
+				ev["failed"] = true
 				h.say("%d lights caught. The dark closes over again." % ev.caught)
 		&"wager":
 			var won: int = ev.beaten - 1
-			h.event_reward.emit(h.scaled(POT_SHARDS[won]), h.scaled(POT_GOLD[won]), ev.at + Vector3(0, 0.8, 1.4))
+			h.event_reward.emit(h.shards(POT_SHARDS[won]), h.scaled(POT_GOLD[won]), ev.at + Vector3(0, 0.8, 1.4))
 			ev.prop.enabled = false
 			ev.pot.visible = false
 			ev.fire_light.light_energy = 0.5
@@ -121,12 +123,12 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 		&"altar":
 			_altar_pay(h, ev, p)
 		&"jaws":
-			_chest(h, ev, ev.at + Vector3(0, 0, 2.9), "chest")
+			_chest(h, ev, ev.at + Vector3(0, 0, 2.9), "event")
 			EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 			ev.eyes.visible = false
 			h.say("Its throat is empty. The skull settles, and something it swallowed long ago rolls out.")
 		&"bound":
-			_chest(h, ev, ev.at + Vector3(0, 0, 1.5), "hidden_chest" if ev.broken >= CHAINS else "chest")
+			_chest(h, ev, ev.at + Vector3(0, 0, 1.5), "hidden_chest" if ev.broken >= CHAINS else "event")
 			EventStage.payoff(h, ev.at, EventStage.GOLD, 2 if ev.broken >= CHAINS else 1)
 			for c in ev.chains:
 				c.live = false
@@ -150,7 +152,7 @@ static func _runaway(h: DungeonEvents, ev: Dictionary) -> void:
 	ev["node"] = r
 	var small: String = foes(h).small
 	r.woke.connect(func(): h.say("The chest is moving! Hit it whenever it surfaces."))
-	r.spilled.connect(func(_left, at): h.event_reward.emit(h.scaled(HOARD_SHARDS), h.scaled(HOARD_GOLD), at + Vector3(0, 0.5, 0)))
+	r.spilled.connect(func(_left, at): h.event_reward.emit(h.shards(HOARD_SHARDS), h.scaled(HOARD_GOLD), at + Vector3(0, 0.5, 0)))
 	r.decoy.connect(func(at):
 		for i in 2:
 			h.spawn_enemy(small, Enums.Variant.NORMAL, at + Vector3(1.2 if i else -1.2, 0, 0)))
@@ -203,7 +205,7 @@ static func _motes_tick(h: DungeonEvents, ev: Dictionary, delta: float) -> void:
 		elif not h.players_near(f.at, MOTE_R).is_empty():
 			ev.caught += 1
 			ev.bowl_light.light_energy = 1.0 + 0.2 * ev.caught
-			h.event_reward.emit(h.scaled(MOTE_SHARDS), 0, f.at + Vector3(0, 0.8, 0))
+			h.event_reward.emit(h.shards(MOTE_SHARDS), 0, f.at + Vector3(0, 0.8, 0))
 			if h.is_inside_tree():
 				Sfx.play("moon_chime", f.at + Vector3(0, 1, 0), 0.0, 0.8 + 0.08 * ev.caught)
 				RewardFx.burst(h, f.at + Vector3(0, 1.0, 0), EventStage.AETHER, 18, 3.6, 0.6)
@@ -301,10 +303,10 @@ static func _wager_ask(h: DungeonEvents, ev: Dictionary, p: PlayerController) ->
 	var n: int = ev.beaten
 	var opts: Array = []
 	if n > 0:
-		opts.append({"text": "Take the pot", "desc": "%d shards and %d gold" % [h.scaled(POT_SHARDS[n - 1]), h.scaled(POT_GOLD[n - 1])],
+		opts.append({"text": "Take the pot", "desc": "%d shards and %d gold" % [h.shards(POT_SHARDS[n - 1]), h.scaled(POT_GOLD[n - 1])],
 			"action": func(): h.finish_event(ev, p)})
 	opts.append({"text": "Feed the fire" if n == 0 else "Raise it",
-		"desc": "Wave %d of %d. The pot becomes %d shards and %d gold%s" % [n + 1, POT_SHARDS.size(), h.scaled(POT_SHARDS[n]),
+		"desc": "Wave %d of %d. The pot becomes %d shards and %d gold%s" % [n + 1, POT_SHARDS.size(), h.shards(POT_SHARDS[n]),
 			h.scaled(POT_GOLD[n]), ", and a hidden chest" if n == POT_SHARDS.size() - 1 else ""],
 		"action": func(): wager_raise(h, ev)})
 	h.choice_requested.emit("Wager Flame", "Every wave is harder than the last. What is in the pot waits for you.", opts)
@@ -383,7 +385,7 @@ static func _altar_ask(h: DungeonEvents, ev: Dictionary, p: PlayerController) ->
 			"action": func(): bargain(h, ev, p, "blood")},
 		{"text": "Stride", "desc": "Limp until you leave (-15% move speed). The stone gives a hidden chest",
 			"action": func(): bargain(h, ev, p, "stride")},
-		{"text": "Gold", "desc": "Pay %d gold. The stone gives %d shards" % [OFFER_GOLD, h.scaled(OFFER_SHARDS)],
+		{"text": "Gold", "desc": "Pay %d gold. The stone gives %d shards" % [OFFER_GOLD, h.shards(OFFER_SHARDS)],
 			"action": func(): bargain(h, ev, p, "gold")}])
 
 
@@ -411,13 +413,13 @@ static func _altar_pay(h: DungeonEvents, ev: Dictionary, _p: PlayerController) -
 	var out: Vector3 = ev.at + Vector3(0, 0, 2.6)
 	match ev.bargain:
 		"blood":
-			_chest(h, ev, out, "chest")
+			_chest(h, ev, out, "event")
 			h.say("The stone drinks, and keeps its word.")
 		"stride":
 			_chest(h, ev, out, "hidden_chest")
 			h.say("A cold ring closes on your ankle. The stone keeps its word.")
 		"gold":
-			h.event_reward.emit(h.scaled(OFFER_SHARDS), 0, out + Vector3(0, 0.5, 0))
+			h.event_reward.emit(h.shards(OFFER_SHARDS), 0, out + Vector3(0, 0.5, 0))
 			h.say("The gold sinks into the stone. Shards rise in its place.")
 	EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 
@@ -510,7 +512,7 @@ static func _jaw_pull(h: DungeonEvents, ev: Dictionary, inside: Array, delta: fl
 		return
 	ev.pull = 0.0
 	ev.taken += 1
-	h.event_reward.emit(h.scaled(JEWEL_SHARDS), 0, ev.reach_at + Vector3(0, 0.8, 0.8))
+	h.event_reward.emit(h.shards(JEWEL_SHARDS), 0, ev.reach_at + Vector3(0, 0.8, 0.8))
 	if h.is_inside_tree():
 		RewardFx.burst(h, ev.reach_at + Vector3(0, 0.9, 0), EventStage.GOLD, 20, 3.6, 0.7)
 		Sfx.play("star_node_charge", ev.reach_at + Vector3(0, 1, 0), 0.0, 1.0 + 0.15 * ev.taken)
@@ -567,7 +569,7 @@ static func _chain_broken(h: DungeonEvents, ev: Dictionary, i: int) -> void:
 	ev.broken += 1
 	ev.t = 0.0
 	ev.beams[i].visible = false
-	h.event_reward.emit(h.scaled(CHAIN_SHARDS), 0, ev.chains[i].position + Vector3(0, 0.6, 0))
+	h.event_reward.emit(h.shards(CHAIN_SHARDS), 0, ev.chains[i].position + Vector3(0, 0.6, 0))
 	var e = ev.champion
 	if is_instance_valid(e) and not e.is_dead() and ev.broken > 1:
 		for t in [EliteTraits.Trait.HASTED, EliteTraits.Trait.SHIELDED, EliteTraits.Trait.FRENZIED]:

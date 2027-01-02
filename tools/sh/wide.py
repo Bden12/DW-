@@ -70,6 +70,7 @@ JOBS = {
     "wager": ("modes", tool("wager_check", fixed=False), 900),
     "overload": ("modes", tool("overload_check", fixed=False), 900),
     "distortion": ("modes", tool("distort_check", fixed=False), 900),
+    "gate-chest": ("modes", tool("gate_chest_check"), 300),
     "challenge": ("modes", tool("challenge_check", fixed=False), 900),
 }
 

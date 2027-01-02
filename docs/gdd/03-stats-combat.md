@@ -31,7 +31,7 @@ dmg     = raw × 100 / (100 + target_DEF) × elem_mult(weapon element) × varian
 raw  = (WIS + share × weapon_atk) × spell_power × (1 + cast_tech / 2000) × (1 + Focus)      # share 1; a casting weapon 4
 dmg  = raw × 100 / (100 + target_SPI) × elem_mult(spell element) × variance
 ```
-**Critical:** each weapon family has its own crit chance and multiplier (3–18%, ×1.4–×2.2; [04 Crits and stuns](04-weapons-tech.md#crits-and-stuns)). Affixes and Keen chips add to the chance, Prime +6 adds +0.2 to the multiplier. Impact weapons can also **stun**.
+**Critical:** each weapon family has its own crit chance and multiplier (3–18%, ×1.4–×2.2; [04 Crits and stuns](04-weapons-tech.md#crits-and-stuns)). Affixes and Keen chips add to the chance, Prime +6 adds +0.4 to the multiplier (step 727). Impact weapons can also **stun**.
 
 **Auto-block (physical, non-telegraphed hits only):**
 ```

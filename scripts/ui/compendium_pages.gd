@@ -148,7 +148,7 @@ static func _prime_entry(c: Dictionary) -> Dictionary:
 			cost = "%d Weapon Parts%s" % [PrimeUpgrade.parts_needed(l), " + a Prime Heart" if PrimeUpgrade.needs_material(l) else ""]
 		lvl.append(["+%d" % l, B.mult(PrimeUpgrade.atk_mult(l)), cost, "yes" if l in Tuning.PRIME_EFFECT_LEVELS else ""])
 	pb += B.table(["Level", "ATK", "Cost to reach it", "New effect"], lvl)
-	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a wider Blast, a Force palm. At +%d crit damage rises %s. At +%d the effect grows." % [
+	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a piercing shot (a Rifle: a harder one), a wider Blast, a Force palm, a falling star for Cast. At +%d crit damage rises %s. At +%d the effect grows." % [
 		Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], "4th" if Tuning.PRIME_EVERY_N == 4 else str(Tuning.PRIME_EVERY_N),
 		Tuning.PRIME_EFFECT_LEVELS[1], "+" + B.pct(Tuning.PRIME_CRIT_DMG), Tuning.PRIME_EFFECT_LEVELS[2]])
 	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. The first pick of a level is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
@@ -184,7 +184,8 @@ static func _rarity_entry(_c: Dictionary) -> Dictionary:
 		var better: Array = []
 		for r in d.mults:
 			better.append("%s %s" % [Enums.RARITY_NAMES[r], B.mult(d.mults[r])])
-		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
+		drows.append([{"wayside": "Hop trail's chest", "wayside_tall": "Tallest leaning ruin's chest", "event": "An event's prize", "event_rich": "A harder event's prize", "field_chest": "Chest in a field",
+		"gate_1": "Gate chest, 1-2 lamps", "gate_3": "Gate chest, 3-4 lamps", "gate_5": "Gate chest, all 5 lamps"}.get(String(k), String(k).replace("_", " ").capitalize()), B.pct(d.chance), str(d.rolls), Enums.RARITY_NAMES[d.floor] + " or better",
 			", ".join(better) if not better.is_empty() else "-"])
 	rb += B.h("Drops by source") + B.table(["Source", "Item chance", "Rolls", "At least", "Better odds"], drows)
 	rb += B.note("A pity bonus adds %s to the Legendary weight after every drop that is not Legendary or better, and resets when one drops." % B.pct(Tuning.PITY_PER_MISS))
@@ -339,7 +340,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 	if PrimeEffects.has_options(w.type):
 		var pr: Array = []
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
-			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
+			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0, w.family), PrimeEffects.text(w.type, tier, 1, w.family)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
 	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
@@ -415,6 +416,7 @@ static func chip_entries(c: Dictionary) -> Array:
 			"; ".join(Tuning.SOCKET_MODS.keys().map(func(id): return "%s: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]))]],
 		["One element chip", "A weapon holds one Element chip. It cannot go in armor."],
 		["Fusion", "At the Shardkeeper two chips become one trigger chip: %s. The grade is the lower of the two; it costs %d / %d / %d / %d shards by that grade." % ["; ".join(Tuning.CHIP_RECIPES.map(func(r): return "%s + %s → %s" % [String(r[0]).capitalize(), String(r[1]).capitalize(), "that element's crit chip" if String(r[2]).ends_with("*") else Tuning.TRIGGER_CHIPS[r[2]].name])), Tuning.CHIP_FUSE_SHARDS[0], Tuning.CHIP_FUSE_SHARDS[1], Tuning.CHIP_FUSE_SHARDS[2], Tuning.CHIP_FUSE_SHARDS[3]]],
+		["Chips in armor", "%s Ward, Resist, Leech and trigger chips are full in any armor." % " ".join(Tuning.ARMOR_CHIP_HOME.keys().map(func(k): return ChipHelp.home_line(ChipDef.FAMILY_KEYS.find(k))))],
 		["Trigger drops", "%s of chip drops are trigger chips. Weapons take the offensive ones, armor the defensive ones." % B.pct(Tuning.TRIGGER_DROP_SHARE)],
 		["Haste cap", "Haste from chips and gear together stops at %s (the Scout Board's own haste adds on top)." % B.pct(Tuning.CHIP_HASTE_CAP)],
 		["Glass chips", "From Hard, some %s chips drop as glass: about twice the bonus, and you take more damage. See Glass gear." % ", ".join(Tuning.GLASS_CHIP_VALUES.keys().map(func(k): return String(k).capitalize()))],
@@ -462,7 +464,12 @@ static func armor_perk_entries(c: Dictionary) -> Array:
 		var b := pb if not board else B.p("The same rules as for cores: a dropped board rolls one perk from its family's list.")
 		for fam in SliceContent.ARMOR_FAMILIES:
 			if (SliceContent.armor(fam).slot == ArmorDef.Slot.BOARD) == board:
-				b += B.h(fam) + B.table(["Perk", "Effect"], ArmorPerks.pool(fam).map(func(id):
+				b += B.h(fam)
+				if ArmorLinks.has(fam):   # step 724: what the family does without a perk
+					var plain := GearItem.of_armor(SliceContent.armor(fam))
+					b += B.p("%s: %s %s" % ["Link, on every one" if board else "Signature, on every one", ArmorLinks.text(plain),
+						"%s rolls on the piece make it stronger, at most twice as strong." % ArmorLinks.STAT[ArmorLinks.key_stat(fam)]])
+				b += B.table(["Perk", "Effect"], ArmorPerks.pool(fam).map(func(id):
 					return [ArmorPerks.display_name(id) + (" ◄ worn" if p.equipment.has_perk(id) else ""), ArmorPerks.describe(id)]))
 		out.append(_e("Board perks" if board else "Core perks", "board" if board else "core", b, "ARMOR EFFECTS"))
 	return out
@@ -1071,7 +1078,7 @@ static func boss_calls(kind: String, mode: int) -> String:
 			var n := clampi(1 + mode, 1, DrownedSpire.SLUICE_SPOTS.size())
 			var elites: int = DrownedSpire.SLUICE_ELITE_COUNT[mode]
 			return "%s with a Warden or a Mender and a Rare%s. Kill the Warden or Mender first." % ["One Sluiceguard," if n == 1 else "%d Sluiceguards, each" % n,
-				"; %d Elites come as well" % elites if elites > 0 else ""]
+				("; an Elite comes as well" if elites == 1 else "; %d Elites come as well" % elites) if elites > 0 else ""]
 		"Thornwarden":
 			return "It roars as the fight begins, and %d Elites burrow up round it. The room is clear only once they have fallen too." % Tuning.THORNWARDEN_ELITES[mode]
 		"Patient Nine":
@@ -1223,7 +1230,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.p("A fence warns for %s and stands for %s. Jump it, walk round it, or break it with %d blows. Running through costs %s of your HP (more on Hard and up) and slows you for a moment. There is always a way out." % [B.secs(Tuning.FENCE_WARN), B.secs(Tuning.FENCE_TIME), Tuning.FENCE_BLOWS, B.pct(Tuning.FENCE_SHARE)])
 			return b
 		"forge":
-			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from any main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
+			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from a main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
 			b += B.table(["A weapon gives, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Parts"] + Tuning.PARTS_BY_GRADE.map(func(v): return str(v))])
 			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Parts ×"] + Tuning.RARITY_VALUE.map(func(v): return B.mult(v))])
 			b += B.note("A Prime Heart is needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))
@@ -1254,7 +1261,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			var b := B.p("The Frontier Camp is home between trips. It never holds a fight. Everything you build with lives here:")
 			b += B.table(["Station", "What it is for"], [
 				["Quest log and scouts", "The story, on the pause menu and with the Shardkeeper. The Realm Portal marks where to go next."],
-				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have touched. Regions open as you clear the last one."],
+				["Realm Portal", "Takes you to a region's field, or to a gate waystone you have attuned. Regions open as you clear the last one."],
 				["Lantern Deep shaft", "Opens the Deep Chart. Boarded up until you have gone down under the Drowned Spire once."],
 				["Shardkeeper", "Bank shards; passive, element and ascendancy trees; chip upgrades and fusion; the Ledger of goals."],
 				["Forge", "Prime upgrades, imprints and effect switches, rerolls, masterwork, schematics, targeted chests; late on, the Aetherforge and Pure Cuts."],
@@ -1267,7 +1274,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Job board", "%d small jobs at a time for banked shards; every %dth adds a targeted chest." % [Jobs.SLOTS, Jobs.CHEST_EVERY]],
 				["Records plaque", "Your best time and rank in each dungeon, your Faults and your deepest lampstead."],
 				["Trophy plinth", "Shows a boss you have beaten; pick which one."],
-				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
+				["Arms Dealer, Armory", "A gamble for gold: pick the weapon or armor, and its rarity rolls when you pay. %s." % ", ".join(Shop.odds_lines())],
 				["Chip Shop, Disk Shop", "Stat chips and disks."],
 				["Curio Trader", "Themed Rare or better gear, a new theme every return to camp."]], true)
 			b += B.note("A device that sleeps says what wakes it. What the late ones pay, and why, is under The endgame.")
@@ -1352,13 +1359,14 @@ static func _event_rows(kinds: Array, title_of: Callable, text: Dictionary) -> A
 
 static func _field_body(c: Dictionary) -> String:
 	var b := B.p("Between the camp's portal and the dungeon's gate. None of it is needed to go on, and all of it pays.") + B.table(["Thing", "What it gives"], [
-		["Waystone", "Touch it once: the Realm Portal can then set you down at that gate."],
-		["Aether bloom", "A handful of shards, once a trip."],
-		["Field events", "A ! on the map once you are near. Each trip rolls a different few: see below."],
+		["Waystone", "Win the siege it starts: the Realm Portal can then set you down at that gate. (The Skyreach has no siege: touch it.)"],
+		["Aether bloom", "Shards, once a trip: more the stronger the enemies round it."],
+		["Field events", "A ! on the map once you are near. Each trip rolls a different few, and most end in a piece of gear that is Rare or better: see below."],
 		["Waysides", "Small things to do in open ground, %d to %d a trip, each under a thin blue beam. No enemies, and nothing lost if you walk past. They are not on the map." % [Tuning.WAYSIDE_MIN, Tuning.WAYSIDE_MAX]],
 		["Ordeal", "One in each region: a challenge you may try as often as you like (see Ordeals)."],
 		["Bounty post", "An opt-in Elite that grows a trait every so often while it lives: kill it early and safe, or late for more pay."],
 		["Exploring", "Uncovering more of the map pays shards and gold at milestones; the last places a chest by the portal."],
+		["Gate chest", "In Saltmere for now. Each event you win on the way lights one of five lamps by the gate. With 3 the chest there is more often Epic than not; with 5 it is Epic or better and you pick the kind. A knock-out, going home or arriving by waystone means no lamps."],
 		["Gate siege", "Hold the gate with wards; leftover sap becomes Sapstones (see The gate siege)."]], true)
 	var kinds: Array = FieldEventKit.TITLES.keys().filter(func(k): return not k in GroundsEvents.KINDS)
 	if _region_open(c, "aetherworks"):

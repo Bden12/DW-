@@ -40,7 +40,7 @@ static func _opened(h: DungeonEvents, room: Dictionary, chest: Chest, _p: Player
 	var v: Dictionary = room.vault
 	if v.sealed:
 		return
-	h.event_reward.emit(h.scaled(Tuning.VAULT_CHEST_SHARDS), h.scaled(Tuning.VAULT_CHEST_GOLD),
+	h.event_reward.emit(h.shards(Tuning.VAULT_CHEST_SHARDS), h.scaled(Tuning.VAULT_CHEST_GOLD),
 		chest.global_position + Vector3(0, 0.5, 0) if chest.is_inside_tree() else chest.position)
 	if v.started:
 		return

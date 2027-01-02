@@ -75,7 +75,7 @@ RULES = [
      ["region aetherworks at custodian"], "the Crucible's mini-boss the Custodian (starts in its room)"),
     (r"thornwarden|briar_bed",
      ["region gloamfen at thornwarden"], "the Hollow's mini-boss the Thornwarden (starts in its room)"),
-    (r"gloam_matriarch|gloam_warmup",
+    (r"gloam_matriarch|gloam_shots|gloam_warmup",
      ["region gloamfen at matriarch"], "the Hollow's boss the Gloam Matriarch (starts in its room)"),
     (r"sluiceguard",
      ["region saltmere at sluiceguard"], "the Spire's mini-boss the Sluiceguard (starts in its room)"),
@@ -134,6 +134,7 @@ ALSO = [
     (r"challenge_", "challenge", "Challenge Runs"),
     (r"overload_", "overload", "Overload"),
     (r"distort", "distortion", "Distortion"),
+    (r"gate_chest", "gate-chest", "the gate chest"),
     (r"scripts/enemies/(enemy|kind_job|squad|group_tactics|hard_move|hard_strike|elite_traits|boss_adds|boss_move|death_effect)\.gd|"
      r"scripts/combat/|scripts/player/player_controller|scripts/world/(dungeon_base|ambush_room|tile_layout)", "bosses",
      "shared code: regions 2-4 are only played by their own runs"),
@@ -265,7 +266,7 @@ CASES = [
     (["scripts/items/boss_uniques.gd"], ["--spire"]),
 ]
 ALSO_CASES = [("scripts/fault/fault_run.gd", ["fault"]), ("scripts/wager/wager_run.gd", ["wager"]), ("scripts/enemies/enemy.gd", ["bosses"]),
-              ("scripts/world/distortion.gd", ["distortion"]), ("scripts/economy/shop.gd", []), ("scripts/deep/lode_hall.gd", ["deep"])]
+              ("scripts/world/distortion.gd", ["distortion"]), ("scripts/world/gate_chest.gd", ["gate-chest"]), ("scripts/economy/shop.gd", []), ("scripts/deep/lode_hall.gd", ["deep"])]
 SMOKE_BOT = "tests/smoke_arena.gd"
 MODE_LISTS = ("QUICK_CHECKS", "SPIRE_CHECKS", "LATE_CHECKS", "FULL_ONLY_CHECKS")
 

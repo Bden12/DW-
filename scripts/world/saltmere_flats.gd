@@ -88,7 +88,7 @@ const SCOUT_LINES: Array[String] = [
 	"Scout Tamsin: Chasms cut the valley in two places. The old trestle bridges still hold; don't go looking for another way down.",
 	"Scout Tamsin: Strange things happen out there: shard meteors, folk who've lost their way, Elites leading packs. Never the same twice.",
 	"Scout Tamsin: Packs roam the grass. They mind their own business till you get close, then the whole lot comes at once.",
-	"Scout Tamsin: Touch the waystone by the Spire's gate. After that, the Realm Portal in camp can set you down right beside it.",
+	"Scout Tamsin: Wake the waystone by the Spire's gate and win the siege it starts. After that, the Realm Portal in camp can set you down right beside it.",
 	"Scout Tamsin: See the blue crystals growing out of the ground? Aether blooms. Pick them for shards; they grow back.",
 ]
 ## The look: grey-green moor, pale sand, weathered rock, the Spire's dark stone in the ruins.
@@ -166,7 +166,7 @@ func _populate() -> void:
 		mire.append(h)
 		_map_rect(h.position, h.size, "mire")
 	for cell in layout.find("$"):
-		var c := _chest(layout.center_v(cell), "chest")
+		var c := _chest(layout.center_v(cell), "field_chest")
 		c.rotation.y = PI
 	var shards := [16, 18, 20, 16, 18]
 	var gs := layout.find("g")
@@ -189,6 +189,7 @@ func _populate() -> void:
 	_build_course()
 	_build_ordeal()
 	_build_siege()
+	_build_gate_chest(layout.center_v(Vector2i(24, 2)) + Vector3(0, 0.1, -1.5))
 
 
 ## Water you may fall in: the course's stretch of river (its own walls stand along the banks).
@@ -215,7 +216,7 @@ func _build_course() -> void:
 	course.position = _course_origin()
 	add_child(course)
 	var o := course.position
-	var c := _chest(o + SaltmereCourses.CHEST, "chest")
+	var c := _chest(o + SaltmereCourses.CHEST, "event")
 	c.rotation.y = PI
 	var g := SaltmereCourses.GROUND
 	keep_waysides_out(Rect2(g.position + Vector2(o.x, o.z), g.size))

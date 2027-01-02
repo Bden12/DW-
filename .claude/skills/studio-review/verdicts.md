@@ -5,6 +5,15 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-01 · all six · crossing the fields · events pay almost nothing past region 1 · accepted ("rare items are a better reward than shards") · step 720: lead with an item, not a shard number
+2027-01-01 · all six · crossing the fields · a field has no stake: a gate chest lit by won events, lost on a knock-out · accepted ("yes to losing the lamps") · step 722, Saltmere only until the owner has played it
+2027-01-01 · art, ui · crossing the fields · prizes shrink when won, the trip is not on screen · accepted · step 721
+2027-01-01 · new-player, ui · crossing the fields · failed events say "complete", the portal misnames how a gate is won · accepted · step 719
+2027-01-02 · owner's own ask · Primes · Hearts too common: one a kill, and after the first kill only for a broken part · accepted ("maybe prime hearts should be a bit more rare") · PLAN-primes row PR1
+2027-01-01 · systems, combat, art · armor · the core makes it, the board spends it, with key stats · accepted ("yes to all three") · must allow many good pairs, nobody forced into the same combo; rolls must feel impactful; PLAN-armor-links
+2027-01-01 · critic · armor · Power chips drown every armor choice: half strength in armor not made for them · accepted · row AL2
+2027-01-01 · systems · armor · Stoke fits every build: the finisher spends it · accepted · row AL2
+2027-01-01 · ui, newcomer, critic · armor · the cards mislead ("0 HP", comparison, no numbers in perk texts) · accepted ("start with fixing the cards") · step 718
 2027-01-01 · combat-director · weapons · no guard for half a second after a heavy finisher lands · accepted ("yes, build the guard after heavy swings") · step 709; the next blow still waits
 2027-01-01 · all four · weapons · Warhammer too weak on one enemy: plain blows up · accepted · step 708 (combo 1.2 / 1.35 / 2.0)
 2027-01-01 · all four · weapons · Double-Head Axe only pays when surrounded: +15% · accepted · step 708
@@ -41,3 +50,4 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2026-12-30 · art-director · Gloomtoad, Voltoad, Comet Toad · hind legs come off the body, feet never still · accepted · hind knees built in step 612, front feet in 624
 2026-12-30 · art-director · every other enemy and boss · legs come off the body, limbs, wings and worms move as poles · accepted · joints built in steps 615-617, 619, 620
 2026-12-30 · art-director · Mender, Starstag, Repair Drone, birds, shield bearers · poses that hide or blur the warning · accepted · built with the joints
+2027-01-01 · balance-director · difficulty rules · "Hard about twice Normal" compares with Normal's first dungeon · accepted · judge each mode against the end of the one before; built in step 728

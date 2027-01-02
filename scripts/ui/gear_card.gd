@@ -115,8 +115,11 @@ func _build_top(e: Dictionary, g: GearItem, col: Color) -> void:
 	var rare := VBoxContainer.new()
 	rare.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.add_child(rare)
-	rare.add_child(GearMarks.make(GearMarks.Kind.PIPS, g.rarity + 1, col))
-	_text(rare, UiStyle.RARITY_NAMES[g.rarity].to_upper(), 16, col, display_font(true, 3))
+	if e.get("unrolled", false):   # step 731: a gamble on the shelf has no rarity yet
+		_text(rare, "RARITY ?", 16, UiStyle.GOLD, display_font(true, 3))
+	else:
+		rare.add_child(GearMarks.make(GearMarks.Kind.PIPS, g.rarity + 1, col))
+		_text(rare, UiStyle.RARITY_NAMES[g.rarity].to_upper(), 16, col, display_font(true, 3))
 	if e.get("equipped", false):
 		_text(rare, "EQUIPPED", 14, UiStyle.AQUA, display_font(true, 2))
 	var grade_i := int(g.weapon.grade if g.is_weapon() else g.armor.grade)
@@ -136,16 +139,10 @@ func _build_top(e: Dictionary, g: GearItem, col: Color) -> void:
 	gname.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 
-## The one number that matters (ATK; DEF or HP on armor), its change, and the rest of the first block.
+## The one number that matters (GearItem.headline: ATK, or what an armor family is for), its change, and the rest of the first block.
 func _headline(e: Dictionary, g: GearItem) -> void:
-	var stat := "ATK"
-	var value := 0.0
-	if g.is_weapon():
-		value = g.shown_atk()
-	else:
-		var bonus := g.stat_bonus()
-		stat = "DEF" if bonus.get_stat(Enums.Stat.DEF) > 0.0 else "HP"
-		value = bonus.get_stat(Enums.Stat.DEF if stat == "DEF" else Enums.Stat.HP)
+	var head := g.headline()
+	var stat: String = head.key
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 18)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -154,11 +151,11 @@ func _headline(e: Dictionary, g: GearItem) -> void:
 	number.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	number.add_theme_constant_override("separation", -8)
 	row.add_child(number)
-	_text(number, str(roundi(value)), 58, UiStyle.TEXT, display_font())
+	_text(number, head.text, 58, UiStyle.TEXT, display_font())
 	_text(number, stat, 16, UiStyle.AQUA, display_font(true, 3))
 	var d: float = e.get("compare", {}).get(stat, 0.0)
 	if roundi(d) != 0:
-		_text(number, "%s %+d" % ["▲" if d > 0 else "▼", roundi(d)], 24, UiStyle.gain() if d > 0 else UiStyle.loss(), display_font())
+		_text(number, "%s %+d%s" % ["▲" if d > 0 else "▼", roundi(d), "%" if GearItem.SHARES.has(stat) else ""], 24, UiStyle.gain() if d > 0 else UiStyle.loss(), display_font())
 	var sections: Array = e.get("sections", [])
 	if sections.is_empty():
 		return

@@ -143,6 +143,9 @@ const DRESSING := {
 	},
 }
 ## The shaft's low aether glow (glow only on aether).
+## Step 715 (owner: "25% harder"): the nine rooms use most of their budget now, and each enemy pays this much of its XP and shards,
+## so you don't outlevel the bosses behind them (as the Hollow's, step 710). No poison kinds: a wave with them was mostly poison.
+const ROOM_REWARD := 0.7
 const PIT_GLOW := Color(0.35, 0.75, 1.0)
 const SHAFT := preload("res://scripts/visuals/shaders/lift_shaft.gdshader")
 ## The combination room's breakers (A, B, C): its east fence burns unless A and C are up and B is down; the decoy fence
@@ -240,46 +243,46 @@ func _build() -> void:
 	# Waves within the Normal budget (Encounter.cost_of, points per kind: Encounter.THREAT; SETS.aetherworks lifts it 25%). A sweep room has no Voltoad (Shock) and no
 	# Cablestalker (its drag) on Normal (Encounter.lasers_allowed); every kind of the region is cast somewhere.
 	var a := _ambush("A", &"hall", [
-		[{"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}],
-		[{"kind": "Bulwark", "count": 1}, {"kind": "Gristlehop", "count": 2},
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}, {"kind": "Hexlantern", "count": 1}],
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Gristlehop", "count": 2},
 			{"kind": "Splicerling", "count": 3, "style": "hatch", "at": Vector3(-12, 0, -6)}],
 	])
 	shrine = _shrine(layout.room_center("q") + Vector3(3.0, 0, 0), &"shrine")
 	_plain("q")
 	# West wing: the scan bar's lab, the twin bars' lab, generator 1's room.
 	var b := _ambush("B", &"lab1", [
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 4}],
-		[{"kind": "Bulwark", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Sentry", "count": 1}],
-	])
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 4}],
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Gristlehop", "count": 3}, {"kind": "Sentry", "count": 1}, {"kind": "Hexlantern", "count": 1}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Splicerling", "count": 4}]}])
 	_sweep(b, "B", LaserHazard.Kind.SCAN)
 	var c := _ambush("C", &"lab2", [
-		[{"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 1}],
-		[{"kind": "Bulwark", "count": 2}, {"kind": "Splicerling", "count": 4}],
-	])
+		[{"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}],
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Splicerling", "count": 4}, {"kind": "Gristlehop", "count": 2}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Gristlehop", "count": 2}]}])
 	_sweep(c, "C", LaserHazard.Kind.TWIN)
 	shrine2 = _shrine(layout.room_center("u") + Vector3(0, 0, 3.0), &"shrine2")
 	_plain("u")
 	var d := _ambush("D", &"gen1", [
-		[{"kind": "Voltoad", "count": 1}, {"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4},
+		[{"kind": "Voltoad", "count": 2}, {"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4},
 			{"kind": "Sentry", "count": 1}],
-		[{"kind": "Bulwark", "count": 1}, {"kind": "Voltoad", "count": 1}, {"kind": "Splicerling", "count": 4}],
-	])
+		[{"kind": "Voltoad", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Bulwark", "count": 1}, {"kind": "Splicerling", "count": 4}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Gristlehop", "count": 2}]}])
 	# North wing: the tank hall, the cryo lab, the combination room, Patient Nine's pen, generator 2's room.
 	var h := _ambush("H", &"tanks", [
-		[{"kind": "Splicerling", "count": 8, "style": "hatch", "at": Vector3(-14, 0, -8)}, {"kind": "Voltoad", "count": 1},
+		[{"kind": "Splicerling", "count": 8, "style": "hatch", "at": Vector3(-14, 0, -8)}, {"kind": "Voltoad", "count": 2},
 			{"kind": "Hexlantern", "count": 1}],
-		[{"kind": "Voltoad", "count": 1}, {"kind": "Cablestalker", "count": 2, "style": "burrow"},
+		[{"kind": "Voltoad", "count": 2}, {"kind": "Cablestalker", "count": 2, "style": "burrow"},
 			{"kind": "Splicerling", "count": 4}],
 	])
 	var i_room := _ambush("I", &"cryo", [
-		[{"kind": "Gristlehop", "count": 2}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}],
-		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 1}],
-	])
+		[{"kind": "Gristlehop", "count": 3}, {"kind": "Splicerling", "count": 4}, {"kind": "Sentry", "count": 1}, {"kind": "Hexlantern", "count": 1}],
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Splicerling", "count": 4}]}])
 	_sweep(i_room, "I", LaserHazard.Kind.CROSS)
 	var n := _ambush("N", &"combination", [
 		[{"kind": "Overseer", "count": 1, "variant": Enums.Variant.NORMAL}, {"kind": "Bulwark", "count": 1},
 			{"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}],
-		[{"kind": "Voltoad", "count": 1}, {"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 1}]])
+		[{"kind": "Voltoad", "count": 2}, {"kind": "Splicerling", "count": 6}, {"kind": "Sentry", "count": 1}, {"kind": "Bulwark", "count": 1}]])
 	if mode >= Enums.Mode.HARD:   # the fifth sweep room (the plan: 4 on Normal, 5 on Hard)
 		_sweep(n, "N", LaserHazard.Kind.RING)
 	# Patient Nine (step 246, R3-15), alone (a placed NORMAL entry: no padding adds), in its pen of six tanks.
@@ -295,10 +298,10 @@ func _build() -> void:
 		key_dropped.emit(r.position + Vector3(0, 0.5, 0), KEY_ID, KEY_NAME), CONNECT_ONE_SHOT)
 	var g := _ambush("G", &"gen2", [
 		[{"kind": "Gristlehop", "count": 3}, {"kind": "Cablestalker", "count": 2, "style": "burrow"},
-			{"kind": "Splicerling", "count": 4}],
-		[{"kind": "Voltoad", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Bulwark", "count": 1}],
+			{"kind": "Splicerling", "count": 4}, {"kind": "Gristlehop", "count": 1}],
+		[{"kind": "Voltoad", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Bulwark", "count": 2}],
 	], "room", [{"wave": 1, "down": 0.5, "style": "hatch", "at": Vector3(8, 0, 6),
-		"entries": [{"kind": "Splicerling", "count": 3}]}])
+		"entries": [{"kind": "Splicerling", "count": 5}]}])
 	# East wing: the key door, the safe room (no spawns), the reactor lobby, the gantry (rows R3-14, R3-15b).
 	key_door = KeyDoor.new()
 	key_door.width = 5.2
@@ -312,9 +315,9 @@ func _build() -> void:
 	key_door.used.connect(func(_p): door_opened.emit())
 	_plain("Q")
 	var o := _ambush("O", &"reactor", [
-		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}],
-		[{"kind": "Bulwark", "count": 1}, {"kind": "Sentry", "count": 2}, {"kind": "Splicerling", "count": 6}],
-	])
+		[{"kind": "Bulwark", "count": 2}, {"kind": "Sentry", "count": 2}, {"kind": "Gristlehop", "count": 2}, {"kind": "Hexlantern", "count": 1}],
+		[{"kind": "Bulwark", "count": 1, "variant": Enums.Variant.ELITE}, {"kind": "Sentry", "count": 1}, {"kind": "Splicerling", "count": 6}],
+	], "room", [{"wave": 1, "down": 0.5, "style": "drop", "entries": [{"kind": "Gristlehop", "count": 2}]}])
 	_sweep(o, "O", LaserHazard.Kind.ROTOR)
 	# The Custodian (step 249, R3-15b), alone (a placed NORMAL entry: no padding adds), in the middle of the gantry.
 	custodian_room = _ambush("U", &"custodian", [
@@ -353,6 +356,8 @@ func _build() -> void:
 	_build_alarms()
 	_build_terminal()
 	_seal_secrets()
+	for r in [a, b, c, d, h, i_room, n, g, o]:
+		r.reward = ROOM_REWARD
 	rooms = [a, b, c, d, h, i_room, n, patient_room, g, o, custodian_room, zero_room]
 	if hidden_room:
 		rooms.append(hidden_room)

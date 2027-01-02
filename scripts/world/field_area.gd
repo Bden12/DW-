@@ -88,6 +88,7 @@ var siege: GateSiege
 ## The Realm Portal at C (you arrive beside it from camp; use it to go back).
 var home_portal: RealmPortal
 var home_chest: Chest
+var gate_chest: GateChest   # step 722: lit by the events you win on the way (null where a region has none)
 ## Every enemy placed at build time (packs), for tests.
 var pack_enemies: Array[Enemy] = []
 ## Random events (GDD 09, Field events): each {kind, cell, at, fired, text}. Rolled per build.
@@ -1494,10 +1495,16 @@ func open_at(p: Vector3) -> bool:
 	return walkable(c.x, c.y) and layout.at(c.x, c.y) != "~"
 
 
+## What `n` shards come to here (EventPay, at the level this field's enemies stand at).
+func worth(n: int) -> int:
+	return EventPay.shards(n, Difficulty.enemy_level(zone_min, zone_max, entry_level, mode))
+
+
 func _bloom(at: Vector3, shards: int) -> AetherBloom:
 	var b := AetherBloom.new()
 	b.position = at
-	b.shards = shards
+	b.shards = worth(shards)
+	b.scale = Vector3.ONE * AetherBloom.size_for(shards)
 	add_child(b)
 	b.harvested.connect(func(x, p, n): bloom_harvested.emit(x, p, n))
 	blooms.append(b)
@@ -1670,6 +1677,7 @@ func _hunt_down(e: Enemy) -> void:
 	blooms.erase(b)
 	hunt_shard = b
 	hunt = null
+	FieldEventKit._reward_chest(self, {"at": at}, settle(at + Vector3(1.8, 0, 0.8), at), "event_rich")
 	field_event.emit(&"hunt_done", "You ran down %s! Its heart-shard lies where it fell." % e.title, at)
 
 
@@ -1842,7 +1850,12 @@ func fire_event(ev: Dictionary) -> void:
 		return
 	ev.fired = true
 	FieldEventKit.fire(self, ev)
-	field_event.emit(ev.kind, ev.text, ev.at)
+	field_event.emit(ev.kind, ev.text + FieldEventKit.prize_line(ev.kind), ev.at)
+
+
+## This trip's events as [won, all of them] (step 721): one that got away is not won.
+func events_won() -> Array[int]:
+	return [events.filter(func(ev): return ev.done and not ev.get("failed", false)).size(), events.size()]
 
 
 ## Whether an event's own goal is met (fights: its pack is down; the meteor: harvested; the
@@ -1873,12 +1886,30 @@ func finish_event(ev: Dictionary, p: PlayerController = null) -> void:
 	WaysideChain.offer(self, ev)
 
 
+## An event that got away (the hoard, a wisp gone out): over for this trip, paid nothing, and never called complete (step 719).
+func lose_event(ev: Dictionary) -> void:
+	if ev.done:
+		return
+	ev.done = true
+	ev["failed"] = true
+	event_completed.emit(ev)
+
+
+## Step 722: the gate's chest and its five lamps, near the dungeon's door (Saltmere only for now).
+func _build_gate_chest(at: Vector3) -> void:
+	gate_chest = GateChest.new()
+	gate_chest.field = self
+	gate_chest.position = at
+	add_child(gate_chest)
+	_keep.append(at)
+
+
 ## The milestone chest at the portal home (the field's 100% map reward). Once per trip.
 func place_home_chest() -> Chest:
 	if home_chest:
 		return home_chest
 	var at: Vector3 = home_portal.position if home_portal else arrival_point()
-	home_chest = _chest(at + Vector3(3.0, 0.1, -1.0), "chest")
+	home_chest = _chest(at + Vector3(3.0, 0.1, -1.0), "event_rich")
 	return home_chest
 
 

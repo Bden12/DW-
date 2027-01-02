@@ -70,11 +70,14 @@ const BOSS_ADD_DMG := {
 	"Thornwarden": [0.5, 0.5, 0.5, 0.5], "Patient Nine": [0.5, 0.5, 0.5, 0.5],
 	"Custodian": [0.5, 0.5, 0.5, 0.5], "Specimen Zero": [0.65, 0.65, 0.65, 0.65],
 }
-## The Sluiceguard's 1.8 on Normal goes with the Elite that left his room (DrownedSpire.SLUICE_ELITE_COUNT, step 704).
+## The Sluiceguard's 1.8 on Normal keeps him the danger of his room now his Elite is back in it (DrownedSpire.SLUICE_ELITE_COUNT, step 715).
 const BOSS_OWN_DMG := {
-	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [2.0, 2.0, 1.3, 1.0],
+	"Sluiceguard": [1.8, 1.0, 1.0, 1.0], "Thornwarden": [3.6, 3.2, 2.0, 2.0],   # steps 710 (Normal, Hard) and 715 (above them)
 	"Patient Nine": [1.5, 1.5, 1.5, 1.5], "Custodian": [1.5, 1.5, 1.5, 1.5],
 }
+## Step 710 (owner: "the second dungeon as a whole ... much harder"): a boss's own HP by mode. The fuller rooms bring you to the Thornwarden a level up,
+## and he fell sooner than before.
+const BOSS_HP := {"Thornwarden": [1.7, 1.5, 1.0, 1.0]}
 ## Step 680 (playtest 6 row B6): his room (BriarBed). A briar warns TW_BRIAR_WARN s on every mode, then its front runs wall to wall; TW_BRIAR_REST s
 ## of quiet after it, before and after half health (x the mode's dead_mult). None starts while TW_BRIAR_RED red marks are on you.
 const TW_BRIAR_FIRST := 3.0
@@ -182,16 +185,14 @@ const MATRIARCH_CRUSH_MULT := 2.0
 const MATRIARCH_FROG_HEAL := 0.025
 const MATRIARCH_HP_MULT := 1.6
 ## Step 704 (owner's yes to the critic): her blows by Enums.Mode, not her brood's. On Normal she was the softest boss met so far, after the hardest.
-const MATRIARCH_DMG_MULT := [1.3, 1.0, 1.0, 1.0]
+const MATRIARCH_DMG_MULT := [1.6, 1.2, 1.2, 1.2]   # step 711: was 1.3, 1, 1, 1; many of them are slow shots now
 ## Her Brood call (step 289, playtest 3 E2): a held croak, then Brood Frogs (small, low damage, each bite
 ## slows you MATRIARCH_FROG_SLOW s) come out of the water's edge: MATRIARCH_BROOD[mode] of them, never more
-## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. Her poison blob flies
-## MATRIARCH_BLOB_FLIGHT s (step 577: thrown as she heaves up). The frogs pay nothing.
+## than MATRIARCH_FROG_MAX alive, every MATRIARCH_CALL_CD s, never while she is sunk. The frogs pay nothing.
 const MATRIARCH_BROOD := [3, 4, 5, 6]
 const MATRIARCH_FROG_MAX := 6
 const MATRIARCH_FROG_SLOW := 2.0
 const MATRIARCH_CALL_CD := 18.0
-const MATRIARCH_BLOB_FLIGHT := 1.2
 ## Her gloom (step 577, GloomPool), by phase: at most _CAP pools, joining across _REACH m; they widen _CREEP m of radius a second and dry up
 ## after _LIFE s (a flop's) or _LIFE_SMALL s. A blaze deals her _BLAZE_SHARE of max HP for every pool joined to it, _BLAZE_MOST at most, and
 ## her brood _BLAZE_BROOD of theirs. Fire that reaches the Rot Tide takes that side of it off for _TIDE_BURN s. A heavy blow beats back a pool no wider than MATRIARCH_GLOOM_SMALL m, by MATRIARCH_GLOOM_PUSH m.
@@ -1339,12 +1340,15 @@ const CURIO_PREMIUM := 2.5
 const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
+const PRIME_WAVE_AGAIN := 0.25                # step 727: what the +10's other waves do to an enemy one of the three has hit
+const PRIME_SPLIT := 3                        # +10 of a gun: that shot fires three rounds (PrimeUpgrade.rounds)
+const PRIME_RIFLE_POWER := 1.6                # Rifle +3: its rounds all pierce, so its 4th shot hits harder instead (step 727)
 ## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.
 const PRIME_WAVE_SIZE := {"Longblade": [12.0, 0.9, 1.6], "Greatblade": [15.0, 1.4, 2.4]}
 const PRIME_WAVE_SIZE_DEFAULT := [11.0, 0.8, 1.4]
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
-const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
+const PRIME_CRIT_DMG := 0.4                   # +6: +40% crit damage (20% until step 727: 1-3% more damage, a tier nobody felt)
 const PRIME_SPIKE_RANGE := [12.0, 18.0]       # Pierce spike at +3 / +10
 const PRIME_SPIKE_POWER := [0.8, 1.2]
 const PRIME_AFTERSHOCK_RADIUS := [3.0, 4.5]   # Crush aftershock where the head landed
@@ -1454,13 +1458,26 @@ const DROP_TABLE := {
 	"boss":        {"chance": 1.00, "rolls": 3, "floor": 1, "mults": {}},
 	"chest":       {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
 	"hidden_chest": {"chance": 1.00, "rolls": 3, "floor": 0, "mults": {1: 3.0, 2: 3.0}},   # ~4 a Hard run: was half the Epics
+	# Step 720 (owner: "rare items are a better reward than shards"): what a finished event throws up. One piece, never Common.
+	"event":       {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 0.6, 3: 0.5}},   # ~1 in 6 Epic or better
+	"event_rich":  {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 1.5}},            # ~1 in 3
+	# ... and a chest that only has to be walked up to: one piece where it was 1.5, fewer Epics than an event's.
+	"field_chest": {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	# Step 722: the chest at the gate, by its lamps: 1-2, 3-4 (an Epic more often than not), all 5 (Epic or better, and you pick the kind).
+	"gate_1":      {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 0.6, 3: 0.5}},
+	"gate_3":      {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 4.0}},
+	"gate_5":      {"chance": 1.00, "rolls": 1, "floor": 2, "mults": {3: 0.5}},
 	# A smashed urn (step 40): a few coins (the scene adds them), now and then an item.
 	"urn":         {"chance": 0.15, "rolls": 1, "floor": 0, "mults": {}},
 	# The small chest at the end of a hop trail (step 568).
-	"wayside":     {"chance": 0.60, "rolls": 1, "floor": 0, "mults": {}},
-	# On the crown of the tall climbing tower (step 671): a full chest.
-	"wayside_tall": {"chance": 1.00, "rolls": 2, "floor": 0, "mults": {1: 2.0}},
+	"wayside":     {"chance": 1.00, "rolls": 1, "floor": 0, "mults": {1: 3.0}},
+	# On the crown of the tall climbing tower (step 671): as good as a hard event's (step 720).
+	"wayside_tall": {"chance": 1.00, "rolls": 1, "floor": 1, "mults": {2: 1.5}},
 }
+
+## Step 720: event, wayside and bloom shards grow with the enemies' level over this one, as a kill's pay does (EventPay). A bloom surge
+## (70) is about 3 plain kills from here up, in every region and mode; it was 0.8 of one in Gloamfen and 0.3 in the Skyreach.
+const EVENT_PAY_LEVEL := 6.0
 
 # --- Enemy variants (GDD 08) -----------------------------------------------------
 ## Chance of [Rare, Elite, Super Elite] by Mode.
@@ -1787,7 +1804,7 @@ const PERK := {
 	&"deep_roots": {"v": 0.08, "stacks": 3, "every": 1.5},   # still 1.5 s per stack: -8% damage each
 	&"groundbreaker": {"radius": 3.5, "stun": 0.8},          # a charged blow's shockwave knocks down
 	&"undertow": {"radius": 5.0, "pull": 2.5},               # a parry drags enemies in and Chills them
-	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow, lost when hit
+	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow; a finisher or charged blow (a gun: every 5th shot) spends it, a hit on you puts it out (step 723)
 	&"ember_trail": {"secs": 4.0, "every": 0.35, "life": 2.0, "radius": 1.1},   # after a kill, embers burn
 	# Step 133: Sage (spells) and Bulwark (health) boards
 	&"quickcast": {"v": 0.75},                               # spell cooldown multiplier
@@ -1812,18 +1829,31 @@ const PERK := {
 	&"contagion": {"v": 1.0, "radius": 6.0},                 # Poison passes on from a dying enemy within 6 m
 	&"harvest": {"v": 1.0},                                  # a finisher deals the Poison left at once
 	&"red_line": {"v": 0.25, "below": 0.4},                  # under 40% HP: weapons and spells +25%
-	&"blood_price": {"v": 0.35, "cost": 0.05},               # a charged blow costs 5% of max HP and hits 35% harder
+	&"blood_price": {"v": 0.15, "cost": 0.03},               # a charged blow costs 3% of max HP more and hits 15% harder, on top of the Cage's own (step 724: was 35% for 5%)
 	&"cornered": {"v": 0.1, "below": 0.4},                   # a kill under 40% HP: a ward of 10% of max HP
 	&"volatile": {"v": 2.0},                                 # reaction bursts reach 2 m further (4 -> 6)
 	&"chain_lab": {"v": 2.0},                                # an enemy you made react can again after 2 s (REACTION_CD 3)
 	&"residue": {"v": 0.4, "secs": 4.0},                     # a reaction: the next blow within 4 s +40%
-	&"braced": {"v": 0.25},                                  # -25% damage taken while charging
-	&"breaker": {"v": 0.25},                                 # charged blows +25% on bosses and mini-bosses
+	&"braced": {"v": 0.15},                                  # -15% damage taken while charging (step 724: was 25%)
+	&"breaker": {"v": 0.15},                                 # charged blows +15% on bosses and mini-bosses (step 724: was 25%)
 	&"aftershock": {"v": 1.0, "secs": 4.0},                  # a charged kill: a charge within 4 s starts full
 	&"steady_hand": {"v": 0.4},                              # a shot at a full-health enemy +40%, all its pellets
 	&"point_blank": {"v": 1.0, "within": 5.0},               # a shot within 5 m pushes 1 m, once per enemy
 	&"spotter": {"v": 0.15, "beyond": 8.0},                  # 15% per shot to Expose from beyond 8 m
 }
+## Step 724 (PLAN-armor-links AL3): what every piece of a family does by itself (ArmorLinks, LinkPlay). Shares of max HP unless said otherwise.
+## "stat" is the key stat: each average roll of it on the piece makes the numbers ArmorLinks.value reads LINK_PER_ROLL stronger, up to LINK_ROLL_MAX.
+const ARMOR_LINK := {
+	"Bark Plate": {"stat": Enums.Stat.DEF, "v": 0.03, "cap": 0.09},                    # ward from a guarded blow, and the most it holds
+	"Bloodrust Cage": {"stat": Enums.Stat.HP, "cost": 0.05, "v": 0.15, "bleed": 0.33},  # a charged blow's price, +damage, share of a full Bleed
+	"Bulwark Board": {"stat": Enums.Stat.DEF, "v": 0.04, "cap": 0.12, "spend": 0.08, "per": 7.0, "roll": 0.75},   # ward a signature, its room, the most a blow spends, +damage for each 1.0 of max HP spent; its rolls count for more, as it only pays on finishers and charged blows
+	"Siege Board": {"stat": Enums.Stat.STR, "fill": 0.20, "v": 0.15},                  # share of a charge a signature fills, +damage of that blow
+}
+const LINK_PER_ROLL := 0.45    # what an average roll adds, unless the row has its own "roll"
+const LINK_ROLL_MAX := 1.0
+const LINK_PARRY := 2.0        # a parry is worth this many signatures (and is the most Siege holds)
+const LINK_CD := 1.0           # s between two answers of a board, and two guarded blows that count; a parry always does
+const LINK_START_MAX := 0.7    # the fullest a fresh press starts a charge: a tap must stay a tap
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
 ## Chip values by grade (Alpha, Beta, Gamma, Delta). Step 152 (Builds B3, GDD 22): power, ward, focus and haste are
@@ -1834,6 +1864,16 @@ const CHIP_VALUES := {
 	"power": [0.04, 0.08, 0.12, 0.16], "ward": [0.05, 0.10, 0.16, 0.21], "focus": [0.05, 0.10, 0.16, 0.21],
 	"haste": [0.02, 0.04, 0.06, 0.08], "resist": [40.0, 100.0, 200.0, 260.0], "keen": [0.03, 0.06, 0.10, 0.13],
 	"leech": [0.01, 0.02, 0.04, 0.05], "element": [0.0, 0.05, 0.10, 0.14], "trigger": [0.0, 0.0, 0.0, 0.0],
+}
+## Step 723 (PLAN-armor-links AL2): these chip families work at ARMOR_CHIP_AWAY of their strength in armor that isn't made for them, so
+## the same six Power chips are no longer right for every build. ARMOR_CHIP_HOME lists where each is full; weapons always are, and Ward,
+## Resist, Leech and trigger chips are full everywhere. Read by GearItem.chip_fit.
+const ARMOR_CHIP_AWAY := 0.5
+const ARMOR_CHIP_HOME := {
+	"power": ["Cinder Coat", "Bloodrust Cage"],   # step 724: no longer the Siege Board: with its link, six full ones put Bloodrust + Siege 16% over the third best pair
+	"keen": ["Storm Harness", "Scout Board", "Longsight Board"],
+	"haste": ["Storm Harness", "Gloam Shroud", "Scout Board"],
+	"focus": ["Tide Mail", "Sage Board", "Catalyst Board"],
 }
 ## Step 169 (Builds B11, GDD 22 Trade-offs, GDD 06): GLASS chips and perks, from Hard. A big upside and a real
 ## downside: every point of upside costs GLASS_DOWN_RATIO of itself as extra damage TAKEN (owner: about half to
@@ -1973,6 +2013,13 @@ const PRICE_CHIP := [150, 900, 4000, 12000]
 ## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
 ## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
 const SHOP_TOP_GRADE := Enums.Grade.GAMMA
+## Step 731 (owner): the Arms Dealer and the Armory are a gamble. You pick the piece, the rarity rolls when you pay (`Shop.roll`),
+## any of the five on any mode. Chance in % by Rarity, a shade under a plain drop's (RARITY_WEIGHTS); no bad-luck protection.
+const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
+## The price of a try, x the grade's Common price, by grade. Alpha stays at 1 (a new player's first swap of weapon). At Gamma
+## a try is 1,800-1,950 gold: a Hard clear (~35,000) is about 19 tries, 1 in 3.6 of them Rare or better; the average piece sells for under a
+## quarter of its price, so buying to sell always loses (test_step731).
+const GAMBLE_PRICE := [1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).

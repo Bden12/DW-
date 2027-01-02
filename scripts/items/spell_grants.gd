@@ -1,8 +1,8 @@
 class_name SpellGrants
 extends RefCounted
 ## Step 155 (Builds B8, GDD 05/06/22): utility spells that come from gear. A piece of armor can carry one
-## (GearItem.spell, saved by id); it is granted while the piece is worn. Never sold in shops: shop pieces
-## have none. Relics grant one through RELIC (id -> spell id), ready for the universal relics of plan row B5.
+## (GearItem.spell, saved by id); it is granted while the piece is worn. Armor from the Armory rolls one
+## like a drop (step 731). Relics grant one through RELIC (id -> spell id), ready for the universal relics of plan row B5.
 
 ## What each armor family can grant. Sage Boards own the whole list; the others a themed one or two.
 const POOLS := {

@@ -19,7 +19,6 @@ const HOARD_GOLD := 20
 const HOARD_DECOY := 2
 const METEOR_BIT := 4       # shards where each small star lands
 const TRAVELER_FOES := 3
-const PURSE_GOLD := 70
 const WISP_SHARDS := 6      # a ring
 const WISH_GOLD := 60
 const WISH_LUCK := 0.65
@@ -36,7 +35,7 @@ const WELL_COLORS := [Color(0.45, 0.95, 0.75), Color(0.45, 0.7, 1.0), Color(1.0,
 ## What a rescued traveller offers: one of them is yours.
 const THANKS := [
 	{"id": "disks", "text": "Take the medicine", "desc": "2 HP Disks and an MP Disk"},
-	{"id": "purse", "text": "Take the purse", "desc": "70 gold, a traveller's savings"},
+	{"id": "keepsake", "text": "Take the keepsake", "desc": "A piece of gear, Rare or better"},
 	{"id": "luck", "text": "Ask for a blessing", "desc": "25% less damage taken for 3 minutes"},
 ]
 ## The small fry of each region, for what an event lets loose.
@@ -47,6 +46,29 @@ const TITLES := {&"meteor": "shard meteor", &"traveler": "lost traveller", &"eli
 	&"scout": "caged scout", &"cairns": "cairn lights", &"trader": "wandering trader",
 	&"satchel": "runaway hoard", &"well": "aether well", &"wisp": "will-o'-wisp", &"hunt": "the hunt",
 	&"supply": "supply drop", &"specimen": "escaped specimen", &"malfunction": "malfunction", &"cache": "data cache"}
+
+
+## Step 721: what an event puts in its chest, said when it starts. The same words as DROP_TABLE's `event` and `event_rich`.
+const RICH: Array[StringName] = [&"elite", &"surge", &"cairns", &"satchel", &"wisp", &"specimen"]
+const NO_CHEST: Array[StringName] = [&"trader", &"well"]   # a bargain and a boon: their own text says what you get
+const PRIZE := "a piece of gear, Rare or better"
+const PRIZE_RICH := "a piece of gear, Rare or better, with a good chance of Epic"
+
+
+## " Prize: ..." for the line an event starts with ("" where its own text says it).
+static func prize_line(kind: StringName) -> String:
+	if kind in NO_CHEST or kind == &"traveler" or not TITLES.has(kind):
+		return ""
+	return " Prize: %s." % (PRIZE_RICH if kind in RICH else PRIZE)
+
+
+## What is left to do for the prize once the event is won ("" if nothing).
+static func claim_line(ev: Dictionary) -> String:
+	if ev.kind == &"rockslide":
+		return " Break the seam: your prize is under it."
+	if ev.has("reward_chest") or ev.kind == &"scout":
+		return " Open the chest for your prize."
+	return ""
 
 
 static func title_of(kind: StringName) -> String:
@@ -107,9 +129,14 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 	match ev.kind:
 		&"surge":
 			var b: AetherBloom = ev.bloom
-			b.shards = BloomSurge.SHARDS
+			b.shards = f.worth(BloomSurge.SHARDS)
 			b.enabled = true
-			b.scale = Vector3.ONE
+			var big := Vector3.ONE * AetherBloom.size_for(BloomSurge.SHARDS)   # step 721: it grows when you win it (it shrank)
+			if b.is_inside_tree():
+				b.create_tween().tween_property(b, "scale", big, 0.5).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				b.scale = big
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(2.2, 0, 1.2), ev.at), "event_rich")
 		&"scout":
 			if p:
 				p.progress.inventory.add_disk(SliceContent.disk(&"hp_disk_a"), CAGE_GIFT_HP_DISKS)
@@ -120,18 +147,19 @@ static func pay(f: FieldArea, ev: Dictionary, p: PlayerController) -> void:
 			var mark := EventStage.beacon(f, to)
 			ev.chest.used.connect(func(_p): mark.queue_free(), CONNECT_ONE_SHOT)
 		&"cairns":
-			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.2), ev.at), "hidden_chest")
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.2), ev.at), "event_rich")
 		&"supply", &"specimen", &"malfunction", &"cache":
 			GroundsEvents.pay(f, ev, p)   # step 227 (R3-09)
 		&"satchel":
-			if ev.has("caught_at"):
-				_reward_chest(f, ev, ev.caught_at, "chest", 3.4)
-				EventStage.payoff(f, ev.caught_at, EventStage.GOLD, 1)
+			var at: Vector3 = ev.get("caught_at", ev.at)
+			_reward_chest(f, ev, at, "event_rich", 3.4)
+			EventStage.payoff(f, at, EventStage.GOLD, 1)
 		&"wisp":
-			if ev.all:
-				var last: Vector3 = ev.node.rings[-1]
-				_reward_chest(f, ev, last, "hidden_chest")
-				EventStage.payoff(f, last, EventStage.AETHER, 2)
+			var last: Vector3 = ev.node.rings[-1]
+			_reward_chest(f, ev, last, "event_rich")
+			EventStage.payoff(f, last, EventStage.AETHER, 2)
+		&"meteor":
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(2.0, 0, 1.2), ev.at), "event")   # thrown clear of the crater
 		&"elite", &"colour", &"burrow", &"rockslide":
 			FieldFights.pay(f, ev)
 
@@ -230,7 +258,7 @@ static func _scout(f: FieldArea, ev: Dictionary) -> void:
 		f.pack_enemies.erase(e)
 		e.make_sentry(2.5, 1.15)
 		f.event_enemies.append(e)
-	var chest := f._chest(spot_near(f, ev.at, CAGE_CHEST_FROM, CAGE_CHEST_TO), "chest")
+	var chest := f._chest(spot_near(f, ev.at, CAGE_CHEST_FROM, CAGE_CHEST_TO), "event")
 	ev["node"] = cage
 	ev["cage"] = cage
 	ev["chest"] = chest
@@ -317,7 +345,7 @@ static func _satchel(f: FieldArea, ev: Dictionary) -> void:
 		f.finish_event(ev, f.nearest_player(at)))
 	h.escaped.connect(func():
 		f.field_event.emit(&"hoard", "The ground goes quiet. It got away with the chest.", ev.at)
-		f.finish_event(ev, null))
+		f.lose_event(ev))
 	ev.text = "A chest lies half buried in the grass, coins all round it. The earth under it is breathing."
 
 
@@ -336,6 +364,8 @@ static func _wisp(f: FieldArea, ev: Dictionary) -> void:
 		ev.all = all
 		if not all:
 			f.field_event.emit(&"wisp_out", "The wisp gutters out. You keep the light you caught.", ev.at)
+			f.lose_event(ev)
+			return
 		f.finish_event(ev, null))
 	ev.text = "A wisp hangs over the grass. Touch it, then run through every ring of light before it fades."
 
@@ -372,7 +402,7 @@ static func _meteor(f: FieldArea, ev: Dictionary) -> void:
 	f.add_child(s)
 	ev["shower"] = s
 	var b := AetherBloom.new()
-	b.shards = 30 + f.rng.randi_range(0, 10)
+	b.shards = f.worth(30 + f.rng.randi_range(0, 10))
 	b.position = ev.at
 	b.enabled = false
 	b.visible = false
@@ -387,7 +417,7 @@ static func _meteor(f: FieldArea, ev: Dictionary) -> void:
 		b.visible = true
 		if b.is_inside_tree():
 			b.scale = Vector3.ONE * 0.2
-			b.create_tween().tween_property(b, "scale", Vector3.ONE * 1.35, 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
+			b.create_tween().tween_property(b, "scale", Vector3.ONE * AetherBloom.size_for(35), 0.6).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT))
 
 
 # --- The lost traveller ------------------------------------------------------------------------------
@@ -411,9 +441,9 @@ static func thank(f: FieldArea, ev: Dictionary, p: PlayerController, id: String)
 		return
 	ev.gifted = true
 	match id:
-		"purse":
-			f.event_reward.emit(0, PURSE_GOLD, ev.at + Vector3(0, 0.6, 1.0))
-			f.field_event.emit(&"gift", "The traveller presses a purse of gold on you.", ev.at)
+		"keepsake":   # step 720: was a purse of 70 gold
+			_reward_chest(f, ev, f.settle(ev.at + Vector3(0, 0, 2.0), ev.at), "event")
+			f.field_event.emit(&"gift", "The traveller unearths the one good thing they buried. It is yours.", ev.at)
 		"luck":
 			f.start_boon(Enums.Status.FORTIFIED)
 			f.field_event.emit(&"gift", "The traveller's blessing goes with you: 25% less damage taken for 3 minutes.", ev.at)
@@ -456,11 +486,11 @@ static func wish(f: FieldArea, ev: Dictionary, p: PlayerController) -> bool:
 	var lucky := f.rng.randf() < WISH_LUCK
 	EventStage.payoff(f, ev.at, WELL_COLORS[1], 2 if lucky else 0)
 	if lucky:
-		_reward_chest(f, ev, at, "hidden_chest")
+		_reward_chest(f, ev, at, "event_rich")
 		f.field_event.emit(&"wish", "The well answers. A chest rises out of the light.", ev.at)
 		return true
 	var k := foe(f, light_kind(f), at, ev.at, Enums.Variant.ELITE)
 	ev["keeper"] = k
-	k.died.connect(func(_who): _reward_chest(f, ev, at, "hidden_chest"))
+	k.died.connect(func(_who): _reward_chest(f, ev, at, "event_rich"))
 	f.field_event.emit(&"wish", "The well answers, but its keeper comes first!", ev.at)
 	return true

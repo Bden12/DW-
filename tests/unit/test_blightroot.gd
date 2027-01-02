@@ -99,7 +99,9 @@ func test_gates_shut_what_they_should_and_all_opens_in_order() -> void:
 	eq(d.stages_drained(), 3, "three stages drained")
 	seen = _reach(d, start)
 	check(seen.has(d.layout.find(">")[0]), "the drained vat bares the stair")
-	eq(d.stair_down.lock_text, "", "the stair unlocks with stage 3")
+	check("brood" in d.stair_down.lock_text, "its brood holds it (step 710)")
+	d.vat_brood.cleared.emit(d.vat_brood)
+	eq(d.stair_down.lock_text, "", "and beaten, lets you down")
 	check(not seen.has(d.layout.find("<")[0]), "the landing is below: only the stair reaches it")
 	d.free()
 
@@ -219,9 +221,73 @@ func test_path_ambushes_stay_off_the_vat() -> void:
 	var d := _hollow()
 	var vat := d._area(BlightrootHollow.STAGES[0])
 	for t in d.triggers:
+		if t == d.vat_brood:
+			continue   # it fights in the dry vat itself (step 710)
 		var box := Rect2(t.position.x - t.size.x * 0.5, t.position.z - t.size.y * 0.5, t.size.x, t.size.y)
 		check(not box.intersects(vat), "%s's spawn box is clear of the vat" % t.room_id)
 	d.free()
+
+
+func test_valves_wake_the_ways_back_and_the_brood_holds_the_stair() -> void:   # step 710
+	var d := _hollow()
+	check(d.wakes.all(func(w): return w.dormant) and d.vat_brood.dormant, "all asleep on the way in")
+	d.valves[0].finish_turn()
+	check(not d.wakes[0].dormant and d.wakes[1].dormant, "valve 1 wakes the north path only")
+	check("stirs" in d.drain_line(), "and the line says so")
+	d.valves[2].finish_turn()
+	check(d.vat_brood.dormant and "Drain the vat" in d.stair_down.lock_text, "valve 3 before valve 2: a stage still shuts the stair off, so no brood yet")
+	d.valves[1].finish_turn()
+	check(not d.wakes[1].dormant and not d.vat_brood.dormant, "the dry vat wakes its brood")
+	check("brood" in d.stair_down.lock_text, "which holds the stair")
+	check(d.vat_brood.holds and not d.vat_brood.seals, "no gates, but nobody in it leaves or gives up")
+	var vat := d._area(BlightrootHollow.STAGES[0])
+	check(vat.encloses(Rect2(d.vat_brood.position.x - d.vat_brood.size.x * 0.5, d.vat_brood.position.z - d.vat_brood.size.y * 0.5,
+		d.vat_brood.size.x, d.vat_brood.size.y)), "it stays on the vat's floor")
+	d.vat_brood.cleared.emit(d.vat_brood)
+	eq(d.stair_down.lock_text, "", "beaten, the stair is open")
+	var saved := GateReturn.make(GloamfenField.ID, Vector3.ZERO, d.run)
+	d.free()
+	var e := _hollow()
+	GateReturn.apply_run(saved, e.run)
+	e.restore_run()
+	check(e.vat_brood.dormant and e.stair_down.lock_text == "", "and stays so in a saved run")
+	e.free()
+	var f := _hollow()
+	for v in f.valves:
+		v.finish_turn()
+	saved = GateReturn.make(GloamfenField.ID, Vector3.ZERO, f.run)
+	f.free()
+	var g := _hollow()
+	GateReturn.apply_run(saved, g.run)
+	g.restore_run()
+	check(not g.vat_brood.dormant and g.stair_down.lock_text != "", "a run saved before the brood fell still owes it")
+	g.free()
+
+
+func test_a_knock_out_never_brings_you_back_into_a_woken_fight() -> void:   # step 710
+	var d := _hollow()
+	for v in d.valves:
+		v.finish_turn()
+	for r in d.wakes + [d.vat_brood]:
+		var half: Vector2 = r.size * 0.5
+		var box := Rect2(r.position.x - half.x, r.position.z - half.y, r.size.x, r.size.y)
+		for s in [d.shrine, d.shrine2, d.shrine3]:
+			check(not box.grow(2.0).has_point(Vector2(s.position.x, s.position.z)), "%s stands outside %s" % [s.name, r.room_id])
+		check(r in d.triggers, "%s starts again after a knock-out" % r.room_id)
+	d.free()
+
+
+func test_more_enemies_share_out_the_same_pay() -> void:   # step 710
+	var d := _hollow()
+	for r in d.rooms + d.triggers:
+		var want := 1.0 if r in [d.thornwarden_room, d.matriarch_room] else (BlightrootHollow.WAKE_REWARD if r in d.wakes + [d.vat_brood] else BlightrootHollow.ROOM_REWARD)
+		eq(r.reward, want, "%s pays its share" % r.room_id)
+	d.free()
+	var v := _hollow(Enums.Mode.VERY_HARD)
+	var n := _hollow()
+	near(Encounter.wave_cost(v.vat_brood.waves[0]), Encounter.wave_cost(n.vat_brood.waves[0]), 0.01, "the brood is no bigger on Very Hard")
+	v.free()
+	n.free()
 
 
 func test_a_saved_run_restores_its_puzzles_on_a_rebuilt_hollow() -> void:
@@ -233,6 +299,7 @@ func test_a_saved_run_restores_its_puzzles_on_a_rebuilt_hollow() -> void:
 		w.rot()
 		w.advance(Tuning.VINE_DECAY_SECONDS + 0.1)
 	d.plates._solve(false)
+	d.run.start()   # a run not begun keeps no checkpoint
 	d.run.set_checkpoint(&"shrine3")
 	var saved := GateReturn.make(GloamfenField.ID, d.landing_point(), d.run)
 	d.free()

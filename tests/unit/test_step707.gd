@@ -40,7 +40,7 @@ func test_a_piece_shows_every_work_with_its_price() -> void:
 	p.inventory.add_gear(g)
 	var rows := GameMenus._forge_piece(null, pc, g)
 	eq(_row(rows, "Prime: raise to +3").tag, "short of 58 Weapon Parts + 1 Prime Heart")
-	check(String(_row(rows, "Prime: raise").desc).contains("any main boss"), "and where it comes from")
+	check(String(_row(rows, "Prime: raise").desc).contains("a main boss"), "and where it comes from")
 	check(_row(rows, "Masterwork: Mk 0 → 1").tag.begins_with("needs "), str(_row(rows, "Masterwork")))
 	p.gold = 100000
 	p.inventory.add_material(Materials.PARTS, 58)

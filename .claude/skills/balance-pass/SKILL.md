@@ -5,6 +5,7 @@ description: Run and read an EvoShard balance pass (hits to kill, Spire-only or 
 
 # Balance pass
 
+This skill runs and applies a pass. For a second opinion on what to change, or whether a target is right at all: `balance-director` (skill `studio-review`).
 Pick the narrowest run (ladder in `test-scope`) and do not tune from one run: bosses swing a lot.
 Suggest a lighter model and low effort for the run and the reading; use the advisor only if the
 numbers contradict the design, or the change risks saves or the boss/dungeon rules.
@@ -113,7 +114,7 @@ python3 tools/balance_report.py /tmp/run*.log
   (never dodges, immortal in the dungeon) are the floor and ceiling.
 - **The old bot's Normal baseline (GDD 09 step 235, 18 Dec 2026), for comparing only**: the owner has asked for harder since (step 651). Skilled
   A 45%, B 45%, C 51%, trial 34%, boss ~630% at a person's pace (`PERSON_PACE`); 0-2 disks;
-  tech ~160 after the Normal clear. Above it is no fault. Hard about twice Normal.
+  tech ~160 after the Normal clear. Above it is no fault. A mode's start is judged against the END of the mode before (step 728, GDD 09; targets `*_step`), by the same build: `--region skyreach --at citadel|orrery --stage hard --in 0` against `--spire --stage hard`.
 - The bot's hits to kill run about twice the table's; use the table for minimums, the bot for feel.
 - A single number off by under ~15% from three runs is noise. Change one lever at a time.
 - Anything needing a new design (a room's layout, a boss's phases) is not tuning: stop and tell the user.
@@ -130,6 +131,7 @@ python3 tools/balance_report.py /tmp/run*.log
   `..._early` (Normal-entry kit), `..._probe_etree|echip|arm|chips|perk|relic2` (one piece). `none` = old baseline. `--normal-only` ends after Normal.
   Run **at most 3 bot runs at once** (more distorts the room numbers). Compare: `python3 tools/build_compare.py logs...`.
 - Armor: `power_table.gd -- armor part=1/3` ... `3/3` side by side (over a minute; `only=Siege,Bloodrust weapon=Rifle play=mix hp=0.35 boss` narrow it). Kinds carry different element chips: compare kits with the same one.
+  Core and board pairs: `armor pairs` (each pair with 0, 1 and 3 key-stat rolls), `pairs=bare`, `pairs=all` (36), with `play=charge form=magmaul boss` (a Longblade's charged play does half its plain damage), `chips=power`, and `foe=guard|parry` (a blow every 3 s; "lost" = HP lost a minute).
 - Guns: `tools/gun_table.gd -- guns weapon=Rifle arm=sight stage=hard` (one gun a run, side by side, 1-5 min; `pieces ... part=1/4` = each Flarelock node alone). `power_table.gd` never aims and its enemies never die.
 - Casters: `power_table.gd -- spells form=ashveil weapon=Staff|Wand relic=<id> [without=pillar]`: measure every relic and spell choice, the default kit is not the best one (step 543). Its enemies never hit back, so barriers never break there and MP regen never stops.
 - Alone-numbers: `tools/build_table.gd` (damage, sustain, uptime per piece), `tools/tree_cost.gd -- build=<id>` (price), `tools/distort_income.gd`.

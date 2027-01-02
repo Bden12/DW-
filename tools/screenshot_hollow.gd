@@ -4,7 +4,7 @@ extends SceneTree
 ## the player in a room with its enemies removed, so the shot shows the room itself:
 ##   tools/sh/render.sh screenshot_hollow out.png [room] [dx] [dz]
 ##   room: a room glyph (A W N B D M q u z n l T H), "E" the entrance corridor, "vat" the Ring,
-##         "shaft" the Rot Shaft. dx/dz: metres from the room's centre (default 0, 3).
+##         "shaft" the Rot Shaft, "brood" the dry vat with its brood risen (step 710). dx/dz: metres from the room's centre (default 0, 3).
 ##   DIST=24 PITCH=45 pull the camera back for an overview.
 
 var arena: Node
@@ -14,6 +14,7 @@ var out_path := "user://hollow.png"
 var room := "A"
 var off := Vector3(0, 0, 3)
 var entered := false
+var brood_t := 0.0
 
 
 func _initialize() -> void:
@@ -35,6 +36,7 @@ func _where(d: BlightrootHollow) -> Vector3:
 	match room:
 		"E": return d.layout.center(19, d.layout.rows.size() - 3)
 		"vat": return d.layout.center(14, 22)
+		"brood": return d.stair_down.position
 		"shaft": return d.layout.center(27, 29)
 	return d.layout.room_center(room)
 
@@ -55,6 +57,9 @@ func _process(delta: float) -> bool:
 		frames = 0
 		return time > 90.0
 	var d := arena.dungeon as BlightrootHollow
+	if frames == 4 and room == "brood":
+		for v in d.valves:
+			v.finish_turn()
 	if frames == 5:
 		player.global_position = _where(d) + off + Vector3(0, 0.1, 0)
 		player.snap_visual()
@@ -62,11 +67,12 @@ func _process(delta: float) -> bool:
 		if dist != "":
 			arena.rig.distance = float(dist)
 			arena.rig.pitch_degrees = float(OS.get_environment("PITCH")) if OS.get_environment("PITCH") != "" else 45.0
-	if frames >= 5 and frames < 150:
+	if frames >= 5 and frames < 150 and room != "brood":
 		for e in arena.get_tree().get_nodes_in_group("enemies"):
 			if e.global_position.distance_to(player.global_position) < 30.0:
 				e.queue_free()
-	if frames == 150:
+	brood_t += delta if frames > 5 else 0.0
+	if (frames >= 150 and room != "brood") or (room == "brood" and brood_t > 4.6):
 		var img := root.get_viewport().get_texture().get_image()
 		img.save_png(out_path)
 		print("saved ", out_path, " ", img.get_size())

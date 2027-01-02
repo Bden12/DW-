@@ -246,15 +246,16 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 		return
 	match ev.kind:
 		&"clutch":
-			h.event_reward.emit(h.scaled(CLUTCH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
+			h.event_reward.emit(h.shards(CLUTCH_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			if ev.hatched == 0:
-				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0))
+				ev["chest"] = h.spawn_chest(ev.at + Vector3(0, 0.1, 0), "event")
 				EventStage.toss(ev.chest)
 				EventStage.payoff(h, ev.at, EventStage.GOLD, 1)
 				h.say("Not one hatched. A chest lay under the clutch.")
 		&"bloom":
-			h.event_reward.emit(h.scaled(BLOOM_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
+			h.event_reward.emit(h.shards(BLOOM_SHARDS), 0, ev.at + Vector3(0, 0.5, 0))
 			_clear_bloom(ev)
+			_prize(h, ev, ev.at + Vector3(0, 0, 1.6))
 			EventStage.payoff(h, ev.at, EventStage.AETHER, 1)
 			h.say("The bloom settles, heavy with spores.")
 		&"cocoon":
@@ -265,21 +266,29 @@ static func pay(h: DungeonEvents, ev: Dictionary, p: PlayerController) -> void:
 			ev.prop.enabled = false
 			ev.shell.visible = false
 			_freed(h, ev)
+			_prize(h, ev, ev.at + Vector3(0, 0, 1.8))
 			h.say("The delver steps free. %s" % ev.lore)
 		&"tide":
-			h.event_reward.emit(h.scaled(TIDE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
-			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0))
+			h.event_reward.emit(h.shards(TIDE_SHARDS), 0, ev.top + Vector3(0, 0.5, 0))
+			ev["chest"] = h.spawn_chest(ev.top + Vector3(0, 0.08, 0), "event")
 			EventStage.payoff(h, ev.top, EventStage.GOLD, 1)
 			h.say("The tide ebbs. A chest sits on the crates.")
 		&"stumps":
-			h.event_reward.emit(h.scaled(STUMP_SHARDS), h.scaled(STUMP_GOLD), ev.cache_at + Vector3(0, 0.5, 0))
+			h.event_reward.emit(h.shards(STUMP_SHARDS), h.scaled(STUMP_GOLD), ev.cache_at + Vector3(0, 0.5, 0))
 			ev.phase = "over"
 			ev.props[ev.cache_i].enabled = false
 			ev.glint.visible = true
+			_prize(h, ev, ev.cache_at + Vector3(0, 0, 1.4))
 			EventStage.payoff(h, ev.cache_at, EventStage.GOLD, 1)
 			h.say("Under the roots: a hidden cache!")
 		&"hermit":
 			pass   # buying is the reward (trade_buy); the first purchase marks the "!" done
+
+
+## The piece an event throws up (EventPay), on open floor.
+static func _prize(h: DungeonEvents, ev: Dictionary, at: Vector3) -> void:
+	ev["chest"] = h.spawn_chest(h.settle(at) + Vector3(0, 0.1, 0), "event")
+	EventStage.toss(ev.chest)
 
 
 # --- Small shared helpers -----------------------------------------------------------------------

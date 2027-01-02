@@ -7,6 +7,12 @@ extends Interactable
 signal harvested(bloom: AetherBloom, player: PlayerController, shards: int)
 
 var shards: int = 18
+## How big the crystal stands for what is in it (step 721): `n` is the shards before the field's level is counted, so a rich one
+## looks rich in every region. 18 is the plain bloom's size; a Bloom surge's 70 stands nearly twice as tall.
+static func size_for(n: int) -> float:
+	return clampf(sqrt(n / 18.0), 0.9, 2.1)
+
+
 var harvested_already := false
 var _crystals: Node3D
 

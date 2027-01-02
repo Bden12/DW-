@@ -118,7 +118,7 @@ Melee families (everything not ranged) get a flat **+8%** (`Tuning.MELEE_ATK_BON
 The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
 
 All seven grades exist for every family. Where they come from (as built):
-- **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type.
+- **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type and rolls the rarity when you buy (step 731, GDD 06).
 - **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): Normal stops at Gamma, Hard at Delta, Very Hard at Epsilon and Nightmare at Zeta, with a rare Omega (step 276).
 - **The grade shows on the weapon** (step 138): each family has its own trim ladder for its guards, sockets, bands and cuffs, from a plain metal at Alpha to rarer ones at Zeta. Omega is aether-forged for every family, the only trim that glows. Higher grades have smoother steel and brighter edges, and every grade adds one small part, stacking: Beta grip bands, Gamma a bright collar, Delta studs, Epsilon a dark plate or inlay, Zeta spurs, Omega aether lines and an aura of aether haze and rising motes. The silhouette and reach never change ([art README §7](../art/README.md#weapon-models)).
 
@@ -171,28 +171,32 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 - Any weapon drop has a **0.5%** chance to be a **Prime** version (1.5% on Hard, 3% on Very Hard). It has a unique look, +15% base atk and **upgrade levels +0 to +10**.
 - **Upgrading** at the Forge in town:
   - **Weapon Parts:** dismantle spare weapons ([06](06-equipment-items.md)). Level n costs `10 × n^1.6` Parts.
-  - **Prime Hearts** (every main boss drops one): one needed for +3, +6, +8 and +10.
+  - **Prime Hearts** (a main boss, at most one a kill: its first kill, then whenever its part is broken; GDD 07): one needed for +3, +6, +8 and +10.
   - **Each level:** +6% weapon atk.
-  - **+3, +6, +10:** unlock a fixed **Prime effect** for that family, e.g. Longblade +3 "every 4th hit releases a slash wave", +6 "+20% crit damage", +10 "the slash wave splits in three".
+  - **+3, +6, +10:** unlock a fixed **Prime effect** for that family, e.g. Longblade +3 "every 4th hit releases a slash wave", +6 "+40% crit damage", +10 "the slash wave splits in three".
 - Upgrades never fail and never destroy the weapon. The gamble lives in corruption ([11](11-endgame.md)), not here.
 
 ### Slice Forge (as built)
 - **Parts needed (step 706):** +1 10, +2 30, +3 58, +4 92, +5 131, +6 176, +7 225, +8 279, +9 336, +10 398 (1,735 in all). An Alpha Common gives 1, a Gamma Rare 8, a Delta Epic 32: the same worth as the old fodder points at a tenth of the number, and one step instead of two (fodder and family components are gone).
 - A blocked upgrade names everything it is short of and where it comes from, and takes nothing.
 - **Dismantle spare weapons** on the Prime's page opens the mark page with the plain spares ticked (never a Prime, Epic and up, Delta and up, masterworked, locked, worn or in a loadout: `PrimeUpgrade.spares`).
-- **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime of the weapon family you are holding (`SliceContent.first_prime`, step 706; a Longblade before), so every player gets to try the Forge with the weapon they play. Each main boss kill drops one Prime Heart.
+- **The guaranteed Prime:** the Spire Leviathan's first clear drops a Rare Prime of the weapon family you are holding (`SliceContent.first_prime`, step 706; a Longblade before), so every player gets to try the Forge with the weapon they play. Prime Hearts: GDD 07.
 - **Prime effects**, by weapon type (each fires on every 4th attack with that weapon):
 
 | Type | +3 | +6 | +10 |
 |---|---|---|---|
-| Slash | a slash wave flies forward (80% of the swing, pierces) | +20% crit damage | the wave splits in three |
-| Blunt | a shockwave around you (3.5 m, 60%, can't be blocked) | +20% crit damage | 5 m, 100% |
-| Shot | the shot pierces | +20% crit damage | the piercing shot fires three rounds |
-| Pierce | a piercing spike flies on down the line (12 m, 80%) | +20% crit damage | 18 m, 120% |
-| Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +20% crit damage | 4.5 m, 100% |
-| Blast | the round bursts 60% wider | +20% crit damage | the wide round fires three shells |
-| Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +20% crit damage | 7.5 m, 100% |
-| Cast | a star falls on the blow's target 0.3 s later (2.2 m, 60%, can't be blocked, and nothing that stops shots stops it) | +20% crit damage | 3.2 m, 100% |
+| Slash | a slash wave flies forward (80% of the swing, pierces) | +40% crit damage | the wave splits in three; one enemy takes the first in full, the others at 25% |
+| Blunt | a shockwave around you (3.5 m, 60%, can't be blocked) | +40% crit damage | 5 m, 100% |
+| Shot | the shot pierces; the Rifle, whose rounds all do, hits 60% harder (the middle round) | +40% crit damage | that shot fires three rounds |
+| Pierce | a piercing spike flies on down the line (12 m, 80%) | +40% crit damage | 18 m, 120% |
+| Crush | an aftershock where the head landed, 0.25 s later (3 m, 60%, can't be blocked) | +40% crit damage | 4.5 m, 100% |
+| Blast | the round bursts 60% wider | +40% crit damage | the wide round fires three shells |
+| Force | a force palm: a 70° cone ahead (5 m, 60%, can't be blocked) | +40% crit damage | 7.5 m, 100% |
+| Cast | a star falls on the blow's target 0.3 s later (2.2 m, 60%, can't be blocked, and nothing that stops shots stops it) | +40% crit damage | 3.2 m, 100% |
+
+**Step 727 (PLAN-primes row PR2), effects that did nothing or too much:** a relic's split (Split Chamber, Cluster Cap) and the +10's add up on their shared 4th shot (five rounds, nine before; `PrimeUpgrade.rounds`);
+the Blunt +6 choice B works on bosses, as it says (`elite_or_boss`); the Crush +3 and +10 choices B pay on finishers too (Fortified for 2 s; a ward of 6%), so a lone boss is worth something.
+Measured at Very Hard's start, +10 over no Prime on one enemy: 1.3 to 1.8 times for every type tried (a Rifle at point blank 2.0), 1.3 to 2.8 before.
 
 ### Mastery perks (step 154)
 Tech also unlocks each family's **mastery perks** at 150 / 400 / 800 / 1300 of that weapon type (GDD 06 Weapon perks).

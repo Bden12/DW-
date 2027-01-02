@@ -101,7 +101,27 @@ func set_chip_slots(n: int) -> void:
 ## The chip in a slot as it really works there, its socket's modifier counted (null = empty). Every sum, rule and text
 ## about worn chips reads this; `chips` holds the plain ones, which go back to the bag and into saves.
 func worn_chip(slot: int) -> ChipDef:
-	return SocketMods.worn(socket_mod(slot), chips[slot])
+	return as_worn(chips[slot], slot)
+
+
+## Step 723: how `c` would work in this piece's slot: its socket's modifier, and half strength in armor not made for it.
+func as_worn(c: ChipDef, slot: int) -> ChipDef:
+	var out := SocketMods.worn(socket_mod(slot), c)
+	var fit := chip_fit(c)
+	if fit == 1.0:
+		return out
+	if out == c:
+		out = c.at_grade(c.grade)
+	out.boost *= fit
+	return out
+
+
+## The share of its strength a chip has in this piece (Tuning.ARMOR_CHIP_HOME): 1.0, or ARMOR_CHIP_AWAY.
+func chip_fit(c: ChipDef) -> float:
+	if c == null or is_weapon():
+		return 1.0
+	var home: Array = Tuning.ARMOR_CHIP_HOME.get(ChipDef.FAMILY_KEYS[c.family], [])
+	return 1.0 if home.is_empty() or home.has(armor.family) else Tuning.ARMOR_CHIP_AWAY
 
 
 ## A slot's modifier ("" = plain).
@@ -192,6 +212,33 @@ func crit_bonus() -> float:
 
 func leech() -> float:
 	return chip_sum(ChipDef.Family.LEECH)
+
+
+## Step 718: the card's one big number: {"key", "value", "text"}. ATK on a weapon, its family's own on armor (never "0 HP" on a board).
+func headline() -> Dictionary:
+	var key: String = "ATK" if is_weapon() else SliceContent.ARMOR_HEADLINE.get(armor.family, "DEF")
+	var v := figure(key)
+	return {"key": key, "value": v, "text": "+%d%%" % roundi(v) if SHARES.has(key) else str(roundi(v))}
+
+
+## The headline keys that are shares (shown as "+5%").
+const SHARES := ["CRIT", "HASTE", "STATUS TIME", "CHARGE SPEED"]
+
+
+## What this piece alone gives of `key`: a stat's short name, ATK, or one of SHARES in %.
+func figure(key: String) -> float:
+	match key:
+		"ATK":
+			return shown_atk()
+		"CRIT":
+			return (crit_bonus() + (0.0 if is_weapon() else armor.bonus_value(&"crit"))) * 100.0
+		"HASTE":
+			return (chip_sum(ChipDef.Family.HASTE) + glass_up("haste") + (0.0 if is_weapon() else armor.haste_bonus())) * 100.0
+		"STATUS TIME":
+			return 0.0 if is_weapon() else armor.bonus_value(&"status_secs") * 100.0
+		"CHARGE SPEED":
+			return 0.0 if is_weapon() else armor.bonus_value(&"charge") * 100.0
+	return stat_bonus().get_stat(STAT_SHORT.find(key))
 
 
 ## The element this weapon hits with: an Element chip overrides the weapon's own.
@@ -395,6 +442,9 @@ func sections(tech: float = -1.0) -> Array:
 			core.append(armor.bonus_text())
 		core.append("Needs Lv %d" % armor.level_required())
 	out.append({"title": "", "lines": core})
+	if ArmorLinks.of(self):   # step 724: before the stats: it is what the piece is for
+		out.append({"title": "Signature" if armor.slot == ArmorDef.Slot.CORE else "With your core's signature",
+			"lines": [ArmorLinks.text(self), ArmorLinks.roll_text(self)], "link": true})
 	var stats := _stat_parts()
 	if not stats.is_empty():
 		out.append({"title": "Stats", "lines": [", ".join(stats)]})
@@ -415,7 +465,7 @@ func sections(tech: float = -1.0) -> Array:
 		for i in Tuning.PRIME_EFFECT_LEVELS.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
 			var opt := PrimeEffects.chosen(self, i)
-			effects.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
+			effects.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt, weapon.family)])
 		out.append({"title": "Prime effects", "lines": effects})
 	if chip_slots > 0:
 		var fitted: Array[String] = []
@@ -425,7 +475,7 @@ func sections(tech: float = -1.0) -> Array:
 			if socket_mod(i) != &"":
 				fitted.append(ChipHelp.socket_line(self, i))
 			elif chips[i]:
-				fitted.append(ChipHelp.effect_line(chips[i]))
+				fitted.append(ChipHelp.effect_line(worn_chip(i)) + (" (half here)" if chip_fit(chips[i]) < 1.0 else ""))
 			else:
 				bare += 1
 		if bare > 0:

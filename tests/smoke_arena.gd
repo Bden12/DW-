@@ -422,6 +422,7 @@ func _initialize() -> void:
 
 ## `--stage <key>[:<tier>]` (step 385, with --spire or --region): the bot starts as that row of BuildStages (tier `expected`
 ## unless named), in that row's mode, e.g. `--spire --stage hard`. `--line magmaul` for the other form, `--lv N` moves the level.
+## `--in N` (step 728) plays that build in mode N: `--stage hard --in 0` is who starts Hard, still on Normal (what the end of a mode costs them).
 func _stage_entry(p: PlayerProgress) -> void:
 	var want := _flag_value("--stage").split(":")
 	if region_at == "below" and want[0] == "":
@@ -433,7 +434,7 @@ func _stage_entry(p: PlayerProgress) -> void:
 	var line := StringName(_flag_value("--line")) if _flag_value("--line") != "" else &"pyrefang"
 	p.level = int(_flag_value("--lv")) if _flag_value("--lv") != "" else int(s.level)
 	p.xp = 0
-	p.mode = s.mode
+	p.mode = int(_flag_value("--in")) if _flag_value("--in") != "" else int(s.mode)
 	p.inventory.gear.clear()
 	p.equipment = Equipment.new()
 	p.fav_weapons = [null, null, null, null]
@@ -693,8 +694,9 @@ func _camp_phase(player: PlayerController) -> void:
 	player.toggle_armor(core)
 	core.socket(p.inventory.take_chip(&"power_0"), 0)
 	player.recompute_stats()
-	# Step 152: the Power chip is +4% weapon damage now (Equipment.power), not flat STR.
-	gear_boost = player.stats.defense >= def_before + 18 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0]) < 0.0001
+	# Step 731: the Armory rolls it, so a plain one can be 15% under the 18 DEF on the shelf.
+	# Step 152: the Power chip is +4% weapon damage now (Equipment.power), not flat STR. Step 723: half of it in a Bark Plate, which isn't made for it.
+	gear_boost = player.stats.defense >= def_before + 15 and absf(player.progress.equipment.power() - Tuning.CHIP_VALUES.power[0] * Tuning.ARMOR_CHIP_AWAY) < 0.0001
 	var m: MenuScreen = arena.menu
 	GameMenus.open_bag(m, player)
 	# Step 354 (M1): the first page leads with Equipment (cursor on it), which holds the build pages.
@@ -736,6 +738,11 @@ func _hook_region() -> void:
 	_field = arena.field
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
+	if _field is GloamfenField:   # step 720: the event spot by the nest is not on the route: its fight came to the bot, its chest doesn't
+		var nest := _field_route.find_custom(func(w): return w.get("action", "") == "nest")
+		for ev in _field.events:
+			if _flat_dist(ev.at, _field_route[nest].at) < 20.0 and not _field_route.any(func(w): return _flat_dist(w.at, ev.at) < 1.0):
+				_field_route.insert(nest + 1, {"at": ev.at, "action": "event"})
 	_field.npc_spoke.connect(func(_n, _t): scout_spoke = true)
 	_field.chest_opened.connect(func(c, _p):
 		if _field.events.any(func(ev): return ev.get("reward_chest") == c):
@@ -873,6 +880,11 @@ func _field_phase(player: PlayerController) -> void:
 		return
 	if player.ride != null:   # aboard: the leaf goes where it goes, whatever is on the bank
 		_ride_bot.step(player, player.ride, _last_delta, _step_to)
+		return
+	if f is SaltmereFlats and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump":
+		# Step 720: no fight or pickup on the Broken Aqueduct, as on the hooks: an enemy seen over the river pulled it off a pier
+		# in mid-jump, against the course's wall and into the water.
+		_fwp = _jump_step(player, _field_route, _fwp)
 		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
@@ -1076,7 +1088,7 @@ func _field_phase(player: PlayerController) -> void:
 						var b: AetherBloom = ev.node
 						if not ev.shower.down:   # step 513: the small stars, then the heart
 							return
-						if not b.enabled:
+						if not b.harvested_already and not b.enabled:
 							player.global_position = ev.at + Vector3(-1.6, 0.1, 0)
 							ev.shower.crust.strike()
 							return
@@ -1092,6 +1104,13 @@ func _field_phase(player: PlayerController) -> void:
 					&"rockslide", &"burrow":
 						if not ev.node.is_cleared():
 							return
+						if ev.has("ore"):   # step 720: the slide's prize is under the seam, and both throw it up a moment after the fight
+							if is_instance_valid(ev.ore) and ev.ore.live:
+								player.global_position = ev.ore.global_position + Vector3(0, 0.1, 1.6)
+								ev.ore.strike()
+								return
+						if not ev.has("reward_chest"):
+							return
 					&"satchel":
 						# Step 513: wake it, hit the true mound each time it is up, then see to the thief.
 						var h: HoardRunner = ev.node
@@ -1104,7 +1123,7 @@ func _field_phase(player: PlayerController) -> void:
 							if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, ev.at) < 14.0:
 								_fight(player, e)
 								return
-				if ev.kind == &"elite" and not ev.done:   # the pack is down: its chest is on the way
+				if ev.kind in [&"elite", &"colour", &"meteor"] and not ev.done:   # won: its chest is on the way (step 720: these two have one now)
 					return
 				var prize = ev.get("reward_chest")   # step 513: open what it gave up
 				if is_instance_valid(prize) and not prize.opened:
@@ -1762,11 +1781,24 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 ## One frame's walk toward `to`: this bot moves the body itself, at 0.18 m a frame (about 11 m/s) whatever the player's speed is.
 ## tools/balance_run.gd --hands walks with the stick instead (step 598).
 func _step(player: Node3D, to: Vector3) -> void:
-	var step := to.normalized() * minf(0.18, to.length())
+	var step := _round_chests(player, to.normalized() * minf(0.18, to.length()))
 	player.global_position += step
 	# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
 	if _last_delta > 0.0:
 		(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
+
+
+## Step 722: `step`, turned aside where it would put the body inside a field chest. Players stop at one; this bot sets its own
+## position, and the physics pressed it out through the ground.
+func _round_chests(player: Node3D, step: Vector3) -> Vector3:
+	if arena.zone != "field" or not is_instance_valid(arena.field):
+		return step
+	for c in arena.field.chests:
+		if is_instance_valid(c) and c.is_solid() and c.covers(player.global_position + step, 0.55) and not c.covers(player.global_position, 0.55):
+			var side: Vector3 = (player.global_position - c.global_position).cross(Vector3.UP)
+			side.y = 0.0
+			return side.normalized() * step.length() * (1.0 if side.dot(step) >= 0.0 else -1.0)
+	return step
 
 
 ## Straight at `p`, no nav: onto a leaf over water and off it again.
@@ -3877,7 +3909,7 @@ func _hollow_phase(player: PlayerController) -> void:
 					_walk_to(player, bp.global_position + bp.plate_points[i])
 					return
 			return
-	if _flat_dist(player.global_position, wp.at) > _near():
+	if _flat_dist(player.global_position, wp.at) > (2.5 if wp.get("action", "") == "eggs" else _near()):   # its chest rises on the very spot
 		_walk_to(player, wp.at)
 		return
 	match wp.get("action", ""):
@@ -4041,7 +4073,7 @@ func _hollow_checks() -> Dictionary:
 	return {
 		"gloamfen dungeon: started inside Blightroot Hollow from the entry fixture": region_spawn_ok,
 		"gloamfen dungeon: every sealing room cleared (%d)" % d.rooms.size(): d.rooms.all(func(r): return r.is_cleared()),
-		"gloamfen dungeon: both path ambushes cleared": d.triggers.all(func(t): return t.is_cleared()),
+		"gloamfen dungeon: every path ambush cleared, the two the valves wake and the vat's brood too (%d)" % d.triggers.size(): d.triggers.size() == 5 and d.triggers.all(func(t): return t.is_cleared()),
 		"gloamfen dungeon: both rot bulbs rotted their vine walls": d.vine_walls.values().all(func(w): return w.is_rotted),
 		"gloamfen dungeon: three valves turned, three vat stages and the north pool drained":
 			d.valves.all(func(v): return v.is_turned) and d.stages_drained() == 3 and d.pool_drained,
@@ -4697,7 +4729,7 @@ func _citadel_phase(player: PlayerController) -> void:
 		if d.span.look() == &"idle" and d.span.seconds_until_live() > _flat_dist(wp.at, wp.to) / 5.0 + 0.8:
 			ct.crossing = true
 		return
-	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > 0.8:
+	if _flat_dist(player.global_position, wp.get("at", player.global_position)) > (2.2 if act == "chests" else 0.8):   # the chest itself may stand on the spot (step 721 made it bigger)
 		_walk_to(player, wp.at)
 		return
 	match act:

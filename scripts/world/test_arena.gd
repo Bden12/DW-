@@ -483,6 +483,10 @@ func travel_to_region(p: PlayerController, id: StringName, at: StringName = &"po
 	if at == &"gate":
 		_place(p, field.waystone.global_position + Vector3(0, 0.1, 2.6))
 		hud.message("The portal's light folds around you... %s, by %s." % [info.name, info.gate_name], 5.0)
+		if field.gate_chest != null:   # step 722: the lamps are for the walk
+			field.gate_chest.skipped = true
+			field.gate_chest.refresh()
+			hud.message("The gate chest's lamps stay dark: they light for those who walk here from the portal.", 7.0)
 	else:
 		_place(p, field.arrival_point())
 		hud.message("%s. %s" % [info.name, info.desc], 6.0)
@@ -984,14 +988,16 @@ func build_field() -> void:
 		t.wave_started.connect(_on_wave_started)
 	field.field_event.connect(func(_k, text, _at): hud.message(text, Hud.read_time(text, 6.0)))
 	field.bloom_harvested.connect(func(b, _p, n):
-		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0)
+		_drop_currency(b.global_position + Vector3(0, 0.5, 0.8), n, 0, true)
 		_drop_moss(b.global_position + Vector3(0, 0.5, 0.8), Tuning.DEEP_MOSS.bloom))
 	field.npc_spoke.connect(func(_n, text): hud.message(text, 7.0))
 	field.event_completed.connect(_on_event_completed)
-	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+	field.event_reward.connect(func(sh, gold, at): _drop_currency(at, field.worth(sh) if sh > 0 else 0, gold, true))
 	field.reveal_requested.connect(func(at): hud.minimap.reveal_around(Vector2(at.x, at.z)))
 	field.explored = hud.minimap._revealed   # step 568: a chain's light only leads to ground the map hasn't uncovered
 	field.choice_requested.connect(_on_field_choice)
+	if field.gate_chest != null:
+		field.gate_chest.used.connect(func(p): _on_chest_opened(field.gate_chest, p))
 	field.trade_requested.connect(_on_field_trade)
 	_wire_ordeal()
 	if not field is SkyreachField:
@@ -1031,7 +1037,7 @@ func build_field() -> void:
 		field.waystone.attuned_menu = _on_attuned_stone
 		field.waystone_attuned.connect(func(_s, _p): autosave())
 		field.waystone_travel.connect(func(_s, p): _home_with_cover(p, "The waystone carries you back to camp.", 4.0))
-		field.portal_home.connect(func(p): _home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
+		field.portal_home.connect(func(p): _home_with_cover(p, "Back at the Frontier Camp. Your crossing: %s." % trip_line(), 6.0))
 		return
 	# The Gate Siege (GDD 19): a save that has won it (or that predates it) opens the gate.
 	field.siege.wins_before = int(progress.kills.get(_siege_wins_key(), 0))
@@ -1087,7 +1093,12 @@ func build_field() -> void:
 	field.waystone_travel.connect(func(_s, p):
 		_home_with_cover(p, "The waystone carries you back to camp.", 4.0))
 	field.portal_home.connect(func(p):
-		_home_with_cover(p, "The portal carries you back to the Frontier Camp.", 4.0))
+		var go := func(): _home_with_cover(p, "Back at the Frontier Camp. Your crossing: %s." % trip_line(), 6.0)
+		if lamps_lost_line() != "" and not menu.is_open():   # step 722: say what leaving costs before it does
+			menu.footer = Callable()
+			menu.ask("Leave for the Frontier Camp?", lamps_lost_line().strip_edges(), "Yes, go home", "No, stay", go)
+		else:
+			go.call())
 
 
 ## (Re)builds the region you're in: the Drowned Spire for a fresh run, and the field with it.
@@ -1207,10 +1218,8 @@ func _make_dungeon() -> void:
 		var ev_host := dungeon.events
 		ev_host.event_started.connect(func(_k, text, _at): hud.message(text, 6.0))
 		ev_host.message.connect(func(text): hud.message(text, 5.0))
-		ev_host.event_completed.connect(func(ev):
-			hud.message("Event complete: %s" % DungeonEventKit.title_of(ev.kind), 4.0)
-			Sfx.ui("ui_confirm", -2.0))
-		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold))
+		ev_host.event_completed.connect(func(ev): _say_event_over(ev, DungeonEventKit.title_of(ev.kind)))
+		ev_host.event_reward.connect(func(sh, gold, at): _drop_currency(at, sh, gold, true))
 		ev_host.choice_requested.connect(_on_field_choice)
 		ev_host.shop_requested.connect(func(ev, p):
 			if menu.is_open():
@@ -1326,7 +1335,7 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		return
 	var s := field.siege
 	var build := func() -> Array:
-		var items: Array = [{"text": "Travel back to camp", "desc": "The waystone carries you home.",
+		var items: Array = [{"text": "Travel back to camp", "desc": "The waystone carries you home." + lamps_lost_line(),
 			"action": func():
 				menu.close()
 				field.waystone_travel.emit(field.waystone, p)}]
@@ -1348,6 +1357,12 @@ func _on_attuned_stone(p: PlayerController) -> void:
 		"Siege won %d time%s." % [s.wins_before, "" if s.wins_before == 1 else "s"])
 
 
+## Your best time for the door's question ("" before the first clear). Step 719: it asked for "best", which no save has.
+static func best_time_line(rec: Dictionary) -> String:
+	var t: float = rec.get("best_time", INF)
+	return " Best time: %s." % DungeonRun.format_time(t) if is_finite(t) else ""
+
+
 func ask_enter_dungeon(p: PlayerController) -> void:
 	if menu.is_open() or p.is_dead():
 		return
@@ -1360,8 +1375,9 @@ func ask_enter_dungeon(p: PlayerController) -> void:
 	var sub := "%s · enemies from Lv %d. The clock starts as you step in." % [_run_mode_name(), lo]
 	if is_instance_valid(dungeon) and dungeon.overload > 0:
 		sub += "\n" + OverloadLadder.describe(dungeon.overload)
-	if rec.has("best"):
-		sub += " Best time: %s." % DungeonRun.format_time(rec.best)
+	sub += best_time_line(rec)
+	if is_instance_valid(field) and not field.events.is_empty():
+		sub += "\nYour crossing: %s." % trip_line()
 	if is_instance_valid(dungeon) and dungeon.distortion:
 		sub += "\nDISTORTED (%d): %s" % [dungeon.distortion.value(), "  ·  ".join(dungeon.distortion.lines())]
 	menu.footer = Callable()
@@ -1590,6 +1606,25 @@ func _wire_trial(t: CrucibleTrial) -> void:
 		autosave())
 
 
+## Step 721: in a field the panel is about the crossing, not the dungeon's record: what you have won and seen this trip.
+## Counts only; it never says where anything is.
+func trip_text() -> String:
+	return "%s\n%s" % [current_def().name, trip_line("\n" if field.gate_chest != null else "  ·  ")]
+
+
+## " Your 3 gate lamps go out." while a trip has lamps to lose, else "".
+func lamps_lost_line() -> String:
+	var n: int = field.gate_chest.at_stake() if is_instance_valid(field) and field.gate_chest != null else 0
+	return "" if n == 0 else " Your %d gate lamp%s go%s out." % [n, "" if n == 1 else "s", "es" if n == 1 else ""]
+
+
+func trip_line(between := "  ·  ") -> String:
+	var won := field.events_won()
+	if field.gate_chest != null and not field.gate_chest.skipped:
+		return "%s%sexplored %d%%" % [field.gate_chest.panel_line(), between, floori(hud.minimap.trip_share() * 100.0 + 0.05)]
+	return "events %d of %d%sexplored %d%%" % [won[0], won[1], between, floori(hud.minimap.trip_share() * 100.0 + 0.05)]
+
+
 func _timer_text() -> String:
 	if in_dell():
 		return ""
@@ -1609,6 +1644,8 @@ func _timer_text() -> String:
 		for t: CrucibleTrial in [(dungeon as Crucible).grid, (dungeon as Crucible).swarm]:
 			if t.timer_text() != "":
 				return t.timer_text()
+	if zone == "field" and is_instance_valid(field) and progress.challenge == null:
+		return trip_text()
 	var rec: Dictionary = progress.dungeon_records.get(dungeon_records_id(), {})
 	var best := DungeonRun.format_time(rec.get("best_time", INF))
 	var title := dungeon_title()
@@ -1636,7 +1673,7 @@ func _on_room_sealed(r: AmbushRoom) -> void:
 			hud.message("The walls wake! Fight in the light.", 3.0)
 			_stinger(&"ambush")
 			return
-		hud.message("Enemies drop from above!", 3.0)
+		hud.message("The vat's brood rises!" if r.room_id == &"brood" else "Enemies drop from above!", 3.0)
 		return
 	match r.room_id:
 		&"sluice":
@@ -1686,7 +1723,20 @@ func _on_room_cleared(r: AmbushRoom) -> void:
 
 ## Step 68: a field event is done: a check mark on the map (it reads `done`), a toast and a chime.
 func _on_event_completed(ev: Dictionary) -> void:
-	hud.message("Event complete: %s" % FieldEventKit.title_of(ev.kind), 4.0)
+	var lamp := ""
+	if field.gate_chest != null:
+		field.gate_chest.refresh()
+		lamp = field.gate_chest.lamp_line(ev)
+	_say_event_over(ev, FieldEventKit.title_of(ev.kind), FieldEventKit.claim_line(ev) + lamp)
+
+
+## Step 719: one that got away has already said so; it gets neither the toast nor the chime.
+func _say_event_over(ev: Dictionary, title: String, claim := "") -> void:
+	if ev.get("failed", false):
+		Sfx.ui("ui_back", -4.0)
+		return
+	var line := "Event complete: %s.%s" % [title, claim]
+	hud.message(line, Hud.read_time(line, 5.0))
 	Sfx.ui("ui_confirm", -2.0)
 
 
@@ -1722,8 +1772,8 @@ func _on_field_trade(ev: Dictionary, p: PlayerController) -> void:
 func _on_milestone(i: int) -> void:
 	if zone != "field" or in_dell() or not is_instance_valid(field):
 		return
-	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), ExploreMilestones.SHARDS[i], ExploreMilestones.GOLD[i])
-	hud.message(ExploreMilestones.toast(i), 6.0)
+	_drop_currency(player.global_position + Vector3(0, 0.5, 1.2), field.worth(ExploreMilestones.SHARDS[i]), ExploreMilestones.GOLD[i])
+	hud.message(ExploreMilestones.toast(i, field.worth(ExploreMilestones.SHARDS[i])), 6.0)
 	Sfx.ui("ui_confirm", -3.0)
 	if i == ExploreMilestones.THRESHOLDS.size() - 1:
 		field.place_home_chest()
@@ -1731,14 +1781,19 @@ func _on_milestone(i: int) -> void:
 
 func _on_chest_opened(chest: Chest, _p: PlayerController) -> void:
 	progress.add_kill(&"chest")
-	hud.message("The chest creaks open.", 3.0)
+	if chest is GateChest:
+		var n := (chest as GateChest).lit()
+		hud.message("The gate chest opens, %d lamp%s strong." % [n, "" if n == 1 else "s"], 5.0)
+	else:
+		hud.message("The chest creaks open.", 3.0)
 	_stinger(&"chest")
 	var in_field := is_instance_valid(field) and (chest.get_parent() == field or chest.get_parent() == field.siege)
 	var lvl := field_level() if in_field else (deep_level() if in_deep() else dungeon_level(_run_mode()))
 	var best := 0
 	var best_color: Color = LootFactory.RARITY_COLORS[0]
+	var kind := chest_kind(chest)
 	for d in loot.roll_drops(rng, chest.loot_table, lvl, _run_mode(), 0 if in_field else dungeon.overload):
-		var made := _make_loot(d, _run_mode())
+		var made := _make_loot(d, _run_mode(), Enums.Element.NEUTRAL, false, kind[0], kind[1])
 		var r := RewardFx.loot_rarity(made)
 		if r > best or (r == best and best == 0):
 			best = r
@@ -1936,7 +1991,7 @@ func _track_enemy(e: Enemy) -> void:
 					"The rot tide rises and feeds the gloom! Turn a side's valve, or let the fire run back to it. Count her leaps: three."][ph], 5.0))
 			e.gloom_shown.connect(func(): hud.message("Her gloom creeps and joins up. Strike an ember bloom (blue ring) to throw fire into it, and catch her in the blaze!", 7.0))
 			e.crushed_now.connect(func(): hud.message("She pulled the pillar down on herself! Each one falls only once.", 4.0))
-			e.sac_burst.connect(func(): hud.message("The venom sac bursts! No more poison rain, no more brood.", 5.0))
+			e.sac_burst.connect(func(): hud.message("The venom sac bursts! Her rain thins, and no more brood.", 5.0))
 		elif e is Solarch:   # step 329 (R4-16)
 			e.phase_changed.connect(func(ph):
 				_stinger(&"boss_phase")
@@ -2120,20 +2175,19 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Gloam Matriarch":
 			# Step 157 (GDD 18), as the Leviathan: her kill and sac counters, an Epic or better on the
-			# first clear, a Prime Heart, and a second one and one more roll for a burst sac.
+			# first clear, a Prime Heart (pay_heart), and one more roll for a burst sac.
 			var gm := e as GloamMatriarch
 			progress.add_kill(&"gloam_matriarch")
 			if gm.sac_broken:
 				progress.add_kill(&"sac_burst")
 			if DungeonRun.is_first_clear(progress, BlightrootHollow.ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"gloam_matriarch", gm.sac_broken)
 			if gm.sac_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
+			hud.message("The Gloam Matriarch sinks into the mud. A portal opens." + heart, 6.0)
 		"Solarch":
 			# Step 329 (R4-16), as the Matriarch: the kill and mane counters, an Epic or better on the sanctum's first
 			# clear, the Sun seal (the citadel's door counts three), the Sunlens, and one more roll for a broken corona.
@@ -2146,53 +2200,49 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"mane_broken")
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			drop_item(at, {"type": "material", "item": Tuning.SUN_SEAL, "name": "Sun Seal", "color": Color(1.0, 0.8, 0.35)})
-			drop_item(at, Materials.heart_drop())
-			if so.is_mane_broken:
-				drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"solarch", so.is_mane_broken)
 			var sun_def := current_def().dungeon("sun")
 			if sun_def != null and sun_def.seal_flag != &"":
 				progress.quests_done[sun_def.seal_flag] = true
 			hud.boss = null
-			hud.message("The Solarch's corona gutters out. The Sun seal is yours.", 6.0)
+			hud.message("The Solarch's corona gutters out. The Sun seal is yours." + heart, 6.0)
 			if dungeon is DawnSanctum:
 				(dungeon as DawnSanctum).grant_sunlens(player)
 		"Specimen Zero":
 			# Step 247 (R3-16) and 258 (R3-17), as the Matriarch: the kill and array counters, an Epic or better on
-			# the Crucible's first clear, a Prime Heart, and a second one and one more roll for a broken array.
+			# the Crucible's first clear, a Prime Heart (pay_heart), and one more roll for a broken array.
 			# (Uniques roll below, as every boss's; records and goals read the counters and the clear.)
 			var sz := e as SpecimenZero
 			progress.add_kill(&"specimen_zero")
 			if DungeonRun.is_first_clear(progress, AetherworksField.CRUCIBLE_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"specimen_zero", sz.is_array_broken)
 			if sz.is_array_broken:
 				progress.add_kill(&"array_broken")
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
+			hud.message("Specimen Zero collapses in its harness. A portal opens." + heart, 6.0)
 		"Astrarch":
 			# Step 331 (R4-20), as Specimen Zero: the kill and crown counters, the Star seal (the Starfall Sanctum's
 			# `quests_done` flag, which opens the citadel's door with the other two), an Epic or better on the first clear,
-			# and a Prime Heart (a second one and one more roll for a broken crown). Its uniques roll below.
+			# and a Prime Heart (pay_heart; one more roll for a broken crown). Its uniques roll below.
 			var ar := e as Astrarch
 			progress.add_kill(&"astrarch")
 			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
 			drop_item(at, {"type": "material", "item": Tuning.STAR_SEAL, "name": "Star Seal", "color": Color(1.0, 0.9, 0.6)})
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"astrarch", ar.crown_broken)
 			if ar.crown_broken:
 				progress.add_kill(&"astrarch_crown")
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
+			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens." + heart, 6.0)
 		"Zenith Sovereign":
 			# Step 334 (R4-22) the kill and gem counters; step 340 (R4-24) the rewards, as the Royals': an Epic or better on
-			# the citadel's first clear, a Prime Heart (a second and one more roll for the crown broken, all three gems).
+			# the citadel's first clear, a Prime Heart (pay_heart; one more roll for the crown broken, all three gems).
 			# Its uniques and Blightseeds roll below. The mode chain is R4-26's.
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
@@ -2204,14 +2254,13 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"sovereign_crownless")
 			if DungeonRun.is_first_clear(progress, SkyreachField.CITADEL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"zenith_sovereign", crownless)
 			if crownless:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			if dungeon != null and dungeon.has_method("open_portal"):
 				dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Zenith Sovereign falls, and the orrery stills.", 6.0)
+			hud.message("The Zenith Sovereign falls, and the orrery stills." + heart, 6.0)
 		"Lunarch":
 			# Step 330 (R4-18), as the Royals: its kill and disk counters, the Moon seal (the citadel reads the three),
 			# an Epic or better on the first clear, and one more roll for a broken moon-disk.
@@ -2224,13 +2273,12 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			progress.quests_done[SkyreachField.SEAL_MOONWELL] = true
 			drop_item(at, {"type": "material", "item": Tuning.MOON_SEAL, "name": "Moon Seal",
 				"color": Color(0.7, 0.8, 1.0)})
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"lunarch", lu.disk_broken)
 			if lu.disk_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
+			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens." + heart, 6.0)
 		"Lode Warden":   # step 435: the Deep's own stand pays the glass, the chest and the way up (DeepDungeon._win)
 			progress.add_kill(&"lode_warden")
 			if (e as LodeWarden).lamps < LodeWarden.LAMPS:
@@ -2258,14 +2306,21 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				var pl := SliceContent.first_prime(progress)
 				drop_item(at, {"type": "gear", "item": pl, "name": pl.full_name(),
 					"color": Color(1.0, 0.85, 0.3)})
-			drop_item(at, Materials.heart_drop())
-			# Its crown broken (GDD 18): a second Prime Heart and one more roll.
+			var heart := pay_heart(at, &"spire_leviathan", (e as SpireLeviathan).crown_broken)
+			# Its crown broken (GDD 18): one more roll.
 			if (e as SpireLeviathan).crown_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
+			hud.message("The Spire Leviathan sinks into the dark water. A portal opens." + heart, 6.0)
+
+
+## Drops a main boss's Prime Heart if this kill earns one (`Materials.heart_due`); otherwise returns what its message adds.
+func pay_heart(at: Vector3, boss: StringName, part_broken: bool) -> String:
+	if not Materials.heart_due(progress, boss, part_broken):
+		return Materials.no_heart_text(boss)
+	drop_item(at, Materials.heart_drop())
+	return ""
 
 
 ## Step 425 (GDD 11): the same boss as an Aether Fault's Warden: its counters and cores, one more roll for its broken part, and
@@ -2277,28 +2332,40 @@ func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
 	var counts := not e is Knellborn or int(progress.kills.get(key, 0)) > 0
 	if counts:
 		progress.add_kill(key)
-	var core: Dictionary = UnderTrip.shard(e.level) if e is Knellborn else {"type": "material"}.merged(w.core)
-	drop_item(at, core)
-	if e.get(w.part) == true:
+	var broken: bool = e.get(w.part) == true
+	var heart := ""
+	if e is Knellborn:
+		for i in 2 if broken else 1:
+			drop_item(at, UnderTrip.shard(e.level))
+	else:
+		heart = pay_heart(at, key, broken)
+	if broken:
 		if counts:
 			progress.add_kill(w.counter)
-		drop_item(at, core.duplicate())
 		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 	dungeon.open_portal()
 	hud.boss = null
-	hud.message("%s A portal opens." % w.falls, 6.0)
+	hud.message("%s A portal opens.%s" % [w.falls, heart], 6.0)
 
 
-## Shards split into a few crystals; gold is one coin pile.
-func _drop_currency(at: Vector3, shards: int, gold: int) -> void:
+## Shards split into a few crystals; gold is one coin pile. A `spill` (an event's pay, step 721) is a heap you can see: more
+## crystals the more plain kills it is worth, and coins instead of one pile.
+func _drop_currency(at: Vector3, shards: int, gold: int, spill := false) -> void:
 	@warning_ignore("integer_division")
 	var pieces := clampi(shards / 6 + 1, 1, 6)
+	if spill and shards >= 6:
+		var kills := shards / float(Tuning.ENEMY_SHARDS_PER_LEVEL * maxi(1, field_level() if is_instance_valid(field) else progress.level))
+		pieces = clampi(maxi(pieces if shards < 36 else 3, roundi(kills * 4.0)), 1, 12)
 	for i in pieces:
 		@warning_ignore("integer_division")
 		var n := shards / pieces + (1 if i < shards % pieces else 0)
 		Pickup.spawn(self, at, Pickup.Kind.SHARDS, n, {}, func(p): return _collect_shards(p, n), rng)
-	if gold > 0:
-		Pickup.spawn(self, at, Pickup.Kind.GOLD, gold, {}, func(p): return _collect_gold(p, gold), rng)
+	@warning_ignore("integer_division")
+	var coins := clampi(gold / 7, 1, 9) if spill else 1
+	for i in coins if gold > 0 else 0:
+		@warning_ignore("integer_division")
+		var g := gold / coins + (1 if i < gold % coins else 0)
+		Pickup.spawn(self, at, Pickup.Kind.GOLD, g, {}, func(p): return _collect_gold(p, g), rng)
 
 
 ## Step 413 (GDD 20): glowmoss, the Glimmerwick's food. Region 1 gives it, once you have been down the Deep.
@@ -2326,8 +2393,19 @@ func _collect_shards(p: PlayerController, n: int) -> bool:
 
 
 ## A drop roll made into an item, with the armor this save and region can give (ArmorPool, step 510).
-func _make_loot(d: Dictionary, m: Enums.Mode, lean: Enums.Element = Enums.Element.NEUTRAL, lab := false) -> Dictionary:
-	return LootFactory.make(rng, d, m, lean, lab, ArmorPool.weights(progress, current_def()))
+func _make_loot(d: Dictionary, m: Enums.Mode, lean: Enums.Element = Enums.Element.NEUTRAL, lab := false, want := "", family := "") -> Dictionary:
+	return LootFactory.make(rng, d, m, lean, lab, ArmorPool.weights(progress, current_def()), want, family)
+
+
+## What a chest's pieces must be: "gear" for an event's prize and the gate's (they promise a piece of gear), else anything.
+static func chest_kind(chest: Chest) -> Array[String]:
+	var table := String(chest.loot_table)
+	if chest is GateChest:
+		match (chest as GateChest).pick:
+			"armor": return ["armor", ""]
+			"weapon": return ["weapon", ""]
+			"family": return ["weapon", (chest as GateChest).pick_family]
+	return ["gear" if table in ["event", "event_rich", "wayside_tall"] or table.begins_with("gate") else "", ""]
 
 
 ## Drops an item (from LootFactory.make, or a key / material) on the floor.
@@ -2985,7 +3063,7 @@ func _on_player_died(_who: Combatant) -> void:
 		if to_shrine:
 			dungeon.run.checkpoint = cp
 	hud.banner("Knocked out!  Lost %d shards.\n%s" % [lost,
-		"Back to the shrine..." if to_shrine else "Back to camp."])
+		"Back to the shrine..." if to_shrine else ("Back to camp." + lamps_lost_line())])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func(): _respawn(to_shrine))
 
 

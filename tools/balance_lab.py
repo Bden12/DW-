@@ -4,7 +4,7 @@
   python tools/balance_lab.py stop      ends whatever the lab is playing, within seconds; every finished run is kept, and the same command carries on later
   python tools/balance_lab.py clean     deletes the private copies (never the finished runs)
 
-- A copy lives in .logs/lab/game_<mark>: scripts, scenes and tools are copied (so editing the repo meanwhile can't reach a run), assets and imports are hard links.
+- A copy lives in .logs/lab/game_<mark>: scripts, scenes and tools are copied (so editing the repo meanwhile can't reach a run), assets, art and imports are hard links.
 - A run is remembered in .logs/lab/runs.jsonl under the game's mark (a hash of every file that can change a fight), so an edited game never reuses an old run.
 - The runs are at low priority: the PC stays usable.
 """
@@ -19,7 +19,7 @@ LAB = os.path.join(ROOT, ".logs", "lab")
 RUNS = os.path.join(LAB, "runs.jsonl")
 STOP = os.path.join(LAB, "STOP")
 COPIED = ["scripts", "scenes", "tests", "tools"]
-LINKED = ["assets"]
+LINKED = ["assets", "art"]
 RUN_CAP = 3600   # s of real time: past this a run hangs
 _lock = threading.Lock()
 
@@ -127,7 +127,14 @@ def copy_game(m, files):
     for rel, text in files.items():
         with open(os.path.join(tmp, rel), "w", encoding="utf-8", newline="") as f:
             f.write(text)
-    os.rename(tmp, to)
+    for wait in [1, 3, 10, 30, 0]:
+        try:
+            os.rename(tmp, to)
+            break
+        except PermissionError:   # Windows: a virus scan still has a new file open
+            if wait == 0:
+                raise
+            time.sleep(wait)
     return to
 
 

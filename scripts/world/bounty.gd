@@ -129,5 +129,7 @@ func _down() -> void:
 	var b := field._bloom(at, shards_for(target.traits.size()))
 	field.blooms.erase(b)
 	shard = b
+	var traits := target.traits.size()   # step 720: the grown one gives the better piece
+	FieldEventKit._reward_chest(field, {"at": at}, field.settle(at + Vector3(1.8, 0, 0.8), at), "event_rich" if traits >= 2 else "event")
 	field.field_event.emit(&"bounty_done", "Bounty claimed: %s (%d traits). Its heart-shard lies where it fell." % [
 		target.title, target.traits.size()], at)

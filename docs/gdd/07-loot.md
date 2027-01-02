@@ -17,7 +17,7 @@ Rarity sits **on top of** grade. A Beta Longblade can be Common or Legendary. Ra
 | Legendary | Orange | 1.4 | 3–4 | 3 | 96–124% |
 | Mythic | Red | 0.1 | 4–5 | 3 + 1 unique | 100–130% |
 
-- **Mythic does not drop on Normal.** It is enabled from Hard upward. Its **unique** (step 405) is one of GDD 11's implicits at half strength (`GearItem.unique`).
+- **Mythic does not drop on Normal.** It is enabled from Hard upward. (The gear shops' gamble can give one on any mode, 1 in 1,000: [06](06-equipment-items.md) Shops, step 731.) Its **unique** (step 405) is one of GDD 11's implicits at half strength (`GearItem.unique`).
 - **Rolls (step 204, grind pass):** about 2.5x the old spread with the same middle, so a great roll of a grade is worth
   farming and a great Common can beat a poor Rare. Bonus affixes roll 70–130% of their size (was 80–120%). The item shows
   `Roll 112% (92–118%, top roll)` (top 10% of its range, `Tuning.TOP_ROLL`); old saves keep their rolls.
@@ -60,6 +60,11 @@ HP lost per room are about unchanged (the bot fights with the slice's fixed Prim
 | Boss | 100% | 3 + material | min Rare, first clear guaranteed Epic |
 | Chest | 100% | 2 | Rare ×2 |
 | Hidden chest | 100% | 3 | Rare ×3, Epic ×3 |
+| A won event (step 720) | 100% | 1, always gear | min Rare (an Epic about 1 in 6; a harder event 1 in 3) |
+| A chest standing in a field (step 720) | 100% | 1 | Rare ×3 |
+| The gate chest (step 722, Saltmere) | 100% | 1, always gear | by its lamps: min Rare · Epic more often than not · min Epic, kind picked |
+
+What pays what, and why: GDD 09 "What an event pays".
 
 The Lantern Deep also gives its own gear, beside these rolls and nowhere else: GDD 20 "Deep gear" (step 676).
 
@@ -70,6 +75,8 @@ Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legend
 **Boss uniques (step 206):** besides materials, each boss can drop its own unique relics; see GDD 06 Relics.
 
 Every main boss drops the same material, a **Prime Heart**, used for Prime upgrades and Imprints (step 706; a core of its own for each boss before).
+**At most one a kill (step 727, the owner: "a bit more rare"):** the first kill of each of the seven on a save always pays one; every later kill only with its part broken (`Materials.heart_due`, `HEART_PARTS`), and the kill's message says so when it pays none.
+Fault Wardens follow the same rule. The part's extra loot roll is unchanged.
 
 ## Blightseeds
 The rare, typed materials used for corruption. They drop only from bosses of level 50 or higher on Hard or harder, and are never guaranteed (6–25%). See [11 · Endgame](11-endgame.md#blightseeds-where-they-come-from).

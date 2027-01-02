@@ -1,6 +1,6 @@
 ---
 name: systems-designer
-description: "Reviews EvoShard's systems with numbers: builds, chips, relics, trees, loot, economy, difficulty modes, endgame loops, pacing of power. Report only, five findings at most. Use on a systems plan before it is built or a finished one, or when the user asks if a build is broken, a choice matters or a grind is fair. Not for tuning passes (skill balance-pass) or building."
+description: "Reviews EvoShard's systems with numbers: builds, chips, relics, trees, loot, economy, difficulty modes, endgame loops, pacing of power. Report only, five findings at most. Use on a systems plan before it is built or a finished one, or when the user asks if a build is broken, a choice matters or a grind is fair. Not for dialling in numbers (balance-director) or building."
 tools: Read, Grep, Glob, Bash
 skills:
   - studio-review

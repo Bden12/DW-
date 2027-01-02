@@ -297,7 +297,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 - +3, +6 and +10 each offer **2 family-specific effects**; you choose one. **Settled in step 160 (row B9).**
   Every weapon type's six options are distinct (`PrimeEffects`, scripts/items/prime_effects.gd; "family" = weapon type, as
   GDD 04 had it). Option 1 of each tier is a B2 rule (`{trigger, every, chance, conds, effect, source: &"prime"}`, registered with
-  the chips' rules in `_sync_chip_rules`); option 0 is the old effect, unchanged: every 4th attack, +20% crit damage, the bigger version.
+  the chips' rules in `_sync_chip_rules`); option 0 is the old effect: every 4th attack, crit damage (+40% since step 727), the bigger version.
   The pick is `GearItem.prime_choice` (−1 / 0 / 1 per tier; saved as `prime_choice`, read with a default, so every Prime that
   existed before keeps its old effects and nothing is charged). **Forge:** under the weapon, one line per unlocked tier; the
   first pick of a tier is free, each later switch costs gold (`Tuning.PRIME_SWITCH_FEE` 400 / 1000 / 2500). The +10 "grows
@@ -556,6 +556,10 @@ read true: a Normal clear covers early rerolls, a first Prime switch and a hub s
 2.3 Hard clears. One run's selling swings with its loot (Normal 2,146 here vs ~3,500 worked out); the bot's
 `shardkeeper sold a tree node` FAIL predates this step (all 3 baseline runs). `--full` plays region 1 only: regions 2-3 fall by the same shares but were not measured.
 
+**The gear shops gamble (step 731).** Owner: the Arms Dealer and the Armory should stay useful, as gold sinks where you pick the piece and its rarity rolls. A Gamma try is 1,800-1,950 gold, so a Hard clear (~35,000) is about 19 tries: about 4 Rares and
+1 Epic of the exact family you want, and a Legendary or better about every 4 clears (1.4%, ~129,000 gold; near a Mk 10 at 81,600). Per Rare-or-better that is 5.4x the Common price against the Curio Trader's 5x for one you can see first, so the Curio stays the sure buy and this the targeted one.
+The average try sells back for 34% of an Alpha's price, 23% above: a loss by design (`test_step731` keeps it under 40%). Worked out, not measured: the bots don't gamble.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
@@ -752,6 +756,8 @@ Delta weapon still drops on Hard), and ends Hard near 1,120 and Very Hard near 1
 What the six new families and 23 new perks (five on the Scout Board) do ([PLAN-armor-builds.md](../PLAN-armor-builds.md)). **The table:** `power_table.gd -- armor` swaps one armor piece at a time on the same Hard-start kit; three fights of 30 s a row,
 in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, up to 10% where charged blows are mixed in. "Blows" = plain blows survived.
 
+**Older than step 724**, which changed Bark, Bloodrust, Bulwark, Siege, Blood Price, Breaker and Braced: their current numbers are in [PLAN-armor-links.md](../PLAN-armor-links.md) §5.
+
 | Pair | Damage | Blows (Bark + Bulwark: 18.5) |
 |---|---|---|
 | Storm Harness: Live Wire + Scout: Hit and Run | 121% (one enemy, so the arcs don't count) | 11.8 |
@@ -759,7 +765,7 @@ in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, 
 | Bloodrust Cage + Siege Board, plain swings | 122% | 11.9 |
 | Gloam Shroud: Harvest + Catalyst: Volatile | 106-110% (one enemy: no spreading, no bursts on others) | 12.8 |
 | Longsight Board alone, Rifle / Scattergun | 105% / 109%; Spotter +2 points on the Rifle | 15.8 |
-| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream | **151%**; magmaul at the settings below **141%** | 12.3 |
+| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream (140% since step 723, a finisher spends Stoke) | **151%**; magmaul at the settings below **141%** | 12.3 |
 | Magmaul, a boss, every 4th blow charged, held at 35% HP (Bark: 34.6 blows): Blood Price + Breaker | 152% | 23.8 |
 | the same with Red Line + Breaker | 158% | 23.8 |
 
