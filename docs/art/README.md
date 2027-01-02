@@ -696,6 +696,8 @@ ground and chunks, Force crescents as wide as the cone that hits, Pierce a long 
 **On the weapon** it is a layer like the three above it in section 7 (`prime`, `bands`, `ready` in `weapon_layers.gdshader`): bands run from the tip down, where every family has steel. Look:
 `LAYERS=prime tools/sh/render.sh weapon_sheet out.png <family ...>` and `FIXED_FPS=60 tools/sh/render.sh screenshot_finisher prime_longblade,prime_warhammer,prime_drop out.png`.
 
+![Plain, Prime, +3, +10, and +10 with its blow ready](prime_look.png)
+
 ### Gun rounds (`RoundFx`)
 The player's six gun families fire their own round, not the plain ball: `RoundFx.LOOKS` gives each a core capsule, additive halo
 and tail (Handcannon a solid lit brass slug with a glowing drive band, a faint shock front and a fading streak (step 238), Rifle a long thin tracer longer than one physics step, Scattergun short pellet sparks,
