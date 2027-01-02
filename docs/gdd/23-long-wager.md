@@ -193,7 +193,7 @@ from then on the camp's table sells it for 6,000 marks (`PlayerProgress.wager_se
 |---|---|---|
 | **Second Shadow** | Your shadow | a charged blow (or a staff's charged spell) leaves your shadow where you stood; 3 s later it strikes all round it with 75% of a charged blow. Once every 5 s |
 | **Bottled Storm** | Storm chaser | a finisher or a charged blow throws out a small storm that comes back to you through your enemies and keeps to your side: 9 s, one every 4 s, two at most. Where two meet they burst |
-| **Stolen Crown** | The crown | an Elite's death, a boss toppling or a counterburst (three parries in a row) crowns you: 30% less damage for 12 s. A blow you don't guard knocks it off. A counterburst never renews a crown you wear |
+| **Stolen Crown** | The crown | the death of an Elite or a boss, a boss toppling or a counterburst (three parries in a row) crowns you: 30% less damage for 12 s. A blow you don't guard knocks it off. A counterburst never renews a crown you wear |
 
 Their blows use your weapon, element and crits, and set nothing else off (`WagerRelics.strike`). Yours are blue (the storms banded in gold) and have no red
 ring, so they can't be taken for the burdens that hunt you.

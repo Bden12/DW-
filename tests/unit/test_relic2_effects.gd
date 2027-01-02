@@ -81,7 +81,7 @@ func test_every_slot2_relic_fires() -> void:
 			robot = robot or str(c.k) == "robot"
 		var pc := _pc(r)
 		var e := _enemy("Sentry" if robot else "Gristlehop", FAR + Vector3(2, 0, 0),
-			Enums.Variant.ELITE if r.rule.get("conds", []).any(func(c): return str(c.k) == "elite") else Enums.Variant.NORMAL)
+			Enums.Variant.ELITE if r.rule.get("conds", []).any(func(c): return str(c.k) == "elite_or_boss") else Enums.Variant.NORMAL)
 		var other := _enemy("Gristlehop", FAR + Vector3(4, 0, 0))
 		var ctx := _ctx(r, e)
 		var ok := false

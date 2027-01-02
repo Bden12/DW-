@@ -101,6 +101,22 @@ func test_blunt_rings_on_bosses_and_elites_alone() -> void:
 	pc.free()
 
 
+func test_the_five_pieces_for_elites_work_on_bosses_too() -> void:   # step 730
+	var found := 0
+	for r in SliceContent.relics():
+		if r.id in [&"brood_fang", &"graft_scalpel", &"lodestone_tooth"]:
+			found += 1
+			eq(r.rule.conds, [{"k": "elite_or_boss"}], r.display_name)
+	eq(found, 3)
+	WeaponPerks._build()
+	for id in WeaponPerks._info:
+		var perk: Dictionary = WeaponPerks._info[id]
+		if perk.name in ["Crushing Arc", "Couched Charge"]:
+			found += 1
+			check(perk.rule.conds.has({"k": "elite_or_boss"}), perk.name)
+	eq(found, 5)
+
+
 func test_crush_pays_on_a_finisher_too() -> void:
 	var g := SliceContent.prime_of("Warhammer")
 	g.prime_level = 10

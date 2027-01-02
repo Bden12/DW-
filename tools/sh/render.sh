@@ -7,6 +7,7 @@
 #   tools/sh/render.sh screenshot_field guard out.png [ink toon]     # field views
 #   tools/sh/render.sh screenshot out.png boss                       # dungeon views
 #   RES=1280x720 tools/sh/render.sh screenshot_camp bag out.png   # another window size
+#   FIXED_FPS=60 tools/sh/render.sh screenshot_finisher prime_longblade out.png   # each drawn frame is 1/60 s of game time: for short effects
 #   tools/sh/render.sh fx_gallery out.png reactions                  # effect filmstrips (docs/PLAN-vfx.md)
 # The log goes to $LOG (default $SF_LOGS/render_<tool>.log, this worktree's .logs/); script errors are printed.
 # Each run takes about a minute and a lot of memory: run one or two at a time.
@@ -20,11 +21,11 @@ cd "$(dirname "$0")/../.."
 tool=$1; shift
 LOG="${LOG:-$SF_LOGS/render_$tool.log}"
 if [ "$EVOSHARD_WINDOWS" = 1 ]; then
-  TIMEOUT="${TIMEOUT:-600}" "$PYTHON" tools/sh/quiet_window.py "$GODOT" --path . --rendering-driver vulkan --audio-driver Dummy --resolution "$RES" \
+  TIMEOUT="${TIMEOUT:-600}" "$PYTHON" tools/sh/quiet_window.py "$GODOT" --path . --rendering-driver vulkan --audio-driver Dummy --resolution "$RES" ${FIXED_FPS:+--fixed-fps $FIXED_FPS} \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 else
   timeout "${TIMEOUT:-600}" xvfb-run -a -s "-screen 0 ${RES}x24" "$GODOT" --path . \
-    --rendering-driver vulkan --display-driver x11 --resolution "$RES" \
+    --rendering-driver vulkan --display-driver x11 --resolution "$RES" ${FIXED_FPS:+--fixed-fps $FIXED_FPS} \
     --script "res://tools/$tool.gd" -- "$@" > "$LOG" 2>&1
 fi
 rc=$?
