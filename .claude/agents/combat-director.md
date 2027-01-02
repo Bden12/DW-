@@ -1,6 +1,6 @@
 ---
 name: combat-director
-description: "Reviews EvoShard fights with fresh eyes: enemies, bosses, packs, weapons, parry and guard, hazards in combat. Report only, five findings at most. Use on a combat plan before it is built or a big fight feature once finished, or when the user asks whether a fight is good, fair, boring or samey. Not for building, bug hunting or balance runs."
+description: "Reviews EvoShard fights with fresh eyes: enemies, bosses, packs, weapons, parry and guard, hazards in combat. Report only, five findings at most. Use on a combat plan before it is built or a big fight feature once finished, or when the user asks whether a fight is good, fair, boring or samey. Not for building, bug hunting or exact numbers (balance-director)."
 tools: Read, Grep, Glob, Bash
 skills:
   - studio-review

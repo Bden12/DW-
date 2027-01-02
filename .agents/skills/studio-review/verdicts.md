@@ -9,6 +9,7 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2027-01-01 · all six · crossing the fields · a field has no stake: a gate chest lit by won events, lost on a knock-out · accepted ("yes to losing the lamps") · step 722, Saltmere only until the owner has played it
 2027-01-01 · art, ui · crossing the fields · prizes shrink when won, the trip is not on screen · accepted · step 721
 2027-01-01 · new-player, ui · crossing the fields · failed events say "complete", the portal misnames how a gate is won · accepted · step 719
+2027-01-02 · owner's own ask · Primes · Hearts too common: one a kill, and after the first kill only for a broken part · accepted ("maybe prime hearts should be a bit more rare") · PLAN-primes row PR1
 2027-01-01 · systems, combat, art · armor · the core makes it, the board spends it, with key stats · accepted ("yes to all three") · must allow many good pairs, nobody forced into the same combo; rolls must feel impactful; PLAN-armor-links
 2027-01-01 · critic · armor · Power chips drown every armor choice: half strength in armor not made for them · accepted · row AL2
 2027-01-01 · systems · armor · Stoke fits every build: the finisher spends it · accepted · row AL2
