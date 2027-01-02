@@ -1076,7 +1076,7 @@ func _field_phase(player: PlayerController) -> void:
 						var b: AetherBloom = ev.node
 						if not ev.shower.down:   # step 513: the small stars, then the heart
 							return
-						if not b.enabled:
+						if not b.harvested_already and not b.enabled:
 							player.global_position = ev.at + Vector3(-1.6, 0.1, 0)
 							ev.shower.crust.strike()
 							return
