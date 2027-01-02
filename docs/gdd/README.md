@@ -44,7 +44,7 @@ What comes next and in what order: [the roadmap](../ROADMAP.md).
 - **Mode**: a story difficulty: Normal, Hard, Very Hard or Nightmare, each opened by the Zenith Sovereign falling on the one before (before step 341: the Spire Leviathan; old saves keep what they had) (GDD 10). **Overload N** is the endless endgame ladder: a cleared dungeon or second floor on Nightmare with N levels on top, armed at the Mode Stone.
 - **Relic**: a held item tied to a weapon type that adds an effect (a wave, an echo, a chain arc); challenge goals award most of them (GDD 06).
 - **Weapon Parts**: from dismantling weapons, spent on Prime upgrades (GDD 06).
-- **Prime Heart**: dropped by every main boss, for Prime levels +3, +6, +8 and +10 and an Imprint (GDD 06).
+- **Prime Heart**: dropped by a main boss on its first kill, then whenever its part is broken, for Prime levels +3, +6, +8 and +10 and an Imprint (GDD 06).
 - **Sapstones**: from a won Gate Siege, spent on Forge rerolls and the Blightwell's Stir (GDD 06, 19).
 - **Favourites**: up to four weapons marked to cycle with the swap key (GDD 03).
 - **Compendium**: the in-game reference book; its Check-up says what your save has waiting, its Endgame section holds the road to a finished weapon and what each activity pays (GDD 16).

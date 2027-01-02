@@ -10,7 +10,7 @@ const HEART := Tuning.PRIME_MATERIAL
 ## id -> [name, what it does (after "it "), where more comes from]. Rows by prefix are in `row`.
 const ROWS := {
 	PARTS: ["Weapon Parts", "raises a Prime weapon at the Forge", "dismantling weapons; better ones give more"],
-	HEART: ["Prime Heart", "raises a Prime weapon to +3, +6, +8 and +10 at the Forge", "any main boss, and a second one if you break its part"],
+	HEART: ["Prime Heart", "raises a Prime weapon to +3, +6, +8 and +10 at the Forge", "a main boss, once a kill: the first time you beat it, then whenever you break its part"],
 	Sapstones.ID: ["Sapstone", "rerolls a perk or affix at the Forge, or stirs a piece at the Blightwell", "a won Gate Siege, or the Forge stock"],
 	&"lab_scrap": ["Lab Scrap", "crafts lab armor at the Forge, once you find a schematic", "the Aetherworks' robots"],
 	&"faultglass": ["Faultglass", "strengthens a Mythic at the Forge", "an Aether Fault closed in time"],
@@ -91,7 +91,23 @@ static func amount(id: StringName, n: int) -> String:
 	return "%d %s%s" % [n, what, "" if n == 1 or what.ends_with("s") or what == "Faultglass" or what == "Lab Scrap" else "s"]
 
 
-## What a boss drops (`TestArena.drop_item`): the same Heart from all seven.
+## The seven main bosses by their kill counter, and what to break on each (step 727).
+const HEART_PARTS := {&"spire_leviathan": "its crown", &"gloam_matriarch": "her sac", &"specimen_zero": "its array", &"solarch": "its mane",
+	&"lunarch": "its moon-disk", &"astrarch": "its crown", &"zenith_sovereign": "all three crown gems"}
+
+
+## Step 727 (PLAN-primes PR1, the owner's rule): at most one Heart a kill. A boss's first kill on this save always pays it, every later
+## one only with its part broken. Ask once the kill is counted.
+static func heart_due(p: PlayerProgress, boss: StringName, part_broken: bool) -> bool:
+	return part_broken or int(p.kills.get(boss, 0)) <= 1
+
+
+## What the kill's message adds when it paid none.
+static func no_heart_text(boss: StringName) -> String:
+	return " No Prime Heart this time: break %s for one." % HEART_PARTS.get(boss, "its part")
+
+
+## What a boss drops (`TestArena.pay_heart`): the same Heart from all seven.
 static func heart_drop() -> Dictionary:
 	return {"type": "material", "item": HEART, "name": "Prime Heart", "color": Color(0.4, 0.9, 1.0)}
 

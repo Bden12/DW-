@@ -68,7 +68,7 @@ static func _glance(c: Dictionary) -> Dictionary:
 	b += B.h("If you want this, do that") + B.table(["You want", "Go to"], [
 		["A Mythic to build on", "Overload %s, first clear of each dungeon; then Faults of tier %d and up" % [_caches(), Tuning.AETHERFORGE_TIER]],
 		["More tech for a weapon type", "Second floors: Bell Shards"],
-		["Prime Hearts for a Prime weapon", "any main boss, and break its part for a second one"],
+		["Prime Hearts for a Prime weapon", "a main boss: your first kill of it, then each kill with its part broken"],
 		["Stronger chips", "the Shardkeeper up to Delta, then timed Faults for chip levels"],
 		["Blightseeds, to ascend", "bosses at level %d and up from Hard, and the weekly Fault" % Tuning.SEED_MIN_LEVEL],
 		["Element trees", "Distorted dungeons: Aether Cores"],
@@ -268,7 +268,7 @@ static func _faults(c: Dictionary) -> Dictionary:
 		["Faultglass", "%d of them make a Mythic %s stronger. It never fails, and it works on armor too." % [Tuning.AETHERFORGE_COST, B.pct(Tuning.AETHERFORGE_BONUS)]],
 		["Pure Cut", "It turns a poorly rolled Mythic into a perfect one, so any Mythic of the right family will do."],
 		["Themed cache", "A Mythic %s, and you choose what kind. It is the surest way to the exact weapon or armor you want." % Enums.GRADE_NAMES[Tuning.FAULT_CACHE_GRADE]],
-		["The Warden", "It drops its own boss material: farm Prime Hearts or Bell Shards without the walk."]])
+		["The Warden", "It drops its own boss material, without the walk: Bell Shards, or a Prime Heart if you break its part."]])
 	b += B.h("Other ways to a better key") + B.table(["Way", "Key"], [
 		["Clear a dungeon in Overload", "a tier for each Overload level"],
 		["Clear a Distorted dungeon on Nightmare", "a third of its distortion points" if Tuning.FAULT_KEY_DISTORT == 3 else "its distortion points / %d" % Tuning.FAULT_KEY_DISTORT],

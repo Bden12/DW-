@@ -148,7 +148,7 @@ static func _prime_entry(c: Dictionary) -> Dictionary:
 			cost = "%d Weapon Parts%s" % [PrimeUpgrade.parts_needed(l), " + a Prime Heart" if PrimeUpgrade.needs_material(l) else ""]
 		lvl.append(["+%d" % l, B.mult(PrimeUpgrade.atk_mult(l)), cost, "yes" if l in Tuning.PRIME_EFFECT_LEVELS else ""])
 	pb += B.table(["Level", "ATK", "Cost to reach it", "New effect"], lvl)
-	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a wider Blast, a Force palm. At +%d crit damage rises %s. At +%d the effect grows." % [
+	pb += B.p("Effects: at +%d, +%d and +%d. Every %s attack fires the family's effect: a Slash wave, a Blunt quake, a Pierce spike, a Crush aftershock, a piercing shot (a Rifle: a harder one), a wider Blast, a Force palm, a falling star for Cast. At +%d crit damage rises %s. At +%d the effect grows." % [
 		Tuning.PRIME_EFFECT_LEVELS[0], Tuning.PRIME_EFFECT_LEVELS[1], Tuning.PRIME_EFFECT_LEVELS[2], "4th" if Tuning.PRIME_EVERY_N == 4 else str(Tuning.PRIME_EVERY_N),
 		Tuning.PRIME_EFFECT_LEVELS[1], "+" + B.pct(Tuning.PRIME_CRIT_DMG), Tuning.PRIME_EFFECT_LEVELS[2]])
 	pb += B.p("Choice: each of those levels offers two effects for the weapon's type, and the Forge lists them under the weapon. The first pick of a level is free; switching later costs %s gold (at +%d / +%d / +%d). Weapons that were Prime before keep the effects above until you switch. The +%d \"grows\" effect needs the +%d attack effect, so swapping that one out swaps the +%d one too." % [
@@ -339,7 +339,7 @@ static func _weapon_build(c: Dictionary, f: String, w: WeaponDef) -> String:
 	if PrimeEffects.has_options(w.type):
 		var pr: Array = []
 		for tier in Tuning.PRIME_EFFECT_LEVELS.size():
-			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0), PrimeEffects.text(w.type, tier, 1)])
+			pr.append(["+%d" % Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(w.type, tier, 0, w.family), PrimeEffects.text(w.type, tier, 1, w.family)])
 		b += B.table(["Prime level", "Choice A", "Choice B"], pr)
 	var rel: Array = SliceContent.relics().filter(func(r): return r.slot != 2 and r.works_with(w.type))
 	if not rel.is_empty():
@@ -1229,7 +1229,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 			b += B.p("A fence warns for %s and stands for %s. Jump it, walk round it, or break it with %d blows. Running through costs %s of your HP (more on Hard and up) and slows you for a moment. There is always a way out." % [B.secs(Tuning.FENCE_WARN), B.secs(Tuning.FENCE_TIME), Tuning.FENCE_BLOWS, B.pct(Tuning.FENCE_SHARE)])
 			return b
 		"forge":
-			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from any main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
+			var b := B.p("The Forge raises a Prime weapon from +0 to +%d. Each level costs Weapon Parts, from dismantling any weapon, and at some levels a Prime Heart, from a main boss. It never fails." % Tuning.PRIME_MAX_LEVEL)
 			b += B.table(["A weapon gives, by grade"] + Enums.GRADE_NAMES.map(func(g): return g), [["Parts"] + Tuning.PARTS_BY_GRADE.map(func(v): return str(v))])
 			b += B.table(["and by rarity"] + Enums.RARITY_NAMES.map(func(r): return r), [["Parts ×"] + Tuning.RARITY_VALUE.map(func(v): return B.mult(v))])
 			b += B.note("A Prime Heart is needed at levels %s." % ", ".join(Tuning.PRIME_MATERIAL_LEVELS.map(func(v): return "+%d" % v)))

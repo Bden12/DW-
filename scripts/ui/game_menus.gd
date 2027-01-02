@@ -2759,7 +2759,7 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 			info.append(Materials.cost_line(p, Materials.HEART, 1))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
-			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0), PrimeEffects.text(g.weapon.type, idx, 1)])
+			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0, g.weapon.family), PrimeEffects.text(g.weapon.type, idx, 1, g.weapon.family)])
 		var have := Materials.count(p, Materials.PARTS)
 		out.append({"header": true, "disabled": true, "text": "Weapon Parts %d / %d" % [have, need] + ("  ·  Prime Heart %d / 1" % Materials.count(p, Materials.HEART) if PrimeUpgrade.needs_material(next) else ""),
 			"tag": "", "desc": "", "meter": [have, need]})
@@ -2780,14 +2780,14 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 		var why2 := PrimeEffects.blocker(g, tier, other, p)
 		var fee := PrimeEffects.switch_fee(g, tier)
 		var tg := "free" if fee == 0 else "%d gold" % fee
-		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur)],
+		out.append({"text": "+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, cur, g.weapon.family)],
 			"tag": why2 if why2 != "" else tg, "tag_color": UiStyle.loss() if why2 != "" else UiStyle.GOLD, "icon": "stats",
-			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other), tg],
+			"desc": "Switch to: %s\nFee %s (the first pick of a tier is free)." % [PrimeEffects.text(g.weapon.type, tier, other, g.weapon.family), tg],
 			"disabled": why2 != "", "span": true,
 			"action": func():
 				if PrimeEffects.choose(g, tier, other, p):
 					player.recompute_stats()
-					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other)])
+					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], PrimeEffects.text(g.weapon.type, tier, other, g.weapon.family)])
 					menu.refresh()
 				else:
 					menu.flash("Not yet: %s." % why2)})

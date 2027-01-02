@@ -135,14 +135,17 @@ static func imprint(p: PlayerProgress, from: GearItem, to: GearItem, carry := fa
 
 
 ## The fixed Prime effects for each weapon type (GDD 04), by unlock order (+3, +6, +10).
-static func effect_texts(t: Enums.WeaponType) -> Array:
+static func effect_texts(t: Enums.WeaponType, family := "") -> Array:
 	var crit := "+%d%% crit damage" % roundi(Tuning.PRIME_CRIT_DMG * 100)
 	match t:
 		Enums.WeaponType.SLASH:
-			return ["Every %dth swing releases a slash wave" % Tuning.PRIME_EVERY_N, crit, "The slash wave splits in three"]
+			return ["Every %dth swing releases a slash wave" % Tuning.PRIME_EVERY_N, crit,
+				"The slash wave splits in three; one enemy takes the extra waves at %d%%" % roundi(Tuning.PRIME_WAVE_AGAIN * 100)]
 		Enums.WeaponType.BLUNT:
 			return ["Every %dth swing sends out a shockwave" % Tuning.PRIME_EVERY_N, crit, "The shockwave grows and hits harder"]
 		Enums.WeaponType.SHOT:
+			if family == "Rifle":
+				return ["Every %dth shot hits %d%% harder" % [Tuning.PRIME_EVERY_N, roundi((Tuning.PRIME_RIFLE_POWER - 1.0) * 100)], crit, "That shot fires three rounds, the middle one harder"]
 			return ["Every %dth shot pierces" % Tuning.PRIME_EVERY_N, crit, "The piercing shot fires three rounds"]
 		Enums.WeaponType.PIERCE:
 			return ["Every %dth thrust throws a piercing spike" % Tuning.PRIME_EVERY_N, crit, "The spike flies further and hits harder"]
@@ -155,6 +158,12 @@ static func effect_texts(t: Enums.WeaponType) -> Array:
 		Enums.WeaponType.CAST:
 			return ["Every %dth blow calls a star down on its target" % Tuning.PRIME_EVERY_N, crit, "The star bursts wider and hits harder"]
 	return ["", crit, ""]
+
+
+## Rounds one pull fires (step 727). A relic's split and the +10's land on the same 4th shot: they add up, they don't multiply
+## (three times three made nine rounds of it).
+static func rounds(pellets: int, relic_split: bool, prime_split: bool) -> int:
+	return maxi(pellets, 1) * (1 + (2 if relic_split else 0) + (Tuning.PRIME_SPLIT - 1 if prime_split else 0)) if relic_split or prime_split else pellets
 
 
 static func crit_dmg_bonus(g: GearItem) -> float:

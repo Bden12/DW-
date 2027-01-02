@@ -465,7 +465,7 @@ func sections(tech: float = -1.0) -> Array:
 		for i in Tuning.PRIME_EFFECT_LEVELS.size():
 			var at: int = Tuning.PRIME_EFFECT_LEVELS[i]
 			var opt := PrimeEffects.chosen(self, i)
-			effects.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt)])
+			effects.append("%s +%d: %s" % ["Prime" if prime_level >= at else "(locked)", at, PrimeEffects.text(weapon.type, i, opt, weapon.family)])
 		out.append({"title": "Prime effects", "lines": effects})
 	if chip_slots > 0:
 		var fitted: Array[String] = []

@@ -244,7 +244,7 @@ and warns for less as the boss weakens (`storm_progress`, `STORM_CD`, `STORM_WAR
 - **Crown:** dark and safe in the Tide; the Storm's roar lights it (step 604), and from then on hits while Stranded or Toppled
   damage it (12% of max HP). Broken: a burst of
   shards, "The crown shatters!", the crown mesh goes, the storm grid gets 8 safe tiles, chain
-  lightning stops, and the kill drops a second Prime Heart and one more loot roll.
+  lightning stops, and the kill drops one more loot roll, and a Prime Heart even after the first kill (GDD 07).
 
 ### After the combat review (step 604)
 The first `studio-review` found that most builds broke the crown in the Tide and could skip a phase in one topple.
@@ -404,7 +404,7 @@ Slow shots are threaded through everything she does. They replace the falling ra
 - **Venom sac:** 12% of max HP (`MATRIARCH_SAC_SHARE`), damaged by hits from her back 120° at any time, or from
   anywhere while she is open. Burst: the sac mesh goes (`Hips__sac`), "The venom sac bursts!", **only a thin rain** (two rows), and
   her flop pools shrink to r 2.0, the brood stops (live clutches are smashed, the living brood withers), and
-  the kill pays a second Prime Heart and one more `chest` roll.
+  the kill pays one more `chest` roll, and a Prime Heart even after the first kill (GDD 07).
 
 ### The brood (step 157; "no padding adds")
 The brood is the price of a whole sac, as the Spout Pups are the Leviathan's: a clutch is owed for every 20% of
@@ -439,7 +439,7 @@ return portal in the arena.
 
 ### Rewards, records, goals (step 157, as the Leviathan)
 - **Drops:** her `boss` table, bumped to Epic or better on the Hollow's first clear; a **Prime Heart**
-  (`Tuning.PRIME_MATERIAL`); a burst sac adds a second and one `chest` roll.
+  (`Tuning.PRIME_MATERIAL`); a later kill pays it only for a burst sac, which also adds one `chest` roll.
 - **Counters:** `gloam_matriarch` (the kill), `sac_burst`. **Records:** the Hollow's clear time and mode
   (`records_id` blightroot_hollow, as every dungeon); ranks in `Records.TIMES` (S 10:00, A 14:00, B 19:00, C 26:00,
   provisional until row 139).
@@ -514,7 +514,7 @@ head pushed out through a steel collar, a grafted claw for a right arm and a har
 - **Break gauge:** 10% of max HP, ×1.25 each time; full, it topples for 5 s.
 - **Emitter array:** 12% of max HP (`SZ_ARRAY_SHARE`), hit from behind (a 140° arc) or while open. Broken: no full
   sweeps (a short low arc toward you, 110°, 14 m, then the same vent), the Breach's puzzle runs on the south
-  wall's emitter, no more repair drones come (live ones leave), and the kill pays a second Prime Heart and one more `chest` roll.
+  wall's emitter, no more repair drones come (live ones leave), and the kill pays one more `chest` roll, and a Prime Heart even after the first kill (GDD 07).
 
 ### Repair drones (step 258)
 While the array is whole, **two Repair Drones** fly in from the arena's corners at each 20% of max HP lost (four calls
@@ -596,7 +596,7 @@ Owner: "at 75% health he should summon 2 elites and then at 25% hp he should sum
 
 ### Rewards, records, goals (step 258, as the Matriarch)
 - **Drops:** its `boss` table, bumped to Epic or better on the Crucible's first clear; a **Prime Heart**
-  (`Tuning.PRIME_MATERIAL`); a broken array adds a second and one `chest` roll.
+  (`Tuning.PRIME_MATERIAL`); a later kill pays it only for a broken array, which also adds one `chest` roll.
   Its two unique relics roll as every boss's (step 206's rule; the Custodian has its own).
 - **Counters:** `specimen_zero`, `array_broken`. **Records:** the Crucible's clear (`records_id` crucible); ranks in
   `Records.TIMES` (S 12:00, A 17:00, B 23:00, C 31:00, provisional until R3-19).
@@ -717,7 +717,7 @@ stag whose body is a constellation, in the sanctum's star-map arena M (9 x 8 cel
 - **How hard it hits** (step 666, measured with the Skyreach entry build, nothing changed): its biggest blow, the Comet Charge, against Zero's slam at the same level:
   Normal 16% of max HP against 16% (0.99x), Hard 27% against 24% (1.11x), Very Hard 38% against 27% (1.37x), Nightmare 48% against 32% (1.48x). Starfall 14% / 24% / 34% / 43%, a line
   10% / 16% / 23% / 29%, a line of the room 8% / 14% / 19% / 24%. So below Very Hard it misses the old "1.3x Zero", and on Normal it is soft. Zero was being changed by step 665 at the time.
-- **Drop:** the Star seal (`quests_done[seal_starfall]`), a Star Core (`Tuning.STAR_CORE`; a second and a chest roll for a
+- **Drop:** the Star seal (`quests_done[seal_starfall]`), a Prime Heart (GDD 07; a chest roll for a
   broken crown), Epic or better on the first clear, its uniques Comet Tail and Star Chart. Counters `astrarch`, `astrarch_crown`.
 - **Bot:** `check.sh --region skyreach --at star` fights it after the route (the bot pulls burning stars it passes); the boss
   room is an ordinary `_ambush("M", &"boss")`.
