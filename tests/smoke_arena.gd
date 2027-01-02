@@ -1111,7 +1111,7 @@ func _field_phase(player: PlayerController) -> void:
 							if is_instance_valid(e) and not e.is_dead() and _flat_dist(e.global_position, ev.at) < 14.0:
 								_fight(player, e)
 								return
-				if ev.kind == &"elite" and not ev.done:   # the pack is down: its chest is on the way
+				if ev.kind in [&"elite", &"colour", &"meteor"] and not ev.done:   # won: its chest is on the way (step 720: these two have one now)
 					return
 				var prize = ev.get("reward_chest")   # step 513: open what it gave up
 				if is_instance_valid(prize) and not prize.opened:
