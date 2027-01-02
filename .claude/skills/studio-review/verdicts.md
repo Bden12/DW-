@@ -5,6 +5,7 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 
 `date · reviewer · subject · finding in a few words · accepted / rejected / later · why (the owner's words if given)`
 
+2027-01-02 · owner's own ask · Primes · Hearts too common: one a kill, and after the first kill only for a broken part · accepted ("maybe prime hearts should be a bit more rare") · PLAN-primes row PR1
 2027-01-01 · systems, combat, art · armor · the core makes it, the board spends it, with key stats · accepted ("yes to all three") · must allow many good pairs, nobody forced into the same combo; rolls must feel impactful; PLAN-armor-links
 2027-01-01 · critic · armor · Power chips drown every armor choice: half strength in armor not made for them · accepted · row AL2
 2027-01-01 · systems · armor · Stoke fits every build: the finisher spends it · accepted · row AL2
