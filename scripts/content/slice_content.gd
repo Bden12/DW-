@@ -702,7 +702,27 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"zenith_crown", "Zenith Crown", "Any reaction wards you for 5% of your HP",
 		&"zenith_sovereign", "Zenith Sovereign", {"trigger": "reaction", "conds": [],
 		"effect": {"kind": "barrier", "v": 0.05}}))
+	# Step 736 (GDD 23): the Long Wager's, each a burden turned on your enemies. What they do is WagerRelics' work.
+	out.append(_wager_relic(&"second_shadow", "Second Shadow", "A charged blow or spell leaves your shadow where you stood. %s s later it strikes everything around it with %d%% of a charged blow. Once every %s s" % [
+		_num(Tuning.RELIC_SHADOW_DELAY), roundi(Tuning.RELIC_SHADOW_POWER * 100), _num(Tuning.RELIC_SHADOW_CD)],
+		&"your_shadow", {"trigger": "attack", "conds": [{"k": "charged"}], "effect": {"kind": "wager_relic", "id": &"second_shadow"}}))
+	out.append(_wager_relic(&"bottled_storm", "Bottled Storm", "A finisher, a charged blow or a charged spell lets loose a small storm that comes back to you through your enemies. Two at most, for %s s; where they meet they burst" % [
+		_num(Tuning.RELIC_STORM_LIFE)],
+		&"storm_chaser", {"trigger": "attack", "conds": [{"k": "heavy"}], "effect": {"kind": "wager_relic", "id": &"bottled_storm"}}))
+	out.append(_wager_relic(&"stolen_crown", "Stolen Crown", "Killing an Elite, a boss toppling or a counterburst crowns you: %d%% less damage taken for %s s. A hit you don't guard knocks it off" % [
+		roundi(Tuning.RELIC_CROWN_CUT * 100), _num(Tuning.RELIC_CROWN_SECS)],
+		&"crown", {"trigger": ["kill", "dot_kill"], "conds": [{"k": "elite"}], "effect": {"kind": "wager_relic", "id": &"stolen_crown"}}))
 	return out
+
+
+static func _num(v: float) -> String:
+	return String.num(v, 1).trim_suffix(".0")
+
+
+static func _wager_relic(id: StringName, n: String, desc: String, burden: StringName, rule: Dictionary) -> RelicDef:
+	var r := _trigger(id, n, desc, rule)
+	r.wager = burden
+	return r
 
 
 static func _unique(id: StringName, n: String, desc: String, boss: StringName, boss_name: String, rule: Dictionary) -> RelicDef:

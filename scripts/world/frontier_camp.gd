@@ -101,6 +101,8 @@ var portal: RealmPortal
 var engine := DistortionEngine.new()
 var blightwell := Blightwell.new()
 var wager := WagerTable.new()
+var wager_cup := WagerCup.new()
+const CUP_AT := Vector3(-2.1, 0, 0.2)   # from the table
 var fault_gate := FaultGate.new()
 var plaque := RecordsPlaque.new()
 var shaft := CampShaft.new()
@@ -188,6 +190,8 @@ func _ready() -> void:
 	add_child(blightwell)
 	wager.position = ORIGIN + HOOKS["wager"]   # step 397 (GDD 23)
 	add_child(wager)
+	wager_cup.position = wager.position + CUP_AT
+	add_child(wager_cup)   # step 736
 	fault_gate.position = ORIGIN + HOOKS["fault"]   # step 401 (GDD 11)
 	add_child(fault_gate)
 	shaft.position = ORIGIN + HOOKS["deep"]
@@ -252,6 +256,7 @@ func apply_progress(p: PlayerProgress) -> void:
 		var calls := RegionDef.all().filter(func(r: RegionDef): return r.is_new(p))
 		portal.call_to(calls[0] if not calls.is_empty() else null)
 	trophy.refresh(p)
+	wager_cup.refresh(p)
 	for id in region_banners:
 		region_banners[id].visible = Trophies.hangs(p, id)
 	for f in folk:

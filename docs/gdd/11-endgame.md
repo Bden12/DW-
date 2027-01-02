@@ -201,7 +201,7 @@ pass]; the Warden pool per week [one boss, rotating];
 co-op runs [their own records, never on the solo board].
 
 ## Other endgame loops
-- **The Long Wager** ([GDD 23](23-long-wager.md), first playable): endless arena waves for an all-or-nothing pot. Standalone, not part of the Faults ladder.
+- **The Long Wager** ([GDD 23](23-long-wager.md), first playable, with its rewards): endless arena waves for an all-or-nothing pot of marks, one growing piece of gear and a relic. Standalone, not part of the Faults ladder.
 - **Overload pushing** (built, step 400, GDD 10): your highest Overload clear per dungeon (unranked; the ranked ladder is the Aether Faults above).
 - **Super Elite hunting**: the bestiary counts Super Elite kills per kind (built, step 457; GDD 16). It pays lore only, no rewards (owner's choice).
 - **Rare evolutions**: Mythic-stage forms need Overload clears, corrupted relics or Super Elite feats.

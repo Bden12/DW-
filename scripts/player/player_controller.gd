@@ -440,6 +440,7 @@ func spend_ward(amount: float) -> void:
 
 ## Step 724: the armor links (ArmorLinks): your core's signature and what your board does with it.
 var links := LinkPlay.new(self)
+var wager_relics := WagerRelics.new(self)   # step 736
 
 
 ## Step 548 (Stoneward): a barrier of `amount` that lasts `secs`. What you had before stays when it goes.
@@ -759,6 +760,7 @@ func _sync_relic2_rules() -> void:
 	if build == null:
 		return
 	build.clear_source(&"relic2")
+	wager_relics.relic_changed()
 	if relic2 != null and RelicDef.slot2_open(progress):
 		for rule in relic2.rules():
 			build.add_rule(rule)
@@ -2922,6 +2924,7 @@ func charged_cast(i: int) -> bool:
 	_combo_index = 0
 	links.launch()
 	links.blow_load = 0   # a spell is no charged blow
+	wager_relics.charged_spell()
 	_start_swing(weapon.swing_time * 1.2 / attack_speed())
 	return true
 
@@ -3485,6 +3488,7 @@ func receive(result: Dictionary, from: Node = null) -> void:
 	if result.get("damage", 0) > 0:
 		if not result.get("guarded", false):
 			end_parry_chain()   # step 563: a hit got through (one your guard holds doesn't)
+			wager_relics.struck()
 		build.fire(BuildEvents.TAKEN, {"enemy": from, "result": result})
 	if not is_dead():
 		_perk_after_taken(telegraphed)
@@ -3563,6 +3567,7 @@ func _parry_counter(e: Enemy) -> void:
 func _counterburst(parried: Enemy) -> void:
 	end_parry_chain()
 	popup_text("Counterburst!", Color(0.75, 0.9, 1.0))
+	wager_relics.counterburst()
 	if not is_inside_tree():
 		return
 	var me := global_position
@@ -3717,6 +3722,7 @@ func _tick_perks(delta: float) -> void:
 	_tick_spell_buffs(delta)
 	_tick_ward(delta)
 	links.tick(delta)
+	wager_relics.tick(delta)
 	_weave_t = maxf(_weave_t - delta, 0.0)
 	for from in _next_spell.keys():
 		_next_spell[from].t -= delta
@@ -3967,6 +3973,8 @@ func modify_incoming(damage: float, result: Dictionary) -> float:
 	if not result.get("heal", false):   # step 241: tree mods on damage taken (Ember Skin, Braced Charge, Iron Calm)
 		damage *= maxf(0.0, 1.0 + build.mod(BuildEvents.MOD_DMG_TAKEN, {"enemy": _last_attacker if is_instance_valid(_last_attacker) else null,
 			"dot": result.get("dot", false)}))
+	if not result.get("heal", false):
+		damage *= wager_relics.taken_mult()   # step 736
 	if _roots > 0 and not result.get("dot", false):
 		damage *= 1.0 - ArmorPerks.value(&"deep_roots") * _roots
 	if _perk(&"endurance") and hp >= max_hp * ArmorPerks.value(&"endurance", "above") and not result.get("heal", false):
@@ -4125,6 +4133,7 @@ func revive() -> void:
 	barrier = 0.0
 	_ward_t = 0.0
 	links.reset()
+	wager_relics.reset()
 	terrain_mult = 1.0
 	_shove = Vector3.ZERO
 	if guarding:

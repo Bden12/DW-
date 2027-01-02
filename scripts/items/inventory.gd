@@ -49,6 +49,13 @@ func add_loot(g: GearItem) -> bool:
 	return true
 
 
+## Step 736: a prize you staked a whole run on (the Long Wager): a full bag never turns it away.
+func add_prize(g: GearItem) -> void:
+	if g != null and not gear.has(g):
+		gear.append(g)
+		g.is_new = true
+
+
 static func new_count(items: Array) -> int:
 	return items.filter(func(g): return g.is_new).size()
 

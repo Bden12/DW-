@@ -51,3 +51,7 @@ unless something changed, and lean toward the kind that gets accepted. Keep the 
 2026-12-30 · art-director · every other enemy and boss · legs come off the body, limbs, wings and worms move as poles · accepted · joints built in steps 615-617, 619, 620
 2026-12-30 · art-director · Mender, Starstag, Repair Drone, birds, shield bearers · poses that hide or blur the warning · accepted · built with the joints
 2027-01-01 · balance-director · difficulty rules · "Hard about twice Normal" compares with Normal's first dungeon · accepted · judge each mode against the end of the one before; built in step 728
+2027-01-01 · systems-designer, combat-director · Long Wager rewards · an item every 5 waves floods a game that wants less loot; eight rewards are too many to learn · accepted · one prize that grows, one relic a run from the pot, a cup; built in step 736
+2027-01-01 · combat-director · Long Wager relics · every-10th-hit and half-damage relics play themselves · accepted · reworked round the charged blow, the finisher and the parry chain in step 736
+2027-01-01 · systems-designer · Echo Debt, pledge streak, Blightsalt · a copy of Echoing; a punishing streak; a job that no longer exists · accepted · first two cut, Blightsalt held until it has a job
+2027-01-01 · balance-director · Long Wager marks by mode · harder modes should pay more a minute · later · needs real wave times

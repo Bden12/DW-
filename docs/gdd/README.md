@@ -30,7 +30,7 @@ All numbers in this doc are **starting values for tuning**. They live in data fi
 | 20 | [The Lantern Deep: delving to the next region](20-the-deep.md) (look approved, step 402; first trip playable, step 404; generated caves, step 408; Marrow's shop, step 409; the Deep Chart, step 413; three biomes and their hazards, step 422; the Lode Warden and its hall, step 435; the Drowned Gate, step 441; the endless Deep and its fourth biome, step 446; the colossus caves, step 474: a dark mine behind a lantern beetle; optional depths 1-12, then endless) |
 | 21 | [Polish: region 1 finished](21-polish.md) (built: readability, camp, environment, music, VFX, onboarding and goals) |
 | 22 | [Builds: making choices matter](22-builds.md) (built: triggers and statuses, % chips, weapon perks, two relic slots, form trees and ascendancy, element trees, Distorted dungeons; plan in [PLAN-builds](../PLAN-builds.md)) |
-| 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot) |
+| 23 | [The Long Wager](23-long-wager.md) (first playable built: endless arena waves, a modifier pick after each, cash out or risk the whole pot; a prize that grows and three relics) |
 | 24 | [Challenge Runs](24-challenge-runs.md) (built, step 545: title-screen runs with their own save, a speedrun clock with splits, twelve rules that mix, a record book) |
 
 What comes next and in what order: [the roadmap](../ROADMAP.md).

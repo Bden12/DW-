@@ -6,7 +6,7 @@ extends SceneTree
 ##   tools/sh/render.sh wager_check out_dir                                    (the same, saving PNGs on the way)
 ## Never touches the player's save.
 
-const WAVES := 8
+const WAVES := 10   # the prize and the relic join the pot at 10 on Normal (step 736)
 const KILL_EVERY := 0.55
 const MAX_SECONDS := 900.0
 
@@ -97,6 +97,8 @@ func _process(delta: float) -> bool:
 			_shot("page")
 			arena.menu.close()
 			marks_before = p.progress.wagermarks
+			WagerSpoils.pledge_prize(p.progress, "wfam:Rapier")
+			WagerSpoils.pledge_relic(p.progress, "second_shadow")
 			if not arena.enter_wager(p, Enums.Mode.NORMAL):
 				_bad("could not enter")
 				return _finish()
@@ -127,11 +129,14 @@ func _process(delta: float) -> bool:
 			var w: WagerArena = arena.wager
 			if not arena.menu.is_open():
 				_bad("no offer page")
-			if w.run.wave in [1, 6]:
+			if w.run.wave in [1, 6, WAVES]:
 				_shot("offers_%d" % w.run.wave)
 			arena.menu.close()
 			if w.run.wave >= WAVES:
 				var pot := w.run.pot
+				if w.run.prize.item == null or not w.run.relic_in:
+					_bad("wave %d: the prize and the relic should be in the pot (%s)" % [WAVES, w.run.relic_text()])
+				seen["prize"] = w.run.prize.item
 				arena.cash_out_wager()
 				seen["pot"] = pot
 				_next()
@@ -149,6 +154,10 @@ func _process(delta: float) -> bool:
 				_bad("the wager's score followed the player home")
 			if p.progress.wagermarks - marks_before != seen.pot:
 				_bad("cashed out %d, got %d" % [seen.pot, p.progress.wagermarks - marks_before])
+			if not p.progress.inventory.gear.has(seen.get("prize")) or not WagerSpoils.find(&"second_shadow").owned_by(p.progress):
+				_bad("the prize or the relic did not come home")
+			if not arena.camp.wager_cup.visible or arena.camp.wager_cup.tier != 1:
+				_bad("no silver cup in camp after wave %d" % WAVES)
 			if p.progress.wager_best[0] != WAVES:
 				_bad("best wave %d" % p.progress.wager_best[0])
 			if p.disks_left != -1 or p.statuses.run_weaken != 1.0:

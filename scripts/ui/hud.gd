@@ -1235,7 +1235,8 @@ func _layout_relics() -> void:
 	_relic2.visible = second != null
 	_relic2_icon.visible = second != null
 	if second:
-		_relic2.text = second.display_name
+		var now := player.wager_relics.hud_text()
+		_relic2.text = second.display_name + ("  ·  " + now if now != "" else "")
 		_tint(_relic2, UiStyle.TEXT)
 		_relic2_icon.set_look("relic", UiStyle.GOLD)
 		_relic2_icon.position.y = y

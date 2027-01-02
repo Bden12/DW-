@@ -19,24 +19,7 @@ func reach() -> float:
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF   # posed each frame in _process
 	var gold := EnvMaterials.flat(Enemy.BUFF_GOLD, Enemy.BUFF_GOLD, 1.4)
-	_crown = Node3D.new()
-	var band := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 0.26
-	tor.outer_radius = 0.36
-	band.mesh = tor
-	band.material_override = gold
-	_crown.add_child(band)
-	for i in 5:
-		var spike := MeshInstance3D.new()
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = 0.09
-		cone.height = 0.3
-		spike.mesh = cone
-		spike.material_override = gold
-		spike.position = Vector3(0.31, 0.16, 0).rotated(Vector3.UP, TAU * i / 5.0)
-		_crown.add_child(spike)
+	_crown = StolenCrown.shape(gold)
 	add_child(_crown)
 	_ring = MeshInstance3D.new()
 	_ring_mesh = TorusMesh.new()

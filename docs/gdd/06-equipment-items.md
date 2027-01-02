@@ -106,6 +106,8 @@ Written in the shared trigger → effect language of GDD 22 (`WeaponPerks`, rule
 | Hex Echo | on spell hit: rings once more at 60% (never from an echo) | Level 20 |
 | Hunter's Lens | on hit or spell hit, enemy under 25% HP: +50% extra strike | Nothing Hidden (all secrets) |
 
+**The Long Wager's three** (step 736; GDD 23 Rewards): Second Shadow, Bottled Storm, Stolen Crown. Slot 2, `RelicDef.wager` names the burden each is won under, owned once in `relics_found`; the rule only calls `WagerRelics.go`, which does the work.
+
 Saves: `equipped.relic` is slot 1 (the worn weapon's), `equipped.relic2` slot 2, and each weapon's `relic` in its gear entry; all read with defaults. An old save keeps its single relic in slot 1 (the weapon adopts it); an equipped Cast relic from an old save moves to slot 2. Later: relic rarity scaling is dropped for the trade-off design.
 
 - **Boss uniques (step 206, grind pass).** Each boss guards unique slot-2 relics, each a new trigger + effect pair (no tiers:

@@ -2383,6 +2383,32 @@ const WAGER_SHADOW_RANK := 0.3
 const WAGER_SHADOW_MIN := 1.5
 const WAGER_SHADOW_REACH := 1.0
 const WAGER_SHADOW_SHARE := 0.15
+## Step 736 (GDD 23 Rewards). The prize's waves by mode: it joins as a Rare, becomes Epic, lets you choose its perk, becomes Legendary.
+## The easy modes start later because a strong build meets little danger there before wave 15.
+const WAGER_PRIZE_WAVES := [[10, 15, 20, 25], [10, 15, 20, 25], [5, 10, 15, 20], [5, 10, 15, 20]]
+## The relic you named joins the pot at this many waves cleared, if its burden has been carried for WAGER_RELIC_CARRY of them.
+const WAGER_RELIC_WAVE := 10
+const WAGER_RELIC_CARRY := 5
+const WAGER_RELIC_PRICE := 6000        # marks, for one that has been in a pot of yours: about one wave 20 run on Normal
+## The three relics (WagerRelics). Powers are shares of your own blows; a storm's are blows' worth of damage a second, so a slow
+## weapon and a fast one get the same. Aim: about +15% for the builds that want them, as the other slot 2 relics.
+const RELIC_SHADOW_DELAY := 3.0
+const RELIC_SHADOW_POWER := 0.75
+const RELIC_SHADOW_CD := 5.0
+const RELIC_SHADOW_REACH := 2.8        # the least its blow reaches; a longer weapon reaches as far as its charged blow does
+const RELIC_STORM_LIFE := 9.0
+const RELIC_STORM_MAX := 2
+const RELIC_STORM_CD := 4.0
+const RELIC_STORM_SPEED := 3.4
+const RELIC_STORM_SIZE := 0.45         # of the Leviathan's
+const RELIC_STORM_TICK := 1.0
+const RELIC_STORM_DPS := 0.10          # of your weapon's plain damage a second, each tick
+const RELIC_STORM_BURST := 0.8         # the same, all at once
+const RELIC_STORM_BURST_REACH := 4.0
+const RELIC_CROWN_SECS := 12.0
+const RELIC_CROWN_CUT := 0.30
+## The cup beside the camp's table, by your best wave on any mode: bronze, silver, gold, aether.
+const WAGER_CUP_WAVES := [5, 10, 20, 30]
 
 # --- Attack timing (step 562, GDD 17 H) -----------------------------------------------------------
 ## The least time between two enemies' contacts on one player, by mode (the owner's numbers; never under 0.70: a parry that caught

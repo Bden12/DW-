@@ -3071,6 +3071,18 @@ static func _wager_page(menu: MenuScreen, player: PlayerController, scene: Node)
 	var p := player.progress
 	var out: Array = []
 	var rules := "Clear a wave and its pay joins the pot. Then choose: take one of three burdens and fight a harder wave for more, or cash out. Fall during a wave and the whole pot is lost. You keep the XP, and you lose no shards.\n\nYour gear is locked while you play, and a run allows %d disk uses." % Tuning.WAGER_DISKS
+	var theme := WagerSpoils.theme(p)
+	var relic := WagerSpoils.relic(p)
+	if p.wager_open():   # step 736: what you play for
+		out.append(header_row("You play for", 1 if relic == null else 2, "gold", UiStyle.GOLD))
+		out.append({"text": theme.name, "icon": "board" if BuildTargets.is_armor(theme) else "weapon", "subtitle": "One piece that grows with the waves",
+			"tag": "change", "color": UiStyle.GOLD, "desc": _wager_prize_text(p, theme),
+			"action": func(): menu.push("Name your prize", func(): return _wager_prizes(menu, p))})
+		out.append({"text": relic.display_name if relic != null else "No relic", "icon": "relic", "tag": "change" if relic != null else "",
+			"subtitle": "Won under %s" % WagerMods.title(relic.wager) if relic != null else "", "color": UiStyle.GOLD,
+			"desc": _wager_relic_text(relic) if relic != null else ("You have every relic of the Wager." if WagerSpoils.relics().all(func(r): return r.owned_by(p)) else "You play for none. Choose one here."),
+			"action": func(): menu.push("Name a relic", func(): return _wager_relic_list(menu, player))})
+		out.append(header_row("Start on", Enums.Mode.values().filter(func(m): return p.mode_unlocked(m)).size(), "mode"))
 	for m in Enums.Mode.values():
 		var open: bool = p.wager_open() and p.mode_unlocked(m)
 		var best: int = p.wager_best[m]
@@ -3078,13 +3090,71 @@ static func _wager_page(menu: MenuScreen, player: PlayerController, scene: Node)
 			"tag": "locked" if not open else ("best wave %d" % best if best > 0 else ""), "disabled": not open,
 			"subtitle": "Pays x%s" % String.num(Tuning.WAGER_MODE_PAY[m], 1),
 			"color": [UiStyle.TEXT, UiStyle.GOLD, UiStyle.loss(), UiStyle.danger()][m],
-			"desc": rules if p.wager_open() else "Beat the Zenith Sovereign once, on any mode, to be let in.\n\n" + rules,
+			"desc": "%s\n\nYour %s here: %s, up to %s grade.\n\n%s" % [rules, theme.name, WagerPrize.ladder_text(m), Enums.GRADE_NAMES[WagerPrize.grade_of(p, theme, m)], WagerCup.words(p)] if p.wager_open() else "Beat the Zenith Sovereign once, on any mode, to be let in.\n\n" + rules,
 			"action": func():
 				menu.close()
 				ScreenTransition.run(scene, player, "The Long Wager", func(): scene.enter_wager(player, m))})
 	out.append({"text": "Wagermarks", "icon": "gold", "tag": WagerRun.marks(p.wagermarks), "disabled": true,
-		"desc": "What the wager pays. There is nothing to spend them on yet; they are kept for when there is."})
+		"desc": "What the wager pays. They buy a relic you once had in a pot and lost: %s marks each, on the relic page above." % WagerRun.marks(Tuning.WAGER_RELIC_PRICE)})
 	out.append({"text": "Leave", "icon": "quit", "desc": "", "action": func(): menu.close()})
+	return out
+
+
+## The prize's ladder and its grade on each mode you have open.
+static func _wager_prize_text(p: PlayerProgress, theme: Dictionary) -> String:
+	var lines: Array[String] = ["One %s joins the pot and grows while you stay in. It is lost if you fall." % theme.name]
+	for m in Enums.Mode.values():
+		if p.mode_unlocked(m):
+			lines.append("%s, %s grade: %s." % [Enums.MODE_NAMES[m], Enums.GRADE_NAMES[WagerPrize.grade_of(p, theme, m)], WagerPrize.ladder_text(m)])
+	lines.append("The grade is the best you can use, up to what the mode drops.")
+	return "\n\n".join(lines)
+
+
+static func _wager_relic_text(r: RelicDef) -> String:
+	return "%s.\n\nCarry %s for %d waves and it joins the pot, from wave %d on. That burden is always among the offers until you take it. Cash out and the relic is yours." % [
+		r.description, WagerMods.title(r.wager), Tuning.WAGER_RELIC_CARRY, Tuning.WAGER_RELIC_WAVE]
+
+
+static func _wager_prizes(menu: MenuScreen, p: PlayerProgress) -> Array:
+	var out: Array = []
+	var now: String = WagerSpoils.theme(p).id
+	for group in [["Weapons", "weapon", BuildTargets.weapon_families()], ["Armor", "board", BuildTargets.armor_families(p)]]:
+		out.append(header_row(group[0], group[2].size(), group[1]))
+		for t in group[2]:
+			out.append({"text": t.name, "icon": group[1], "equipped": t.id == now, "desc": _wager_prize_text(p, t),
+				"action": func():
+					WagerSpoils.pledge_prize(p, t.id)
+					menu.back()})
+	return out
+
+
+static func _wager_relic_list(menu: MenuScreen, player: PlayerController) -> Array:
+	var p := player.progress
+	var out: Array = []
+	var now := WagerSpoils.relic(p)
+	for r in WagerSpoils.relics():
+		var mine: bool = r.owned_by(p)
+		out.append({"text": r.display_name, "icon": "relic", "color": UiStyle.GOLD, "subtitle": "Won under %s" % WagerMods.title(r.wager),
+			"tag": "yours" if mine else "", "disabled": mine, "equipped": r == now or (now != null and r.id == now.id), "desc": _wager_relic_text(r),
+			"action": func():
+				WagerSpoils.pledge_relic(p, String(r.id))
+				menu.back()})
+	var left := WagerSpoils.relics().filter(func(r): return not r.owned_by(p))
+	if not left.is_empty():
+		out.append({"text": "No relic", "icon": "relic", "equipped": now == null, "desc": "Play for marks and gear alone. No burden is forced among the offers.",
+			"action": func():
+				WagerSpoils.pledge_relic(p, WagerSpoils.NO_RELIC)
+				menu.back()})
+		out.append(header_row("Buy with marks", left.size(), "gold", UiStyle.GOLD))
+	for r in left:
+		var why := WagerSpoils.buy_blocker(p, r)
+		out.append({"text": "Buy %s" % r.display_name, "icon": "gold", "tag": "%s marks" % WagerRun.marks(Tuning.WAGER_RELIC_PRICE), "disabled": why != "",
+			"subtitle": why, "desc": "%s.\n\nFor sale once it has been in a pot of yours. You have %s marks." % [r.description, WagerRun.marks(p.wagermarks)],
+			"action": func():
+				if WagerSpoils.buy(p, r):
+					player.refresh_relics()
+					Sfx.ui("ui_confirm", -6.0)
+					menu.refresh()})
 	return out
 
 
@@ -3249,21 +3319,24 @@ static func _tier_rows(menu: MenuScreen, st: Dictionary, key: int) -> Array:
 static func open_wager_break(menu: MenuScreen, player: PlayerController, scene: Node) -> void:
 	menu.footer = footer_for(player)
 	var run: WagerRun = scene.wager.run
-	menu.open("Wave %d cleared" % run.wave, func(): return _wager_break_page(menu, scene),
-		"%s marks in the pot. Take one burden and push on, or cash out." % WagerRun.marks(run.pot))
+	menu.open("Wave %d cleared" % run.wave, func(): return _wager_break_page(menu, player, scene),
+		"In the pot: %s. Take one burden and push on, or cash out." % WagerSpoils.words(run.winnings()))
 
 
-static func _wager_break_page(menu: MenuScreen, scene: Node) -> Array:
+static func _wager_break_page(menu: MenuScreen, player: PlayerController, scene: Node) -> Array:
 	var run: WagerRun = scene.wager.run
 	var out: Array = []
+	var all := WagerSpoils.words(run.winnings())
 	for id in run.offers:
 		var d: Dictionary = WagerMods.DATA[id]
 		var had := run.rank(id)
 		var text := "%s\n\nThe way out: %s" % [d.burden, d.out]
 		if had > 0:
 			text += "\n\nYou carry this already. %s" % d.rank
-		text += "\n\nWave %d pays %s marks. The %s in the pot are at risk until it is cleared." % [run.wave + 1,
-			WagerRun.marks(run.next_pay(id)), WagerRun.marks(run.pot)]
+		text += "\n\nWave %d pays %s marks. What is in the pot is at risk until it is cleared: %s." % [run.wave + 1,
+			WagerRun.marks(run.next_pay(id)), all]
+		if id == run.relic_burden and not run.relic_in:
+			text += "\n\nThis is the burden %s is won under: carry it for %d waves." % [WagerSpoils.find(run.relic).display_name, Tuning.WAGER_RELIC_CARRY]
 		out.append({"text": WagerMods.title(id, had + 1), "icon": "hazard",
 			"subtitle": "Push on: +%d%% pay from now on" % roundi(WagerMods.stake(id) * 100.0),
 			"tag": "+%s" % WagerRun.marks(run.next_pay(id)), "badge": WagerMods.SIZE_NAMES[d.size],
@@ -3272,12 +3345,44 @@ static func _wager_break_page(menu: MenuScreen, scene: Node) -> Array:
 				menu.close()
 				scene.push_wager(id)})
 	out.append({"text": "Cash out", "icon": "gold", "tag": "%s marks" % WagerRun.marks(run.pot), "color": UiStyle.AQUA,
-		"subtitle": "End the run and keep the pot", "desc": "Take the %s marks and go back to camp." % WagerRun.marks(run.pot),
+		"subtitle": "End the run and keep the pot", "desc": "Go back to camp with %s." % all,
 		"action": func():
 			menu.close()
 			scene.cash_out_wager()})
+	out.append_array(_wager_stakes(menu, player, run))
 	out.append({"text": "Not yet", "icon": "back", "desc": "Look round first. Nothing starts until you choose.",
 		"action": func(): menu.close()})
+	return out
+
+
+## Step 736: the prize as it is now and what comes next, its perk once you may choose, and how far the relic is.
+static func _wager_stakes(menu: MenuScreen, player: PlayerController, run: WagerRun) -> Array:
+	var out: Array = []
+	var z := run.prize
+	if z != null and z.item == null:
+		out.append({"text": "Prize: %s" % z.title(), "icon": "board" if BuildTargets.is_armor(z.theme) else "weapon", "disabled": true, "tag": z.next_text(),
+			"desc": "Not in the pot yet. %s." % WagerPrize.ladder_text(run.mode)})
+	elif z != null:
+		out.append(gear_entry(player, z.item, {"text": z.title(), "tag": "grows at %d" % WagerPrize.waves(z.mode)[z.steps] if z.next_text() != "" else "finished",
+			"desc": "Next: %s." % z.next_text() if z.next_text() != "" else "", "action": func(): pass}))
+		if z.can_choose():
+			out.append({"text": "Choose its perk", "icon": "upgrade", "color": UiStyle.AQUA, "tag": z.item.perk_name(),
+				"desc": "Your %s may have any perk of its family. Now: %s. Change it as often as you like while the run lasts." % [z.item.base_name(), z.item.perk_name()],
+				"action": func(): menu.push("Its perk", func(): return _wager_perks(menu, z))})
+	if run.relic != &"":
+		out.append({"text": WagerSpoils.find(run.relic).display_name, "icon": "relic", "disabled": true, "color": UiStyle.GOLD, "subtitle": run.relic_text(),
+			"tag": "in the pot" if run.relic_in else "%d / %d" % [mini(run.carried, Tuning.WAGER_RELIC_CARRY), Tuning.WAGER_RELIC_CARRY], "desc": _wager_relic_text(WagerSpoils.find(run.relic))})
+	return out
+
+
+static func _wager_perks(menu: MenuScreen, z: WagerPrize) -> Array:
+	var out: Array = []
+	for id in z.perks():
+		out.append({"text": WeaponPerks.display_name(id) if z.item.is_weapon() else ArmorPerks.display_name(id), "icon": "upgrade", "equipped": z.item.perk == id,
+			"desc": WeaponPerks.describe(id) if z.item.is_weapon() else ArmorPerks.describe(id),
+			"action": func():
+				z.choose(id)
+				menu.back()})
 	return out
 
 

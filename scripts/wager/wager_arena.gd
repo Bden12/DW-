@@ -145,6 +145,7 @@ func _finish_wave() -> void:
 		w.queue_free()
 	player.heal(player.max_hp * Tuning.WAGER_BREAK_HEAL)
 	table.show_table(true)
+	table.show_prize(run.prize.item if run.prize != null else null)
 	_step_off_table()
 	wave_cleared.emit(paid)
 
@@ -342,6 +343,12 @@ func panel_text() -> String:
 	else:
 		out.append("Wave %d cleared" % run.wave)
 		out.append("Pot: %s marks" % WagerRun.marks(run.pot))
+	if run.prize != null:   # step 736: what the next waves are worth besides marks
+		out.append("Prize: %s" % run.prize.title())
+		if run.prize.next_text() != "":
+			out.append("   %s" % run.prize.next_text())
+	if run.relic != &"":
+		out.append("Relic: %s" % run.relic_text())
 	out.append("Disk uses left: %d" % maxi(player.disks_left, 0))
 	for id in effects:
 		var s: String = effects[id].status()

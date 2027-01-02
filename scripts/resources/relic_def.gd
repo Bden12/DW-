@@ -36,6 +36,8 @@ const EXECUTE_BELOW := 0.25
 ## (`PlayerProgress.relics_found`). Rolled on that boss's kill (BossUniques).
 @export var boss: StringName = &""
 @export var boss_name: String = ""
+## Step 736: a Long Wager relic: the burden (WagerMods id) it is won under. Owned once found, as a boss's (WagerSpoils).
+@export var wager: StringName = &""
 
 
 ## Slot 1: the held weapon is of this relic's type. Slot 2: any weapon.
@@ -100,12 +102,12 @@ func rules() -> Array:
 ## A reward comes from a goal; a starter has none.
 ## Earned, not a starter: a goal's reward or a boss unique (step 206).
 func is_reward() -> bool:
-	return goal != &"" or boss != &""
+	return goal != &"" or boss != &"" or wager != &""
 
 
 ## Owned: a starter, or the goal that awards it is done (so old saves get what they already earned).
 func owned_by(p: PlayerProgress) -> bool:
-	if boss != &"":
+	if boss != &"" or wager != &"":
 		return p.relics_found.has(id)
 	if goal == &"":
 		return true
@@ -117,6 +119,8 @@ func owned_by(p: PlayerProgress) -> bool:
 func unlock_text() -> String:
 	if boss != &"":
 		return "a rare drop from the %s." % boss_name
+	if wager != &"":
+		return "name it at the Long Wager's table and carry %s for %d waves." % [WagerMods.title(wager), Tuning.WAGER_RELIC_CARRY]
 	var g := Goals.find(goal)
 	return "" if g.is_empty() else String(g.desc)
 

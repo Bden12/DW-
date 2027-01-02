@@ -93,10 +93,14 @@ var tool_selected: StringName = &""
 
 
 ## Step 397 (The Long Wager, GDD 23): its currency, the best wave per mode, and the pot of a run left at a break
-## ({"pot", "wave", "mode"}; empty while a wave is on, so quitting mid-wave forfeits it).
+## ({"pot", "wave", "mode", "prize", "relic"}; empty while a wave is on, so quitting mid-wave forfeits it).
 var wagermarks := 0
 var wager_best: Array[int] = [0, 0, 0, 0]
 var wager_pending: Dictionary = {}
+## Step 736 (WagerSpoils): what you last named, {"prize": a theme id, "relic": an id or "none"}, and the wager relics that
+## have been in a pot of yours (id -> true), which can then be bought.
+var wager_pledge: Dictionary = {}
+var wager_seen: Dictionary = {}
 
 
 ## Step 401 (Aether Faults, GDD 11): the tier the key opens (read it through FaultRun.key_of), the best tier closed
@@ -144,10 +148,10 @@ func wager_open() -> bool:
 	return int(kills.get(&"zenith_sovereign", 0)) > 0
 
 
-## Pays the pot of a run that was left at a break. Returns the marks paid (0 = there was none).
+## Pays the pot of a run that was left at a break, prize and relic too. Returns the marks paid (0 = there was none).
 func settle_wager() -> int:
 	var paid := maxi(int(wager_pending.get("pot", 0)), 0)
-	wagermarks += paid
+	WagerSpoils.take(self, wager_pending)
 	wager_pending = {}
 	return paid
 

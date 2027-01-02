@@ -29,7 +29,7 @@ Solarch (654). Touch-ups: Sluiceguard (636), Zenith Sovereign (638), Custodian (
 **Progress, 23 Dec 2026 (steps 373-454): the endgame, the Lantern Deep and the lower floors are built.** [Patch notes](../PATCH-NOTES-endgame-update.md).
 - **UI polish** ([PLAN-ui-polish.md](PLAN-ui-polish.md)): goal line, loadouts, text size, HUD and menu passes.
 - **Endgame** ([GDD 11](gdd/11-endgame.md)): Overload, timed Aether Faults with five Wardens, Delta chips and chip levels, the weekly Fault, run codes and
-  records ([PLAN-faults-2.md](PLAN-faults-2.md)); Ascended, Aetherforged and Pure Cut gear ([PLAN-top-tier.md](PLAN-top-tier.md)); the Long Wager's first playable ([GDD 23](gdd/23-long-wager.md)).
+  records ([PLAN-faults-2.md](PLAN-faults-2.md)); Ascended, Aetherforged and Pure Cut gear ([PLAN-top-tier.md](PLAN-top-tier.md)); the Long Wager and its rewards ([GDD 23](gdd/23-long-wager.md)).
 - **The Lantern Deep** ([GDD 20](gdd/20-the-deep.md)): caves, chart, Marrow, four biomes, the Drowned Gate, the Lode Warden and the endless Deep.
 - **The lower floors, from Hard** ([PLAN-knellborn.md](PLAN-knellborn.md)): all four, with Tolmarrow, Bellwether, Klaxon and Vesper.
 - **Camp and sieges:** the north terrace (417), siege models and map icons (413-416), the lane jam fix and retune (437, 442), the sieges' own sounds (449), the Wardheart's nine deals (461, 463; measured, 471).
@@ -49,7 +49,7 @@ Solarch (654). Touch-ups: Sluiceguard (636), Zenith Sovereign (638), Custodian (
 | **Crossing the fields worth it** (owner, 1 Jan 2027): built (steps 719-722). **Waits for the owner to play Gloamfen (event pay) and Saltmere on Normal and Hard (the gate chest).** Only if they walk by choice there do Gloamfen and the Aetherworks get a gate chest | [review](reviews/2027-01-01-field-crossing.md), GDD 09 "What an event pays" |
 | The opening: the game now takes notes (488); waits for the owner to watch three new players | PLAN-first-ten T8, section 12 |
 | The Deep: its balance is worked out from the builds (step 484); waits for the owner's playtest | GDD 20 Balance pass |
-| The Long Wager past its first playable: waits for the owner's playtest | GDD 23 Build order |
+| The Long Wager past its rewards (step 736): the owner's playtest first, then layouts, milestone fights and more burdens; marks pay by mode once wave times are known | GDD 23 Build order, Rewards |
 | Three new armor cores, three boards and more Scout Board perks: built and measured (step 519); waits for the owner to play one of the new builds | [PLAN-armor-builds.md](PLAN-armor-builds.md), [patch notes](../PATCH-NOTES-armor-builds.md) |
 | **Armor links** (approved 1 Jan 2027): the core makes something, the board decides what you do with it; many good pairs, rolls that matter. Built: honest cards (step 718), chips and Stoke (step 723), a prototype of four pairs (step 724). Next: the owner plays them, then the other eight families (AL4) | [PLAN-armor-links.md](PLAN-armor-links.md), [review](reviews/2027-01-01-armor-builds.md) |
 | **Primes** (reviewed 1-2 Jan 2027: adjust, don't rebuild). **Built (step 727):** rarer Prime Hearts (one a kill, after the first only for a broken part) and the effects that did nothing or too much. Rows PR3 to PR6 wait for the owner | [PLAN-primes.md](PLAN-primes.md) |

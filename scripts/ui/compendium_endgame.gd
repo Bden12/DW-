@@ -53,7 +53,7 @@ static func activities(p: PlayerProgress) -> Array:
 		{"name": "Distorted dungeons", "open": hard, "opens": "Hard mode", "pays": "Aether Cores, shards, ascendancy feats", "why": "the only source of the cores that element trees need"},
 		{"name": "Second floors", "open": hard, "opens": "Hard mode", "pays": "Bell Shards, good gear, Blightseeds", "why": "weapon tech in lumps, which %s and %s weapons ask for" % [Enums.GRADE_NAMES[Enums.Grade.ZETA], Enums.GRADE_NAMES[Enums.Grade.OMEGA]]},
 		{"name": "The Lantern Deep", "open": p.deep_open, "opens": "the Lode Shaft, once the Spire Leviathan falls", "pays": "deepglass, chests, its own gear, Blightseeds", "why": "an endless climb with a lamp that grows with you"},
-		{"name": "The Long Wager", "open": p.wager_open(), "opens": "the Zenith Sovereign falls, any mode", "pays": "Wagermarks, a best wave", "why": "a test of your build; its marks have no shop yet"},
+		{"name": "The Long Wager", "open": p.wager_open(), "opens": "the Zenith Sovereign falls, any mode", "pays": "gear of a family you name, its three relics, Wagermarks", "why": "one piece that grows from Rare to Legendary while you dare to stay"},
 		{"name": "Overload", "open": p.overload_open, "opens": "the Zenith Sovereign falls on Nightmare", "pays": "sure Mythics, more Omega, a better Fault Key", "why": "the base your top weapon is built on"},
 		{"name": "Aether Faults", "open": p.overload_open, "opens": "the Zenith Sovereign falls on Nightmare", "pays": "chip attempts, Faultglass, Pure Cuts, Omega caches", "why": "the finishing touches nothing else pays"},
 		{"name": "The weekly Fault", "open": p.overload_open, "opens": "with Aether Faults", "pays": "%d more chip attempts, a Blightseed you choose" % Tuning.WEEKLY_TRIES, "why": "the one Blightseed you never have to farm"},
@@ -211,7 +211,7 @@ static func materials(p: PlayerProgress) -> Array:
 		["Bell Shard", "the bosses of the second floors", "used as you pick it up: tech for the weapon type you hold", "-"],
 		["Shards", "every enemy, goals, jobs, exploring, dismantling", "trees, chip upgrades and fusion, schematics", commas(p.shards_banked)],
 		["Gold", "every enemy, selling gear", "shops, masterwork, rerolls, stirring", commas(p.gold)],
-		["Wagermarks", "the Long Wager", "nothing yet; they are kept for later", commas(p.wagermarks)]])
+		["Wagermarks", "the Long Wager", "buying a Wager relic you once had in a pot and lost", commas(p.wagermarks)]])
 	return out
 
 
@@ -421,10 +421,16 @@ static func _wager(c: Dictionary) -> Dictionary:
 		["Burdens carried", "%d at most; after that, the ones you have rank up" % Tuning.WAGER_SLOTS],
 		["Your kit", "locked for the run, with %d disks to use. Favourite weapons still swap." % Tuning.WAGER_DISKS],
 		["Harder each wave", "%d waves are worth one level of Overload" % roundi(Tuning.WAGER_WAVES_PER_LEVEL)]])
+	b += B.h("Your prize") + B.table(["Mode"] + WagerPrize.WORDS.map(func(w): return String(w).left(1).to_upper() + String(w).substr(1)), Enums.Mode.values().map(func(m):
+		return [Enums.MODE_NAMES[m]] + WagerPrize.waves(m).map(func(n): return "wave %d" % n)))
+	b += B.h("Relics") + B.table(["Relic", "Won under", "Effect"], WagerSpoils.relics().map(func(r):
+		return [r.display_name + (" (yours)" if r.owned_by(p) else ""), WagerMods.title(r.wager), r.description]))
 	b += B.h("Burdens") + B.table(["Burden", "Size", "What it does", "How to live with it"], WagerMods.ids().map(func(id):
 		return [WagerMods.title(id), String(WagerMods.SIZE_NAMES[WagerMods.size_of(id)]).capitalize(), WagerMods.DATA[id].burden, WagerMods.DATA[id].out]))
 	b += _why([
-		["Wagermarks", "Nobody sells anything for them yet. They are kept, so none are wasted; for now the wager is about the wave you reach."],
+		["A prize you name", "One piece of the gear family you choose joins the pot and grows with the waves. Its grade is the best you can use, up to what the mode drops. Cash out to keep it; fall and it goes with the pot."],
+		["Three relics", "Name one and carry its burden for %d waves: it joins the pot from wave %d on. Lose it, and you can buy it from then on for %s marks." % [Tuning.WAGER_RELIC_CARRY, Tuning.WAGER_RELIC_WAVE, WagerRun.marks(Tuning.WAGER_RELIC_PRICE)]],
+		["A cup in camp", "Beside the table: %s." % ", ".join(range(WagerCup.NAMES.size()).map(func(i): return "%s at wave %d" % [String(WagerCup.NAMES[i]).to_lower(), Tuning.WAGER_CUP_WAVES[i]]))],
 		["XP without the walk", "A steady stream of enemies, and a fall costs you nothing but the pot."],
 		["A yardstick", "Same arena, same start. If a change to your build is a good one, your best wave goes up."]])
 	b += B.example([("Your best waves: %s. Wagermarks: %s." % [_slashed(Enums.Mode.values(), func(m): return "%s %d" % [Enums.MODE_NAMES[m], p.wager_best[m]]), commas(p.wagermarks)]) if p.wager_open() else "The table is asleep until the Zenith Sovereign falls once, on any mode."])

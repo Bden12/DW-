@@ -1,4 +1,4 @@
-# 23 · The Long Wager (design, step 393; first playable built, step 397)
+# 23 · The Long Wager (design, step 393; first playable, step 397; rewards, step 736)
 
 An endless arena where every wave you clear raises a pot, and every wave you start risks all of it. After each
 wave you see three modifiers: take one and push on, or cash out. Standalone: it shares nothing with the Aether
@@ -7,11 +7,11 @@ Faults (GDD 11), has no timer to beat and no ranked board.
 **Status of each part:** *settled* = the owner's call. *Proposed* = a default nobody has objected to yet; every
 number here is proposed until the balance pass.
 
-## Built so far (step 397: build order 1)
+## Built so far (step 397: build order 1; step 736: the rewards)
 **In the game:** a gold table on the camp's north terrace (step 417), one arena (30 x 30 m, four geyser vents),
 endless waves drawn from every region's `Encounter` recipes, the pot, cash out or lose it, and six modifiers: Rolling
 tide, The crown, Weakening kills, Pickpocket, Storm chaser, Your shadow. Everything marked *proposed* in
-[The loop](#the-loop) is built that way. The marks add up but buy nothing yet.
+[The loop](#the-loop) is built that way. What it pays is in [Rewards](#rewards).
 
 **How it behaves where the design was silent:**
 - At a break a table rises in the middle; you walk to it and choose, so a stray key can't pick for you. There is no time limit.
@@ -22,11 +22,11 @@ tide, The crown, Weakening kills, Pickpocket, Storm chaser, Your shadow. Everyth
 - With only six modifiers, every wave after the seventh ranks one up.
 
 **Not in yet:** new hazard layouts and themes, milestone fights, hazards that rest less after 90 s, one-shots, the
-other modifiers, all rewards and the shop, deep starts, balance against real builds.
+other modifiers, deep starts, balance against real builds.
 
 **Code:** `scripts/wager/` (`WagerRun` the rules, `WagerWaves` the bodies, `WagerArena` the place, `WagerMods` the list,
-one `WagerEffect` per modifier); numbers in `Tuning` under "The Long Wager"; hooks in `test_arena.gd` (`enter_wager`,
-`cash_out_wager`, `_fall_in_wager`). Checks: `tests/unit/test_step397.gd`, and `tools/wager_check.gd` plays a whole run.
+one `WagerEffect` per modifier; `WagerSpoils`, `WagerPrize` and `WagerRelics` the rewards); numbers in `Tuning` under "The Long Wager"; hooks in `test_arena.gd` (`enter_wager`,
+`cash_out_wager`, `_fall_in_wager`). Checks: `tests/unit/test_step397.gd`, `test_step736.gd`, and `tools/wager_check.gd` plays a whole run.
 
 ## Settled (owner, 22 Dec 2026)
 - **Standalone.** Not tied to Aether Faults, their keys or their ladder.
@@ -36,9 +36,8 @@ one `WagerEffect` per modifier); numbers in `Tuning` under "The Long Wager"; hoo
 - **Deep starts:** veterans may start at up to half their best wave, with an empty pot.
 - **The arena switches** and has all kinds of floor hazards and traps.
 - **After each wave, one pick from three random modifiers.** Every modifier is a **burden**: no boons, no deals.
-- **The pot also holds gear you can see:** one item every 5 waves, lost with the rest.
-- **Rewards:** wager relics, a pledge that decides what gear you win, and upgrade materials found nowhere else
-  ([Rewards](#rewards)). No plain stat rewards, so the mode is never mandatory.
+- **The pot also holds gear you can see** (1 Jan 2027, replacing one item every 5 waves): one piece of a family you name, growing with the waves, lost with the rest.
+- **Rewards:** that prize, one relic a run won from the pot, and a cup in camp; materials wait ([Rewards](#rewards)). No plain stat rewards, so the mode is never mandatory.
 
 ## The loop
 1. **Enter** from a device in the camp, on any mode you have open. The pot is 0. Gear is locked for the run
@@ -169,56 +168,43 @@ wave 20 is 30.
 
 **Deep starts need one rule (proposed).** Paid by depth, starting at wave 16 and cashing out after one wave would earn
 about 430 marks a minute with almost nothing at risk, against 170 for a full run from wave 1 to 16. So **n counts waves cleared in this run**, not depth;
-the stakes you start with count in full. The pledge's guarantees and the material odds below count the same way. The modifiers a deep start carries are rolled for you and shown before you enter.
+the stakes you start with count in full. The prize's ladder and the relic's waves count the same way. The modifiers a deep start carries are rolled for you and shown before you enter.
 
 ## Rewards
-Settled by the owner (22 Dec 2026): the relics, the pledge with a marks shop behind it, the first four materials and
-Blightsalt being drop-only. Numbers and prices are proposed.
+Chosen by the owner on 1 Jan 2027, after a studio review, and built in step 736. They replace the first plan (an item every 5 waves, eight
+kinds of reward). Numbers are `Tuning.WAGER_PRIZE_WAVES`, `WAGER_RELIC_*` and `RELIC_*`; no marks income has been measured in real play yet.
 
-**The pledge: you decide what you win.** Before entering you name a weapon type, a weapon family, an armor core or a
-board. Every gear item in the pot is that kind (`BuildTargets` themes already cover these). One item joins the pot every 5
-waves, shown on the HUD and at each break, and the depth guarantees its quality; its grade follows the mode (GDD 10):
+**The prize: one piece that grows.** Before entering you name a gear family (any weapon family, or armor of your element;
+`WagerPrize`). One piece of it joins the pot, and **the same piece** gets better as you go deeper:
 
-| Waves cleared | The item is at least |
-|---|---|
-| 5 | Rare |
-| 10 | Epic |
-| 15 | Epic, and you choose its perk |
-| 20 and every 5 after | Legendary, and you choose its perk |
+| Mode | Joins as Rare | Epic | You choose its perk | Legendary |
+|---|---|---|---|---|
+| Normal, Hard | wave 10 | 15 | 20 | 25 |
+| Very Hard, Nightmare | wave 5 | 10 | 15 | 20 |
 
-**Wager relics: a burden turned on your enemies.** Slot-2 relics (GDD 06), each a `BuildEvents` rule. Clear 5 waves
-carrying a modifier and cash out, and its relic can be bought with Wagermarks. No luck involved.
+It never becomes Mythic. Its grade is the best you can use, **capped by the run's own mode** (`MODE_TOP_GRADE`), so a safe Normal run never
+pays Nightmare's gear. It turns over the table at each break, and the HUD and the break page say what comes next. Falling during a wave loses it with the pot.
 
-| Relic | Unlocked by | Effect |
+**One relic a run, won from the pot.** You name one before entering (or none). Each is a burden turned on your enemies, and that burden is
+always among the offers until you take it. Carry it for 5 waves and the relic joins the pot, from wave 10 on. Cash out and it is yours. Fall, and
+from then on the camp's table sells it for 6,000 marks (`PlayerProgress.wager_seen`). One a run because six slots end up holding nearly every burden.
+
+| Relic (slot 2) | Won under | Effect |
 |---|---|---|
-| **Bottled Storm** | Storm chaser | every 10th hit releases a small tornado that hunts enemies |
-| **Second Shadow** | Your shadow | a shadow repeats your charged attack 3 s later |
-| **Stolen Crown** | The crown | killing an Elite crowns you: half damage taken for 8 s |
-| **Soul Leash** | Stray souls | a kill frees a soul that strikes the next enemy |
-| **Echo Debt** | Echoed pain | your crits land again 3 s later at half strength |
-| **Countdown Heart** | Borrowed time | kill 5 enemies within 10 s and the last one explodes |
+| **Second Shadow** | Your shadow | a charged blow (or a staff's charged spell) leaves your shadow where you stood; 3 s later it strikes all round it with 75% of a charged blow. Once every 5 s |
+| **Bottled Storm** | Storm chaser | a finisher or a charged blow throws out a small storm that comes back to you through your enemies and keeps to your side: 9 s, one every 4 s, two at most. Where two meet they burst |
+| **Stolen Crown** | The crown | an Elite's death, a boss toppling or a counterburst (three parries in a row) crowns you: 30% less damage for 12 s. A blow you don't guard knocks it off. A counterburst never renews a crown you wear |
 
-**Materials found only here.**
+Their blows use your weapon, element and crits, and set nothing else off (`WagerRelics.strike`). Yours are blue (the storms banded in gold) and have no red
+ring, so they can't be taken for the burdens that hunt you.
 
-| Material | Does | Rarity |
-|---|---|---|
-| **Blightsalt** (owner's idea) | clears an item's corruption mark (`GearItem.warped`) so it can be corrupted again; it keeps what the last roll did | very rare, **never sold** |
-| **Mastery Etching** | gives a weapon its second mastery slot (otherwise a 12% roll on Epic or better drops) | very rare |
-| **Perk Imprint** | moves a perk to another item of the same family and destroys the first | rare |
-| **Cold Slag** | resets an item's reroll price (it climbs to 5x) | uncommon |
+**The cup** beside the camp's table shows your best wave and its mode: bronze at wave 5, silver 10, gold 20, aether 30.
 
-- The odds of a very rare or rare material, per wave cleared: 2% on waves 10-19, 4% on 20-29, 6% from 30. That is about 1 run in 5 that
-  reaches wave 20 and 1 in 2 that reaches wave 30. It sits in the pot in plain sight and is lost with it.
-- **Kept for later:** Ascent Core (an item up one grade, to the mode's best), Binding Thread (protects one perk or affix
-  during a corruption), Socket Drill (+1 chip slot, up to 5). No extra Masterwork levels: raw stats would make this mode mandatory.
-- **Watch when full corruption is built** (GDD 11: ascend 20%, shatter 10%). With unlimited Blightsalt an item would ascend before
-  it shatters two times in three, so its odds are part of that balance pass.
-
-**The marks shop** (the fallback after bad luck): the relics you unlocked, a chest of a family you pick, Cold Slag, the
-**Loaded Die** (one reroll of the three offers per run), and looks (tornado, shadow and crown effects for your creature). A
-camp trophy shows your best wave. Price anchor: a relic costs about 6,000 marks, one wave 20 run or five wave 10 runs on Normal.
-
-**Maybe:** a pledge streak (three cash-outs in a row at wave 10 or deeper make the next item better; dying resets it).
+**Cut:** Echo Debt (the Echoing perk already does it) and the pledge streak (losing three runs of progress to one fall).
+**Held for later:** the four materials (Mastery Etching, Perk Imprint, Cold Slag, and Blightsalt, which needs a new job: a corruption mark now blocks
+only the Stir), a family chest, the Loaded Die, looks, Soul Leash and Countdown Heart (their burdens aren't built).
+**Ideas for later:** the Ante (risk your own weapon for a second mastery slot); the grudge piece (a lost prize waits one run for you).
+**Waiting for real wave times:** harder modes should pay clearly more a minute; `WAGER_MODE_PAY` is unchanged.
 
 ## What exists and what is new
 | Reuse | New |
@@ -235,9 +221,9 @@ camp trophy shows your best wave. Price anchor: a relic costs about 6,000 marks,
    before anything else is added:** if the push-or-stop choice isn't tense here, more content won't fix it.
 2. Hazard layouts per wave and arena themes every 5.
 3. Milestone fights and the full modifier pool.
-4. The vendor, rewards and deep starts.
+4. ~~Rewards~~ (built, step 736, ahead of 2 and 3 at the owner's word); deep starts.
 5. Balance, sound, polish.
 
 ## Open
-- Shop prices, and which best wave each relic asks for.
+- Whether the prize pulls a player from wave 9 to 10 and 14 to 15, and whether losing a Legendary thrills or only annoys (the owner's playtest).
 - Who keeps the table in the camp.

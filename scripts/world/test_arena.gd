@@ -172,6 +172,7 @@ func _ready() -> void:
 		fights.start(self)
 	hud.minimap.rects = FrontierCamp.map_rects()
 	_refresh_gate_portal()
+	var left := progress.wager_pending
 	var settled := progress.settle_wager()   # step 397: a wager left at a break was cashed out
 	if IntroSequence.pending and not loaded_from_save:
 		IntroSequence.pending = false
@@ -184,7 +185,8 @@ func _ready() -> void:
 		hud.message("Welcome back, %s (Lv %d, %s mode). Your save is loaded." % [player.form.display_name,
 			progress.level, Enums.MODE_NAMES[mode]], 8.0)
 		if settled > 0:
-			hud.message("The Long Wager paid out the pot you left: %s Wagermarks." % WagerRun.marks(settled), 8.0)
+			player.refresh_relics()
+			hud.message("The Long Wager paid out the pot you left: %s." % WagerSpoils.words(left), 8.0)
 			autosave()
 	elif not in_dell():
 		_first_arrival()
@@ -2467,6 +2469,7 @@ func enter_wager(p: PlayerController, m: Enums.Mode) -> bool:
 	region = &"wager"
 	wager = WagerArena.new()
 	wager.run = WagerRun.new(m)
+	WagerSpoils.stake(wager.run, progress)   # step 736: the gear and the relic you named
 	wager.player = p
 	wager.position = WagerArena.CENTER
 	wager.enemy_spawned.connect(_track_enemy)
@@ -2500,12 +2503,16 @@ func _on_wager_wave(n: int) -> void:
 func _on_wager_cleared(paid: int) -> void:
 	var run := wager.run
 	progress.wager_best[run.mode] = maxi(progress.wager_best[run.mode], run.cleared)
+	if run.relic_in:
+		progress.wager_seen[run.relic] = true
 	progress.wager_pending = run.pending()
 	autosave()
 	_stinger(&"cleared")
 	_brief_banner("Wave %d cleared" % run.wave)
 	hud.message("+%s marks. The pot holds %s. Go to the table to push on or cash out." % [WagerRun.marks(paid),
 		WagerRun.marks(run.pot)], 8.0, true)
+	for line in run.joined:   # step 736: the prize, the relic
+		hud.message(line, 8.0, true)
 
 
 func _brief_banner(text: String) -> void:
@@ -2516,28 +2523,34 @@ func _brief_banner(text: String) -> void:
 func cash_out_wager() -> void:
 	if not in_wager():
 		return
-	var paid := wager.run.cash_out()
-	if paid <= 0:
+	var won := wager.run.winnings()
+	if wager.run.cash_out() <= 0:
 		return
-	progress.wagermarks += paid
-	progress.wager_pending = {}
+	_take_winnings(won)
 	_stinger(&"cleared")
-	_leave_wager("You cash out after wave %d with %s Wagermarks." % [wager.run.wave, WagerRun.marks(paid)])
+	_leave_wager("You cash out after wave %d with %s." % [wager.run.wave, WagerSpoils.words(won)])
+
+
+func _take_winnings(won: Dictionary) -> void:
+	WagerSpoils.take(progress, won)
+	progress.wager_pending = {}
+	player.refresh_relics()
 
 
 ## Knocked out inside: the pot is gone, but no shards are. (At a break it is paid: a last bolt can't take it.)
 func _fall_in_wager() -> void:
 	var lost := wager.run.pot
+	var held := wager.run.winnings()
 	var paid := wager.run.fall()
-	progress.wagermarks += paid
-	progress.wager_pending = {}
-	var line := "You wake in camp. The pot of %s marks is lost." % WagerRun.marks(lost)
+	var line := "You wake in camp. Lost with the pot: %s." % WagerSpoils.words(held)
 	if paid > 0:
-		line = "You wake in camp with the pot: %s Wagermarks." % WagerRun.marks(paid)
+		_take_winnings(held)
+		line = "You wake in camp with the pot: %s." % WagerSpoils.words(held)
 	elif lost == 0:
 		line = "You wake in camp. The pot was still empty."
+	progress.wager_pending = {}
 	hud.banner("Knocked out on wave %d" % wager.run.wave if paid > 0 or lost == 0
-		else "Knocked out on wave %d\n%s marks lost" % [wager.run.wave, WagerRun.marks(lost)])
+		else "Knocked out on wave %d\n%s lost" % [wager.run.wave, WagerSpoils.words(held)])
 	get_tree().create_timer(RESPAWN_DELAY, false).timeout.connect(func():
 		_respawning = false
 		hud.banner("")

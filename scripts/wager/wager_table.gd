@@ -8,6 +8,7 @@ const COLOR := Color(1.0, 0.8, 0.38)
 var in_arena := false
 var _coin: MeshInstance3D
 var _shape: CollisionShape3D
+var _prize: Node3D
 
 
 func _ready() -> void:
@@ -73,8 +74,28 @@ func show_table(up: bool) -> void:
 	_shape.set_deferred("disabled", not up)
 
 
+## Step 736: the piece you play for turns over the table in the coin's place, once it is in the pot.
+func show_prize(g: GearItem) -> void:
+	if _prize != null:
+		ModelLibrary.discard(_prize)
+		_prize = null
+	if g != null:
+		_prize = Node3D.new()
+		_prize.position.y = 1.9
+		_prize.rotation.x = 0.35   # leaning to the camera
+		var held := ModelLibrary.item_shape(g)
+		_prize.add_child(held)
+		var box := BestiaryView.bounds_of(held)
+		held.position = -box.get_center()
+		_prize.scale = Vector3.ONE * (2.3 / maxf(maxf(box.size.x, maxf(box.size.y, box.size.z)), 0.1))
+		add_child(_prize)
+	_coin.visible = _prize == null
+
+
 func _process(delta: float) -> void:
 	_coin.rotation.y += delta * 1.4
+	if _prize != null:
+		_prize.rotation.y += delta * 0.9
 
 
 func prompt() -> String:

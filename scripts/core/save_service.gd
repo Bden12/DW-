@@ -97,7 +97,9 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 			"weeks": _tier_keys(p.fault_weeks), "picks": p.seed_picks},   # steps 401, 410, 418
 		"wagermarks": p.wagermarks,   # step 397 (GDD 23)
 		"wager_best": p.wager_best.duplicate(),
-		"wager_pending": p.wager_pending.duplicate(),
+		"wager_pending": _wager_to(p.wager_pending),
+		"wager_pledge": {"prize": str(p.wager_pledge.get("prize", "")), "relic": str(p.wager_pledge.get("relic", ""))},   # step 736
+		"wager_seen": _keys(p.wager_seen),
 		"curio_visit": p.curio_visit,   # step 165 (B10)
 		"curio_sold": p.curio_sold.duplicate(),
 		"met_kinds": p.met_kinds.keys(),
@@ -411,7 +413,13 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		p.wager_best[i] = maxi(int(best[i]), 0)
 	var left = d.get("wager_pending", {})
 	if left is Dictionary and int(left.get("pot", 0)) > 0:
-		p.wager_pending = {"pot": int(left.pot), "wave": int(left.get("wave", 0)), "mode": int(left.get("mode", 0))}
+		p.wager_pending = {"pot": int(left.pot), "wave": int(left.get("wave", 0)), "mode": int(left.get("mode", 0)),
+			"prize": _gear_from(left.prize) if left.get("prize") is Dictionary else null, "relic": StringName(str(left.get("relic", "")))}
+	var named = d.get("wager_pledge", {})   # step 736: older saves have neither; what no longer exists is passed over (WagerSpoils)
+	if named is Dictionary:
+		p.wager_pledge = {"prize": str(named.get("prize", "")), "relic": str(named.get("relic", ""))}
+	for rid in d.get("wager_seen", []):
+		p.wager_seen[StringName(str(rid))] = true
 	p.curio_visit = maxi(int(d.get("curio_visit", 0)), 0)
 	for i in d.get("curio_sold", []):
 		if not p.curio_sold.has(int(i)):
@@ -575,6 +583,15 @@ static func _loadout_from(v: Variant, inv: Inventory) -> Variant:
 
 
 # --- Pieces ------------------------------------------------------------------------------
+
+## Step 736: a pot left at a break, its prize written as any gear is.
+static func _wager_to(left: Dictionary) -> Dictionary:
+	if left.is_empty():
+		return {}
+	var g: GearItem = left.get("prize")
+	return {"pot": int(left.get("pot", 0)), "wave": int(left.get("wave", 0)), "mode": int(left.get("mode", 0)),
+		"prize": _gear_to(g) if g != null else null, "relic": str(left.get("relic", ""))}
+
 
 static func _gear_to(g: GearItem) -> Dictionary:
 	var chips: Array = []

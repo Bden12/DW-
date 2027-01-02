@@ -142,6 +142,9 @@ func _setup() -> void:
 			player.progress.wagermarks = 1234567
 			player.progress.wager_best = [48, 31, 22, 17]
 			GameMenus.open_wager(m, player, arena)],
+		["wagerrelics", func():
+			GameMenus.open_wager(m, player, arena)
+			m.push("Name a relic", func(): return GameMenus._wager_relic_list(m, player))],
 		["wagerbreak", func(): GameMenus.open_wager_break(m, player, _wager_host())],
 	]
 	var only := OS.get_environment("FIT_PAGES")   # "lootfilter,options": just these pages, for a change to a few
@@ -158,6 +161,8 @@ func _wager_host() -> Node:
 	var h := WagerHost.new()
 	root.add_child(h)
 	var run: WagerRun = h.wager.run
+	WagerSpoils.pledge_relic(player.progress, "stolen_crown")
+	WagerSpoils.stake(run, player.progress)
 	run.start()
 	for _i in 19:
 		run.clear_wave()

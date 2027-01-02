@@ -187,7 +187,7 @@ static func foe(ctx: Dictionary) -> Combatant:
 ## {"k": "elite"} (Elite or higher, by variant: never a boss) · {"k": "elite_or_boss"} (step 727) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
 ## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
 ## Step 241: {"k": "enemy_full_hp"} · {"k": "has_barrier"} · {"k": "enemy_stunned"} · {"k": "charging"} (holding a
-## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
+## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "heavy"} (that, or a finisher) · {"k": "spell"} (ctx: from a spell) ·
 ## {"k": "near", "status": S, "radius": r, "v": n} (at least n enemies near you have S).
 ## Step 507: {"k": "moving"} (you are walking or running right now).
 ## Step 511, guns (ctx "shot": PlayerController._shot; false for melee, spells and a round's after-effects):
@@ -270,6 +270,9 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"charged":
 				if not ctx.get("charged", false):
+					return false
+			"heavy":   # step 736: a charged blow or a combo's finisher
+				if not (ctx.get("charged", false) or ctx.get("finisher", false)):
 					return false
 			"spell":
 				if not ctx.has("spell"):
@@ -448,6 +451,9 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			var lit: Combatant = p if str(e.get("at", "self")) == "self" else BuildEvents.foe(ctx)
 			if p != null and lit != null and lit.is_inside_tree():
 				DeepLight.gear(lit.get_tree(), StringName(e.key), lit.global_position, float(e.radius), float(e.secs), null if e.at == "enemy" else lit)
+		"wager_relic":   # step 736: a Long Wager relic goes off (WagerRelics)
+			if p != null:
+				p.wager_relics.go(StringName(e.get("id", "")))
 		"deep_brand":   # step 676 (Lantern Warhammer)
 			var marked: Combatant = BuildEvents.foe(ctx)
 			if marked != null and not marked.is_dead():
