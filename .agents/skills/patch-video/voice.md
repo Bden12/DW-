@@ -17,6 +17,9 @@ Python 3.12 venv; `pip install qwen-tts soundfile pillow`; torch with CUDA from 
    Describe age, pitch, accent, temper. An original character only: no real person, no actor's name.
 2. Make 2-3 samples, let the owner pick, save 8-12 s of the pick as `voice/<name>.wav` with its exact words in `voice/<name>.txt`; then `narrate.py --voice <name>`.
 
+**Alfred = `butler`** (owner's pick, 31 Dec 2026; read the December 29-31 notes and the endgame showcase). His description: "A British butler in his sixties with a crisp, upper-class
+English accent. Deep, smooth, composed voice. Deadpan and politely sardonic, precise diction, measured pauses."
+
 The rival's description: "A young man in his early twenties with a low, smooth baritone voice and an American accent. Cold, detached and brooding. Quiet
 intensity, clipped sentences, open contempt and scorn for the listener, never raises his voice."
 

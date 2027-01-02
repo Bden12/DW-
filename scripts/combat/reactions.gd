@@ -160,8 +160,9 @@ static func title(id: StringName) -> String:
 	return ""
 
 
+## `share` (step 732): the landing status is this much of a full one; the reaction itself is whole.
 ## If `kind` landing on `target` completes a pair, consumes both and fires the reaction; true if so.
-static func try(player: PlayerController, target: Combatant, kind: Enums.Status, hit_damage: float) -> bool:
+static func try(player: PlayerController, target: Combatant, kind: Enums.Status, hit_damage: float, share := 1.0) -> bool:
 	var id := pending(target, kind)
 	if id == &"":
 		return false
@@ -169,7 +170,7 @@ static func try(player: PlayerController, target: Combatant, kind: Enums.Status,
 	for p in PAIRS:
 		if p[0] == id:
 			pair = p
-	var owed := owed_dot(player, target, pair, kind, hit_damage) if Tuning.REACTIONS[id].get("payout", false) else 0.0
+	var owed := owed_dot(player, target, pair, kind, hit_damage * share) if Tuning.REACTIONS[id].get("payout", false) else 0.0
 	target.statuses.active.erase(pair[2])
 	target.statuses.active.erase(pair[3])
 	target.set_meta(&"react_until", now() + react_cd(player))

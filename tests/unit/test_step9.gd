@@ -98,7 +98,7 @@ func test_hard_shops() -> void:
 	var hard := Shop.chip_shop(true)
 	check(not normal.entries.any(func(e): return e.name.ends_with("Beta")), "no Beta chips on Normal")
 	eq(hard.entries.size(), normal.entries.size() * 2, "every chip also in Beta")
-	eq(Shop.arms_dealer(true).entries.size(), SliceContent.FAMILIES.size() * 3, "Alpha to Gamma weapons")
+	eq(Shop.arms_dealer(true).entries.size(), SliceContent.FAMILIES.size() * 4, "Alpha to Delta weapons")
 	eq(Shop.armory().entries.size(), ArmorPool.ORIGINAL.size() * 2)
 
 

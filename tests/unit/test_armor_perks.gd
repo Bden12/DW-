@@ -161,8 +161,10 @@ func test_cinder_perks_on_blows() -> void:
 	var pk := _player("Cinder Coat", &"kindle")
 	var e := _enemy(FAR + Vector3(1, 0, 0))
 	e.set_meta(&"react_until", INF)   # step 597: the weapon's own Bleed would react now and then
+	pk.links.begin()   # step 732: the Burn is the Coat's own now, left as the blow ends; Kindle makes it stronger (test_step732)
 	pk._finishing = true
 	pk.weapon_strike(e, 1.0, false)
+	pk.links.over(true, false)
 	check(e.statuses.has(Enums.Status.BURN), "a finisher burns")
 	pk.free()
 	var pf := _player("Cinder Coat", &"flashpoint")

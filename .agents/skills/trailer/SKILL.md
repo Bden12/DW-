@@ -24,6 +24,7 @@ the music. `cinematic.md` "What a shot must do" and "Sound" are the rules; read 
 | **The game's own films**, clean (title, evolution, finisher, tool films) | `tools/sh/trailer_films.sh [name …]`, `tools/trailer_film.gd` |
 | **The opening duel** (choreography in beats; step 590) | `tools/trailer_opening.gd`, recorded as `f_open` |
 | **The combat trailer** (step 594): a pilot that circles, dodges warnings and parries | `tools/trailer_combat.gd` `FIGHTS`, `tools/sh/trailer_combat.sh`, `tools/combat_cut.py`; README "The combat trailer" |
+| **The endgame showcase** (step 714, narrated): siege, modes and every endgame activity | `tools/trailer_endgame.gd` `s_<shot>()`, `tools/sh/trailer_endgame.sh`, `tools/endgame_cut.py`; README "The endgame showcase" |
 | Motion blur: record with `RATE=240` or `480`, then blend | `tools/sh/trailer_blur.sh <raw dir> <out dir>` |
 | Shot setup (place player, camera, gear) | `tools/trailer.gd` `_setup()` `match shot` |
 | Shot action per frame (autopilot, steering, camera moves) | `tools/trailer.gd` `_act()`; helpers `_cam`, `_steer`, `_autopilot`, `_parry`, `_act_boss` |
@@ -107,6 +108,9 @@ What the current cut films and what step 60 learned about camera, pacing and fra
 - Commit `Trailer: <what>` with the session's attribution; merge to `main` per AGENTS.md.
 
 ## Lessons
+- **Step 714, a container without a GPU**: while a world loads or a take waits for its moment, set `root.disable_3d`, never `render_loop_enabled = false`: that one never empties
+  the upload buffers and runs out of memory. Try staging with no picture at all first (`TIMES=1`, `--headless`, 20 s a shot, four at once), then a strip, then the take.
+- **Step 714, a script is read while it runs**: bash and Godot both pick up edits made during a batch. Change `tools/sh/*.sh` and the shot files between batches.
 - **Step 594, a hero who stops dead**: a gamepad left plugged in sends stick noise, and each event wipes what a script holds down with `Input.action_press`.
   `_unplug()` in `trailer.gd` clears the real devices while filming. Check the `EV ... pace` lines of a take before using it (under 1 m/s for a second = standing still).
 - **Step 594, `JOBS`**: five 1080p takes at once run out of video memory (`vmaCreateImage failed`, clips that never start). Three is safe on this PC.

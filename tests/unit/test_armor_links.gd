@@ -86,7 +86,6 @@ func test_only_the_key_stat_counts_and_double_is_the_most() -> void:
 	g.set_chip_slots(2)
 	g.socket(ChipDef.make(ChipDef.Family.WARD, 3), 0)
 	near(ArmorLinks.strength(g), 1.0, 0.0001, "a Ward chip is no roll")
-	near(ArmorLinks.strength(_piece("Tide Mail", [[Enums.Stat.SPI, 0.1]])), 1.0, 0.0001, "a family without a half yet")
 
 
 # --- Bark -----------------------------------------------------------------------------
@@ -301,12 +300,14 @@ func test_a_kept_charge_never_turns_a_tap_into_a_charged_blow() -> void:
 
 func test_boards_answer_to_the_signal_not_to_a_core() -> void:
 	for board in ["Bulwark Board", "Siege Board"]:
-		var pc := _player(_piece("Tide Mail"), _piece(board))
-		pc.links.signature(1)   # what a later core will call
-		check(pc.barrier > 0.0 or pc.links.start() > 0.0, board)
+		for core in ["Bark Plate", "Tide Mail", "Cinder Coat", "Storm Harness", "Gloam Shroud", "Bloodrust Cage"]:   # step 732: all six have one
+			var pc := _player(_piece(core), _piece(board))
+			pc.links.signature(1)
+			check(pc.barrier > 0.0 or pc.links.start() > 0.0, "%s with %s" % [core, board])
 	var src := FileAccess.get_file_as_string("res://scripts/player/link_play.gd")
 	var boards := src.substr(src.find("# --- The boards"))
-	check(not boards.contains("\"Bloodrust Cage\""), "no board names a core")
+	for core in ["Bark Plate", "Tide Mail", "Cinder Coat", "Storm Harness", "Gloam Shroud", "Bloodrust Cage"]:
+		check(boards != "" and not boards.contains('"%s"' % core), "no board names the %s" % core)
 
 
 func test_every_old_perk_still_loads() -> void:
@@ -323,13 +324,14 @@ func test_the_card_says_its_own_numbers() -> void:
 	for fam in Tuning.ARMOR_LINK:
 		var words := ArmorLinks.text(_piece(fam))
 		check(words != "" and not words.contains("{"), fam)
-	check(not _piece("Tide Mail").describe().contains("ignature"), "a family without one says nothing")
 
 
 func test_the_card_says_when_it_does_nothing() -> void:
 	var blade := SliceContent.weapon("Longblade")
 	eq(ArmorLinks.idle(_piece("Siege Board"), _piece("Bark Plate"), blade), [])
-	check(ArmorLinks.idle(_piece("Siege Board"), _piece("Tide Mail"), blade)[0].contains("Tide Mail has no signature"), "no signature yet")
+	eq(ArmorLinks.idle(_piece("Siege Board"), _piece("Tide Mail"), blade), [], "step 732: every core has a signature")
+	check(ArmorLinks.idle(_piece("Siege Board"), null, blade)[0].contains("no core"), "no core, no signature")
+	check(ArmorLinks.idle(_piece("Cinder Coat"), null, SliceContent.weapon("Rifle"))[0].contains("charged shots"), "a gun has no finisher")
 	check(ArmorLinks.idle(_piece("Bloodrust Cage"), null, SliceContent.weapon("Staff"))[0].contains("Staff"), "a staff lets a spell go")
 	check(ArmorLinks.idle(_piece("Bulwark Board"), _piece("Bark Plate"), SliceContent.weapon("Rifle"))[0].contains("charged shot"), "a gun")
 	check(ArmorLinks.idle(_piece("Bark Plate"), null, blade, true)[0].contains("tree"), "a tree without wards")

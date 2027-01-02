@@ -1,6 +1,6 @@
 ---
 name: patch-video
-description: Write EvoShard patch notes and turn them into a narrated video, with the cold rival voice reading them over in-game footage of each change, game sound far below the voice (tools/patch_video/). Use for "make the patch notes / a patch notes video", "read the notes in the rival voice", or redoing a line or shot of one.
+description: Write EvoShard patch notes and turn them into a narrated video, with a saved voice (Alfred the butler, or the cold rival) reading them over in-game footage of each change, game sound far below the voice (tools/patch_video/). Use for "make the patch notes / a patch notes video", "read the notes in the rival voice", or redoing a line or shot of one.
 ---
 
 # Patch notes video
@@ -16,7 +16,9 @@ about an hour, most of it recording in the background.
 
 ## 2. The script (`<project>/script.json`)
 A project is a folder outside the repo. Format: the head of `tools/patch_video/narrate.py`.
-- The voice: a cold, clipped rival who thinks the listener is slow. Facts first; **about one jab per chapter**, 2-5 words.
+- **Which voice: "Alfred" is the saved voice `butler`**, a dry British butler: pass `--voice butler` (the default is `rival`, a different character). If the owner names neither, use
+  the last video's. Each needs a script of its own manner: the butler is courteous, understated, with dry asides; lines for one read wrongly in the other.
+- The rival: cold, clipped, thinks the listener is slow. Facts first; **about one jab per chapter**, 2-5 words.
 - **A jab stays in the same line as the sentence it answers**; said alone, or after a list of stubs, it comes out flat.
 - Lines of 1-3 sentences, 5-25 words. No one-word sentences in a row ("Shatter. Conduct."): make them one sentence.
 - Give every jab `alt` spellings that move the pause ("How... generous."). Write numbers as words. Spell odd names as they sound if a take gets one wrong.

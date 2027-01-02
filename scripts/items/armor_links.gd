@@ -9,7 +9,8 @@ const STAT := ["HP", "MP", "STR", "DEF", "SPI", "WIS", "SPD"]
 
 
 ## What the key stat raises, for the card.
-const ROLLS := {"Bark Plate": "the ward and its limit", "Bloodrust Cage": "the harder blow and the Bleed", "Bulwark Board": "the blow", "Siege Board": "the blow"}
+const ROLLS := {"Bark Plate": "the ward and its limit", "Tide Mail": "the extra damage", "Cinder Coat": "the searing", "Storm Harness": "the bolt", "Gloam Shroud": "the venom",
+	"Bloodrust Cage": "the harder blow and the Bleed", "Bulwark Board": "the blow", "Siege Board": "the blow"}
 
 
 static func has(family: String) -> bool:
@@ -50,16 +51,20 @@ static func value(g: GearItem, key: String) -> float:
 	return num(g.armor.family, key) * strength(g)
 
 
-## Bloodrust's half is BuildEvents rules; the rest needs LinkPlay.
+## Bloodrust's half and what the Tide Mail's catch is worth are BuildEvents rules; the rest needs LinkPlay.
 static func rules_for(core: GearItem) -> Array:
-	if not of(core) or core.armor.family != "Bloodrust Cage":
-		return []
 	var B := BuildEvents
-	var out: Array = [
-		{"mod": B.MOD_CHARGE_COST, "v": num("Bloodrust Cage", "cost")},
-		{"mod": B.MOD_HIT_DMG, "v": value(core, "v"), "conds": [{"k": "charged"}]},
-		{"trigger": B.CHARGED, "conds": [{"k": "unblocked"}], "effect": {"kind": "apply_status", "status": Enums.Status.BLEED, "add_stack": false,
-			"share": value(core, "bleed")}}]
+	var out: Array = []
+	match core.armor.family if of(core) else "":
+		"Tide Mail":
+			for m in [B.MOD_HIT_DMG, B.MOD_SPELL_DMG]:
+				out.append({"mod": m, "v": value(core, "v"), "conds": [{"k": "caught"}]})
+		"Bloodrust Cage":
+			out = [
+				{"mod": B.MOD_CHARGE_COST, "v": num("Bloodrust Cage", "cost")},
+				{"mod": B.MOD_HIT_DMG, "v": value(core, "v"), "conds": [{"k": "charged"}]},
+				{"trigger": B.CHARGED, "conds": [{"k": "unblocked"}], "effect": {"kind": "apply_status", "status": Enums.Status.BLEED, "add_stack": false,
+					"share": value(core, "bleed")}}]
 	for r in out:
 		r["source"] = SOURCE
 	return out
@@ -82,6 +87,18 @@ static func text(g: GearItem) -> String:
 		"Bloodrust Cage":
 			return "Your charged blows cost %s of your HP (never your last), hit %s harder and make enemies Bleed (%s of a full Bleed)." % [
 				_pc(num(f, "cost")), _pc(value(g, "v")), _pc(value(g, "bleed"))]
+		"Tide Mail":
+			return "A parry catches the attacker and every enemy within %s m: dragged in by %s m, Chilled, and for %s s you hit them %s harder, spells too. A boss is caught, not dragged." % [
+				_n(num(f, "radius")), _n(num(f, "pull")), _n(num(f, "secs")), _pc(value(g, "v"))]
+		"Cinder Coat":
+			return "Your finishers, charged blows and charged shots sear what they hit: %s of the blow again over %s s, which no reaction uses up, and a Burn (%s of a full one)." % [
+				_pc(value(g, "v")), _n(num(f, "secs")), _pc(Tuning.LINK_STATUS)]
+		"Storm Harness":
+			return "Every %s blow, shot or spell that lands calls a lightning bolt: %s of all the damage those %d dealt, half of it again on one more enemy within %s m. Both are Shocked." % [
+				_nth(f), _pc(value(g, "v")), int(num(f, "every")), _n(num(f, "radius"))]
+		"Gloam Shroud":
+			return "Every %s blow, shot or spell that lands leaves venom: %s of all the damage those %d dealt, over %s s, which no reaction uses up, and a stack of Poison (%s of a full one)." % [
+				_nth(f), _pc(value(g, "v")), int(num(f, "every")), _n(num(f, "secs")), _pc(Tuning.LINK_STATUS)]
 		"Bulwark Board":
 			return "When your core's signature goes off you gain a ward worth %s of your HP (a parry: %s), up to %s. Your finisher or charged blow spends ward, up to %s of your HP: %s harder for each 1%%." % [
 				_pc(num(f, "v")), _pc(num(f, "v") * two), _pc(num(f, "cap")), _pc(num(f, "spend")), _pc(value(g, "per") * 0.01)]
@@ -105,19 +122,27 @@ static func idle(g: GearItem, core: GearItem, w: WeaponDef, no_ward := false) ->
 		return out
 	var f := g.armor.family
 	if g.armor.slot == ArmorDef.Slot.BOARD and not of(core):
-		out.append("%s: only %s have one so far." % ["Your %s has no signature" % core.armor.family if core != null else "You wear no core",
-			" and ".join(signature_cores())])
+		out.append("You wear no core: nothing sets it off.")
+	var gun := w != null and w.ranged and not w.uses_wisdom()
+	if gun and f == "Cinder Coat":
+		out.append("Your %s has no finisher: only its charged shots sear." % w.family)
+	if w != null and w.charges_spells and f == "Cinder Coat":
+		out.append("With your %s a held attack lets a spell go: only your finishers sear." % w.family)
 	if no_ward and f in ["Bark Plate", "Bulwark Board"]:
 		out.append("Your tree never lets you hold a ward.")
 	if w != null and w.charges_spells and f in ["Bloodrust Cage", "Siege Board"]:
 		out.append("With your %s a held attack lets a spell go: that is no charged blow, so it hits no harder." % w.family)
-	if w != null and w.ranged and not w.uses_wisdom() and f == "Bulwark Board":
+	if gun and f == "Bulwark Board":
 		out.append("Your %s has no finisher: only its charged shot spends the ward." % w.family)
 	return out
 
 
-static func signature_cores() -> Array:
-	return Tuning.ARMOR_LINK.keys().filter(func(f): return SliceContent.armor(f).slot == ArmorDef.Slot.CORE)
+static func _nth(family: String) -> String:
+	return "%dth" % int(num(family, "every"))
+
+
+static func _n(v: float) -> String:
+	return str(snappedf(v, 0.1)).trim_suffix(".0")
 
 
 static func _pc(v: float) -> String:
