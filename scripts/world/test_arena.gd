@@ -2175,20 +2175,19 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			hud.message("The Sluiceguard falls. Something glints where it stood.", 5.0)
 		"Gloam Matriarch":
 			# Step 157 (GDD 18), as the Leviathan: her kill and sac counters, an Epic or better on the
-			# first clear, a Prime Heart, and a second one and one more roll for a burst sac.
+			# first clear, a Prime Heart (pay_heart), and one more roll for a burst sac.
 			var gm := e as GloamMatriarch
 			progress.add_kill(&"gloam_matriarch")
 			if gm.sac_broken:
 				progress.add_kill(&"sac_burst")
 			if DungeonRun.is_first_clear(progress, BlightrootHollow.ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"gloam_matriarch", gm.sac_broken)
 			if gm.sac_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Gloam Matriarch sinks into the mud. A portal opens.", 6.0)
+			hud.message("The Gloam Matriarch sinks into the mud. A portal opens." + heart, 6.0)
 		"Solarch":
 			# Step 329 (R4-16), as the Matriarch: the kill and mane counters, an Epic or better on the sanctum's first
 			# clear, the Sun seal (the citadel's door counts three), the Sunlens, and one more roll for a broken corona.
@@ -2201,53 +2200,49 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"mane_broken")
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			drop_item(at, {"type": "material", "item": Tuning.SUN_SEAL, "name": "Sun Seal", "color": Color(1.0, 0.8, 0.35)})
-			drop_item(at, Materials.heart_drop())
-			if so.is_mane_broken:
-				drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"solarch", so.is_mane_broken)
 			var sun_def := current_def().dungeon("sun")
 			if sun_def != null and sun_def.seal_flag != &"":
 				progress.quests_done[sun_def.seal_flag] = true
 			hud.boss = null
-			hud.message("The Solarch's corona gutters out. The Sun seal is yours.", 6.0)
+			hud.message("The Solarch's corona gutters out. The Sun seal is yours." + heart, 6.0)
 			if dungeon is DawnSanctum:
 				(dungeon as DawnSanctum).grant_sunlens(player)
 		"Specimen Zero":
 			# Step 247 (R3-16) and 258 (R3-17), as the Matriarch: the kill and array counters, an Epic or better on
-			# the Crucible's first clear, a Prime Heart, and a second one and one more roll for a broken array.
+			# the Crucible's first clear, a Prime Heart (pay_heart), and one more roll for a broken array.
 			# (Uniques roll below, as every boss's; records and goals read the counters and the clear.)
 			var sz := e as SpecimenZero
 			progress.add_kill(&"specimen_zero")
 			if DungeonRun.is_first_clear(progress, AetherworksField.CRUCIBLE_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"specimen_zero", sz.is_array_broken)
 			if sz.is_array_broken:
 				progress.add_kill(&"array_broken")
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("Specimen Zero collapses in its harness. A portal opens.", 6.0)
+			hud.message("Specimen Zero collapses in its harness. A portal opens." + heart, 6.0)
 		"Astrarch":
 			# Step 331 (R4-20), as Specimen Zero: the kill and crown counters, the Star seal (the Starfall Sanctum's
 			# `quests_done` flag, which opens the citadel's door with the other two), an Epic or better on the first clear,
-			# and a Prime Heart (a second one and one more roll for a broken crown). Its uniques roll below.
+			# and a Prime Heart (pay_heart; one more roll for a broken crown). Its uniques roll below.
 			var ar := e as Astrarch
 			progress.add_kill(&"astrarch")
 			if DungeonRun.is_first_clear(progress, SkyreachField.STARFALL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
 			progress.quests_done[SkyreachField.SEAL_STARFALL] = true
 			drop_item(at, {"type": "material", "item": Tuning.STAR_SEAL, "name": "Star Seal", "color": Color(1.0, 0.9, 0.6)})
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"astrarch", ar.crown_broken)
 			if ar.crown_broken:
 				progress.add_kill(&"astrarch_crown")
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens.", 6.0)
+			hud.message("The Astrarch falls, and the Star seal is yours. A portal opens." + heart, 6.0)
 		"Zenith Sovereign":
 			# Step 334 (R4-22) the kill and gem counters; step 340 (R4-24) the rewards, as the Royals': an Epic or better on
-			# the citadel's first clear, a Prime Heart (a second and one more roll for the crown broken, all three gems).
+			# the citadel's first clear, a Prime Heart (pay_heart; one more roll for the crown broken, all three gems).
 			# Its uniques and Blightseeds roll below. The mode chain is R4-26's.
 			var zs := e as ZenithSovereign
 			progress.add_kill(&"zenith_sovereign")
@@ -2259,14 +2254,13 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				progress.add_kill(&"sovereign_crownless")
 			if DungeonRun.is_first_clear(progress, SkyreachField.CITADEL_ID) and not drops.is_empty():
 				drops[0] = LootRoller.bump(rng, drops[0], Enums.Rarity.EPIC)
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"zenith_sovereign", crownless)
 			if crownless:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			if dungeon != null and dungeon.has_method("open_portal"):
 				dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Zenith Sovereign falls, and the orrery stills.", 6.0)
+			hud.message("The Zenith Sovereign falls, and the orrery stills." + heart, 6.0)
 		"Lunarch":
 			# Step 330 (R4-18), as the Royals: its kill and disk counters, the Moon seal (the citadel reads the three),
 			# an Epic or better on the first clear, and one more roll for a broken moon-disk.
@@ -2279,13 +2273,12 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 			progress.quests_done[SkyreachField.SEAL_MOONWELL] = true
 			drop_item(at, {"type": "material", "item": Tuning.MOON_SEAL, "name": "Moon Seal",
 				"color": Color(0.7, 0.8, 1.0)})
-			drop_item(at, Materials.heart_drop())
+			var heart := pay_heart(at, &"lunarch", lu.disk_broken)
 			if lu.disk_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens.", 6.0)
+			hud.message("The Lunarch folds its wings and fades. The Moon Seal is yours. A portal opens." + heart, 6.0)
 		"Lode Warden":   # step 435: the Deep's own stand pays the glass, the chest and the way up (DeepDungeon._win)
 			progress.add_kill(&"lode_warden")
 			if (e as LodeWarden).lamps < LodeWarden.LAMPS:
@@ -2313,14 +2306,21 @@ func _pay_story(e: Enemy, at: Vector3, drops: Array) -> void:
 				var pl := SliceContent.first_prime(progress)
 				drop_item(at, {"type": "gear", "item": pl, "name": pl.full_name(),
 					"color": Color(1.0, 0.85, 0.3)})
-			drop_item(at, Materials.heart_drop())
-			# Its crown broken (GDD 18): a second Prime Heart and one more roll.
+			var heart := pay_heart(at, &"spire_leviathan", (e as SpireLeviathan).crown_broken)
+			# Its crown broken (GDD 18): one more roll.
 			if (e as SpireLeviathan).crown_broken:
-				drop_item(at, Materials.heart_drop())
 				drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 			dungeon.open_portal()
 			hud.boss = null
-			hud.message("The Spire Leviathan sinks into the dark water. A portal opens.", 6.0)
+			hud.message("The Spire Leviathan sinks into the dark water. A portal opens." + heart, 6.0)
+
+
+## Drops a main boss's Prime Heart if this kill earns one (`Materials.heart_due`); otherwise returns what its message adds.
+func pay_heart(at: Vector3, boss: StringName, part_broken: bool) -> String:
+	if not Materials.heart_due(progress, boss, part_broken):
+		return Materials.no_heart_text(boss)
+	drop_item(at, Materials.heart_drop())
+	return ""
 
 
 ## Step 425 (GDD 11): the same boss as an Aether Fault's Warden: its counters and cores, one more roll for its broken part, and
@@ -2332,16 +2332,20 @@ func _pay_warden(e: Enemy, at: Vector3, drops: Array) -> void:
 	var counts := not e is Knellborn or int(progress.kills.get(key, 0)) > 0
 	if counts:
 		progress.add_kill(key)
-	var core: Dictionary = UnderTrip.shard(e.level) if e is Knellborn else {"type": "material"}.merged(w.core)
-	drop_item(at, core)
-	if e.get(w.part) == true:
+	var broken: bool = e.get(w.part) == true
+	var heart := ""
+	if e is Knellborn:
+		for i in 2 if broken else 1:
+			drop_item(at, UnderTrip.shard(e.level))
+	else:
+		heart = pay_heart(at, key, broken)
+	if broken:
 		if counts:
 			progress.add_kill(w.counter)
-		drop_item(at, core.duplicate())
 		drops.append_array(loot.roll_drops(rng, "chest", e.level, _run_mode(), e.overload).slice(0, 1))
 	dungeon.open_portal()
 	hud.boss = null
-	hud.message("%s A portal opens." % w.falls, 6.0)
+	hud.message("%s A portal opens.%s" % [w.falls, heart], 6.0)
 
 
 ## Shards split into a few crystals; gold is one coin pile. A `spill` (an event's pay, step 721) is a heap you can see: more

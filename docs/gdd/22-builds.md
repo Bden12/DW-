@@ -297,7 +297,7 @@ new layout refunds every form-tree shard. Content, the radial page and balance a
 - +3, +6 and +10 each offer **2 family-specific effects**; you choose one. **Settled in step 160 (row B9).**
   Every weapon type's six options are distinct (`PrimeEffects`, scripts/items/prime_effects.gd; "family" = weapon type, as
   GDD 04 had it). Option 1 of each tier is a B2 rule (`{trigger, every, chance, conds, effect, source: &"prime"}`, registered with
-  the chips' rules in `_sync_chip_rules`); option 0 is the old effect, unchanged: every 4th attack, +20% crit damage, the bigger version.
+  the chips' rules in `_sync_chip_rules`); option 0 is the old effect: every 4th attack, crit damage (+40% since step 727), the bigger version.
   The pick is `GearItem.prime_choice` (−1 / 0 / 1 per tier; saved as `prime_choice`, read with a default, so every Prime that
   existed before keeps its old effects and nothing is charged). **Forge:** under the weapon, one line per unlocked tier; the
   first pick of a tier is free, each later switch costs gold (`Tuning.PRIME_SWITCH_FEE` 400 / 1000 / 2500). The +10 "grows

@@ -1962,10 +1962,11 @@ func _prime_melee(mult: float) -> void:
 		Enums.WeaponType.SLASH:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
 			var sz: Array = Tuning.PRIME_WAVE_SIZE.get(weapon.family, Tuning.PRIME_WAVE_SIZE_DEFAULT)
+			var seen := {}   # step 727: up close all three waves meet one enemy; only the first lands in full
 			for a in angles:
 				var dir := forward().rotated(Vector3.UP, deg_to_rad(a))
 				var wave := Projectile.fire(get_parent(), global_position + Vector3(0, 0.9, 0) + dir * 0.6, dir, 22.0, sz[0],
-					func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER),
+					func(t: Combatant): _prime_wave_hit(t, mult, seen),
 					Color(1.0, 0.85, 0.5), true, 0.45)
 				wave.hit_radius = sz[1]
 				ShotFx.attach(wave, dir, "wind_wave", _shot_element(), sz[2])
@@ -1995,6 +1996,12 @@ func _prime_melee(mult: float) -> void:
 					weapon_strike(enemy, mult * Tuning.PRIME_QUAKE_POWER[big], false)
 		Enums.WeaponType.CAST:
 			_call_star(Tuning.PRIME_STAR_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
+
+
+func _prime_wave_hit(t: Combatant, mult: float, seen: Dictionary) -> void:
+	var again := seen.has(t.get_instance_id())
+	seen[t.get_instance_id()] = true
+	weapon_strike(t, mult * Tuning.PRIME_WAVE_POWER * (Tuning.PRIME_WAVE_AGAIN if again else 1.0))
 
 
 ## Cast's Prime (step 536): a star falls on whoever the blow was meant for, wherever they have got to, and bursts. It comes from above, so
@@ -2323,17 +2330,17 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
 	var pellets := weapon.pellets
 	var spread := weapon.spread_degrees
-	if _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0:
-		pellets = maxi(pellets, 1) * 3
-		spread = maxf(spread, 20.0)
 	var tier := _prime_tick()
+	var relic_split := _relic_is(RelicDef.Effect.SPLIT_SHOT) and _shots_fired % relic.every_n == 0
+	pellets = PrimeUpgrade.rounds(pellets, relic_split, tier >= 3)
+	if relic_split:
+		spread = maxf(spread, 20.0)
 	var radius := weapon.blast_radius * blast_mult()
 	if tier >= 1:
 		prime_procs += 1
 		force_pierce = true
 		radius *= Tuning.PRIME_BLAST_GROWTH          # a Blast round bursts wider instead
 	if tier >= 3:
-		pellets = maxi(pellets, 1) * 3
 		spread = maxf(spread, 15.0)
 	if mult > 1.0:
 		radius *= 1.25                                # a charged shell bursts wider too
@@ -2351,6 +2358,7 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			force_pierce = true
 			mult *= Tuning.RIFLE_SPECIAL_POWER
 		_shake(0.2)
+	var heavy := Tuning.PRIME_RIFLE_POWER if tier >= 1 and fam == "Rifle" else 1.0   # step 727: the middle round's
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
 	if special and fam == "Rifle":
@@ -2386,9 +2394,11 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			if weapon.lob:
 				blast_round.show_landing(radius)
 		else:
+			@warning_ignore("integer_division")
+			var power := mult * (heavy if i == pellets / 2 else 1.0)
 			var gun_round := Projectile.fire(get_parent(), from, dir, weapon.projectile_speed, weapon.reach,
 				func(t: Combatant):
-					_land_round(pull, _gun_hit.bind(t, mult, dir, special))
+					_land_round(pull, _gun_hit.bind(t, power, dir, special))
 					if _relic_is(RelicDef.Effect.RICOCHET) and not (special and fam == "Handcannon"):
 						_ricochet(t, mult * relic.power, relic.every_n, [t])
 					if special and fam == "Handcannon":

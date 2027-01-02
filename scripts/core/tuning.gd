@@ -1340,12 +1340,15 @@ const CURIO_PREMIUM := 2.5
 const CURIO_EPIC_CHANCE := 0.25
 const PRIME_EVERY_N := 4                      # +3 / +10 effects fire on every 4th attack
 const PRIME_WAVE_POWER := 0.8                 # Slash wave, × the hit's multiplier
+const PRIME_WAVE_AGAIN := 0.25                # step 727: what the +10's other waves do to an enemy one of the three has hit
+const PRIME_SPLIT := 3                        # +10 of a gun: that shot fires three rounds (PrimeUpgrade.rounds)
+const PRIME_RIFLE_POWER := 1.6                # Rifle +3: its rounds all pierce, so its 4th shot hits harder instead (step 727)
 ## Prime slash wave size by family: [range m, hit half-width m, drawn size x]. Greatblade is the biggest.
 const PRIME_WAVE_SIZE := {"Longblade": [12.0, 0.9, 1.6], "Greatblade": [15.0, 1.4, 2.4]}
 const PRIME_WAVE_SIZE_DEFAULT := [11.0, 0.8, 1.4]
 const PRIME_QUAKE_POWER := [0.6, 1.0]         # Blunt shockwave at +3 / +10
 const PRIME_QUAKE_RADIUS := [3.5, 5.0]
-const PRIME_CRIT_DMG := 0.2                   # +6: +20% crit damage
+const PRIME_CRIT_DMG := 0.4                   # +6: +40% crit damage (20% until step 727: 1-3% more damage, a tier nobody felt)
 const PRIME_SPIKE_RANGE := [12.0, 18.0]       # Pierce spike at +3 / +10
 const PRIME_SPIKE_POWER := [0.8, 1.2]
 const PRIME_AFTERSHOCK_RADIUS := [3.0, 4.5]   # Crush aftershock where the head landed

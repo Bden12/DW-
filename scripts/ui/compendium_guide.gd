@@ -411,7 +411,7 @@ static func _where(c: Dictionary) -> Dictionary:
 		["Disks", "The Disk Shop. You can hold %d of each." % p.inventory.disk_max(&"hp_disk_a")],
 		["Sapstones", "Sap left over from a gate siege, or the Forge's stock for gold."],
 		["Weapon Parts", "Dismantle any weapon. Higher grades and rarities give more."],
-		["Prime Hearts", "Any main boss, and a second one if you break its part."],
+		["Prime Hearts", "A main boss, one a kill: the first time you beat it, then whenever you break its part."],
 		["A new look", "Goals, jobs and Challenge Runs (see Coats and trophies)."]])
 	var rel := RelicDef.owned_list(SliceContent.relics(), p).size()
 	b += B.example(["You own %d of %d relics, %d targeted chest%s and %d respec stone%s." % [rel, SliceContent.relics().size(), BuildTargets.chests(p), _s(BuildTargets.chests(p)), PassiveTree.respec_stones(p), _s(PassiveTree.respec_stones(p))]])
@@ -454,7 +454,7 @@ const WORDS := [
 	["Overload", "The endless ladder above Nightmare. Also a reaction of the same name.", "endgame", "Overload"],
 	["Parry", "A guard pressed just as the blow lands.", "damage", "Guard and parry"],
 	["Prime", "A rare weapon the Forge can raise level by level.", "gear", "Prime gear"],
-	["Prime Heart", "What a main boss drops. Four of a Prime weapon's levels need one.", "craft", "Forge: Prime upgrades"],
+	["Prime Heart", "A main boss drops one the first time, then whenever you break its part. Four of a Prime weapon's levels need one.", "craft", "Forge: Prime upgrades"],
 	["Rarity", "The colour and pips: how good a piece's rolls are.", "gear", "Item rarity and grades"],
 	["Reaction", "What two different statuses do when they meet on an enemy.", "status", "Reactions"],
 	["Relic", "A worn item that changes what your attacks do.", "gear", "Relics for one weapon type"],

@@ -75,6 +75,8 @@ Each item roll that comes out **below Legendary** adds +0.007 to a hidden Legend
 **Boss uniques (step 206):** besides materials, each boss can drop its own unique relics; see GDD 06 Relics.
 
 Every main boss drops the same material, a **Prime Heart**, used for Prime upgrades and Imprints (step 706; a core of its own for each boss before).
+**At most one a kill (step 727, the owner: "a bit more rare"):** the first kill of each of the seven on a save always pays one; every later kill only with its part broken (`Materials.heart_due`, `HEART_PARTS`), and the kill's message says so when it pays none.
+Fault Wardens follow the same rule. The part's extra loot roll is unchanged.
 
 ## Blightseeds
 The rare, typed materials used for corruption. They drop only from bosses of level 50 or higher on Hard or harder, and are never guaranteed (6–25%). See [11 · Endgame](11-endgame.md#blightseeds-where-they-come-from).
