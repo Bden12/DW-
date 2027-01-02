@@ -1766,7 +1766,7 @@ const ARMOR_RES_MULT := [1.0, 1.4, 1.9, 2.5, 3.2, 4.0, 5.0]
 const ARMOR_HASTE := [0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.12]
 ## Step 507: a family's built-in bonus (ArmorDef.bonus): a share by grade, and how the item page says it.
 const ARMOR_BONUS := {
-	&"crit": {"v": [0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10], "text": "Crit chance +%d%%"},
+	&"crit": {"v": [0.02, 0.02, 0.03, 0.03, 0.04, 0.04, 0.05], "text": "Crit chance +%d%%"},
 	&"status_secs": {"v": [0.10, 0.11, 0.12, 0.13, 0.14, 0.15, 0.16], "text": "Statuses you apply last +%d%% longer"},
 	&"charge": {"v": [0.08, 0.09, 0.10, 0.12, 0.14, 0.16, 0.18], "text": "Charging +%d%% faster"},
 	&"aim_speed": {"v": [0.20, 0.20, 0.20, 0.20, 0.20, 0.20, 0.20], "text": "Moving while aiming +%d%%"},
@@ -1790,7 +1790,7 @@ const PERK := {
 	&"still_water": {"v": 2.0},                              # MP regen multiplier
 	&"riptide": {"v": 0.3, "secs": 4.0},                     # next blow +30%, unblockable, within 4 s
 	&"cleansing_flow": {"v": 0.5},                           # debuff duration multiplier
-	&"kindle": {"v": 1.0},                                   # chance a finisher hit burns
+	&"kindle": {"v": 0.5},                                   # the signature's searing +50% (step 732: was a sure Burn on finishers, now the Coat's own)
 	&"flashpoint": {"v": 0.3},                               # +30% on heavy blows vs burning enemies
 	&"overheat": {"v": 0.15},                                # +15% to bosses and mini-bosses
 	&"firebrand": {"v": 1.0},                                # chance a crit Weakens
@@ -1803,7 +1803,7 @@ const PERK := {
 	&"bulwark_stance": {"held": 1.0, "cd": 3.0},             # guard up 1 s: a blow (or a guard break) is held, attacker Exposed
 	&"deep_roots": {"v": 0.08, "stacks": 3, "every": 1.5},   # still 1.5 s per stack: -8% damage each
 	&"groundbreaker": {"radius": 3.5, "stun": 0.8},          # a charged blow's shockwave knocks down
-	&"undertow": {"radius": 5.0, "pull": 2.5},               # a parry drags enemies in and Chills them
+	&"undertow": {"radius": 2.5, "pull": 2.5, "secs": 3.0},   # added to the signature's reach, drag and hold (step 732: was the drag and Chill, now the Mail's own)
 	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow; a finisher or charged blow (a gun: every 5th shot) spends it, a hit on you puts it out (step 723)
 	&"ember_trail": {"secs": 4.0, "every": 0.35, "life": 2.0, "radius": 1.1},   # after a kill, embers burn
 	# Step 133: Sage (spells) and Bulwark (health) boards
@@ -1846,9 +1846,14 @@ const PERK := {
 const ARMOR_LINK := {
 	"Bark Plate": {"stat": Enums.Stat.DEF, "v": 0.03, "cap": 0.09},                    # ward from a guarded blow, and the most it holds
 	"Bloodrust Cage": {"stat": Enums.Stat.HP, "cost": 0.05, "v": 0.15, "bleed": 0.33},  # a charged blow's price, +damage, share of a full Bleed
+	"Tide Mail": {"stat": Enums.Stat.SPI, "v": 0.20, "secs": 5.0, "radius": 5.0, "pull": 2.5},   # step 732: +damage from you to what a parry caught, how long, how far it reaches and drags
+	"Cinder Coat": {"stat": Enums.Stat.STR, "v": 0.25, "secs": 3.0},                      # share of a finisher or charged blow it deals again, over secs
+	"Storm Harness": {"stat": Enums.Stat.SPD, "every": 5, "v": 0.14, "leap": 0.5, "radius": 7.0},   # blows between two bolts, a bolt's share of what they dealt, the leap's share of the bolt, how far it goes
+	"Gloam Shroud": {"stat": Enums.Stat.HP, "every": 5, "v": 0.16, "secs": 6.0},          # share of what the blows dealt that the venom deals again, over secs
 	"Bulwark Board": {"stat": Enums.Stat.DEF, "v": 0.04, "cap": 0.12, "spend": 0.08, "per": 7.0, "roll": 0.75},   # ward a signature, its room, the most a blow spends, +damage for each 1.0 of max HP spent; its rolls count for more, as it only pays on finishers and charged blows
 	"Siege Board": {"stat": Enums.Stat.STR, "fill": 0.20, "v": 0.15},                  # share of a charge a signature fills, +damage of that blow
 }
+const LINK_STATUS := 0.33      # how much of a full Burn or Poison a signature leaves beside its own damage (a reaction it sets off is whole)
 const LINK_PER_ROLL := 0.45    # what an average roll adds, unless the row has its own "roll"
 const LINK_ROLL_MAX := 1.0
 const LINK_PARRY := 2.0        # a parry is worth this many signatures (and is the most Siege holds)
@@ -2013,6 +2018,13 @@ const PRICE_CHIP := [150, 900, 4000, 12000]
 ## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
 ## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
 const SHOP_TOP_GRADE := Enums.Grade.GAMMA
+## Step 731 (owner): the Arms Dealer and the Armory are a gamble. You pick the piece, the rarity rolls when you pay (`Shop.roll`),
+## any of the five on any mode. Chance in % by Rarity, a shade under a plain drop's (RARITY_WEIGHTS); no bad-luck protection.
+const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
+## The price of a try, x the grade's Common price, by grade. Alpha stays at 1 (a new player's first swap of weapon). At Gamma
+## a try is 1,800-1,950 gold: a Hard clear (~35,000) is about 19 tries, 1 in 3.6 of them Rare or better; the average piece sells for under a
+## quarter of its price, so buying to sell always loses (test_step731).
+const GAMBLE_PRICE := [1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).

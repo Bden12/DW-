@@ -21,6 +21,8 @@ extends SceneTree
 ##       pairs (step 724): the four AL3 pairs bare, and each with one key-stat affix on its core, its board, both, and as many as it takes, instead of the perk rows. pairs=bare: no affixes at all. pairs=all: all 36 pairs, no perks.
 ##       foe=guard|parry (step 724): every FOE_EVERY s the stage's middle regular lands a plain blow that you guard or parry, for GUARD_SECS of not hitting (every third is twice as hard and hits you);
 ##       `lost` is then the share of your HP those blows and your own prices took in a minute. Pair it with `boss`: a parried regular is stunned for good here.
+##       rolls=2 | rolls=1:0 (step 732): that many average key-stat affixes, and no others, on every core and board (or core:board), with pairs=all. foes=5: a pack of five in front of
+##       you, their damage added up. play=cast: spells whenever one is ready, blows between (use form=ashveil kind=caster). `parry` alone is foe=parry.
 ##       A hit looks at every enemy, so many fights in one world are slow: run it as `part=1/3` ... `part=3/3` side by side (about 80 s).
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -58,6 +60,8 @@ var bare := false
 var every := false
 const FOE_EVERY := 3.0
 const GUARD_SECS := 0.35
+var rolls: Array = []   # ARMOR: key-stat affixes on [core, board] (step 732)
+var foes := 1           # ARMOR: enemies in front of each player (step 732)
 var fill := ""          # ARMOR: the chip family in every core and board socket
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
@@ -104,8 +108,15 @@ func _go() -> void:
 	bare = opt.get("pairs", "") == "bare"
 	every = opt.get("pairs", "") == "all"
 	fill = opt.get("chips", "")
+	foes = int(opt.get("foes", "1"))
+	seeds = int(opt.get("seeds", "3"))
+	if opt.has("rolls"):
+		var n: PackedStringArray = String(opt.rolls).split(":")
+		rolls = [int(n[0]), int(n[-1])]
 	neutral = "neutral" in opt
 	seed(369)
+	Sfx.enabled = false
+	FxKit.enabled = false   # nobody looks (step 732): half the time of a pack
 	# Timers land most hits, and they run after _process; a tween runs after them. Without it a freeze slips into the next tick and shifts
 	# every other fight's rhythm (the `both` column moved by a third).
 	create_tween().tween_method(_thaw, 0.0, 1.0, 1.0e6)
@@ -149,6 +160,8 @@ func _go() -> void:
 		for c in cells:
 			var pc: PlayerController = c.pc
 			pc.global_position = c.at
+			for i in c.pack.size():   # Tide drags them in, a heavy round shoves them
+				c.pack[i].global_position = c.spots[i]
 			pc.look_at(c.enemy.global_position, Vector3.UP)
 			c["lost"] = float(c.get("lost", 0.0)) + maxf(0.0, pc.max_hp * hp_at - pc.hp) / pc.max_hp if t > step * 1.5 else 0.0
 			pc.hp = pc.max_hp * hp_at
@@ -234,9 +247,10 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	var at := Vector3(60.0 * cells.size(), 0.0, 0.0)
 	e.global_position = at
 	e.set_physics_process(false)
+	_still(e)
 	var c := {"stage": s, "tier": tier, "p": p, "enemy": e, "elv": lv, "mid": mid, "hp": e.max_hp, "def": e.stats.spirit if p.equipment.weapon.weapon.uses_wisdom() else e.stats.defense,
 		"blow": e.stats.strength * e.dmg_mult, "hold": 0.0, "held": false,
-		"how": "swing", "casts": 0, "dry": -1.0, "charging": -1}
+		"pack": [e], "spots": [at], "how": "swing", "casts": 0, "dry": -1.0, "charging": -1}
 	if neutral:
 		e.stats.resistances.fill(0.0)
 	e.max_hp = POOL
@@ -254,7 +268,29 @@ func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> 
 	c.boss_hp = b.max_hp
 	c.boss_def = b.stats.spirit if pc.weapon.uses_wisdom() else b.stats.defense
 	b.free()
+	for i in range(1, foes if armor else 1):   # two a side of the first, in reach of a swing
+		var o := SliceContent.make_enemy(mid)
+		o.setup(mid, lv, Enums.Variant.NORMAL, 3, s.mode)
+		world.add_child(o)
+		var side := deg_to_rad(24.0 * ((i + 1) / 2) * (1 if i % 2 == 1 else -1))
+		var spot: Vector3 = c.at + (at - c.at).rotated(Vector3.UP, side)
+		o.global_position = spot
+		o.set_physics_process(false)
+		if neutral:
+			o.stats.resistances.fill(0.0)
+		o.max_hp = POOL
+		o.hp = POOL
+		_still(o)
+		c.pack.append(o)
+		c.spots.append(spot)
 	cells.append(c)
+
+
+## A training enemy's body never moves: its model and plates needn't work (step 732).
+func _still(e: Enemy) -> void:
+	for n in e.get_children():
+		if n is Node3D and not n is CollisionShape3D:
+			n.process_mode = Node.PROCESS_MODE_DISABLED
 
 
 ## The SPELLS page's seven fights for one stage, all in the same tier's kit. The enemy has no resistances, so a kind that likes fire doesn't
@@ -284,8 +320,7 @@ const STACKS := [
 	[["Bloodrust Cage", &"blood_price"], ["Siege Board", &"breaker"]],
 	[["Bloodrust Cage", &"red_line"], ["Siege Board", &"breaker"]],
 ]
-const KEY := {"Bark Plate": Enums.Stat.DEF, "Bloodrust Cage": Enums.Stat.HP, "Bulwark Board": Enums.Stat.DEF, "Siege Board": Enums.Stat.STR}
-const SEEDS := 3   # fights a row: crits and procs are dice
+var seeds := 3   # fights a row: crits and procs are dice (seeds=1: a quick look)
 
 func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, only: String) -> void:
 	var sets: Array = []
@@ -309,16 +344,18 @@ func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, on
 		for a in SliceContent.ARMOR_FAMILIES.filter(func(x): return SliceContent.armor(x).slot == ArmorDef.Slot.CORE):
 			for b in SliceContent.ARMOR_FAMILIES.filter(func(x): return SliceContent.armor(x).slot == ArmorDef.Slot.BOARD):
 				if only == "" or Array(only.split(",")).any(func(f): return a.begins_with(f) or b.begins_with(f)):
-					sets.append([[a, &""], [b, &""]])
+					sets.append([[a, &""], [b, &""]] if rolls.is_empty() else [[a, &"", rolls[0]], [b, &"", rolls[1]]])
 	var of := part.split("/")
 	for set_ in [PLAIN] + range(sets.size()).filter(func(n): return n % int(of[1]) == int(of[0]) - 1).map(func(n): return sets[n]):
-		for i in SEEDS:
+		for i in seeds:
 			var p := BuildStages.make(s.key, tier, line, kind)
+			if play == "cast":
+				p.tech.values[Enums.WeaponType.CAST] = float(BuildStages.KITS[s.key][tier].tech)
 			for a in set_:
 				BuildPresets.wear(p, a[0], a[1])
 				if a.size() > 2:   # pairs: only key-stat affixes, `a[2]` of them
 					var g: GearItem = p.equipment.core if SliceContent.armor(a[0]).slot == ArmorDef.Slot.CORE else p.equipment.board
-					var key: int = KEY[a[0]]
+					var key: int = ArmorLinks.key_stat(a[0]) if ArmorLinks.has(a[0]) else Enums.Stat.DEF
 					g.affixes = []
 					for k in a[2]:
 						g.affixes.append({"kind": "pct", "key": key, "value": (Tuning.AFFIX_PCT_BASE.hp if key == Enums.Stat.HP else Tuning.AFFIX_PCT_BASE.stat) * Tuning.AFFIX_PCT_GRADE_MULT[g.grade()]})
@@ -332,8 +369,11 @@ func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, on
 			c.pc.rng.seed = 369 + i
 			c.pc.build.rng.seed = 369 + i
 			c.set = set_
+			if play == "cast":
+				c.how = "both"
 			if as_boss:
-				c.enemy.boss_rank = "boss"
+				for o in c.pack:
+					o.boss_rank = "boss"
 
 
 ## Whether a perk can do anything in these fights: one enemy, alone, that never dies or hits back, and nobody walks.
@@ -346,17 +386,17 @@ static func _shows(perk: StringName) -> bool:
 ## dps = damage a second. A perk that needs a kill, a hit taken, a dodge or a run is left out: it would read as its piece's stats alone.
 ## % = of the first row. blows = plain blows survived.
 func _armor() -> void:
-	print("\nARMOR  %s line, %s kit, play=%s, HP held at %d%%%s, %d x %d s a row" % [line, kind, play, roundi(hp_at * 100), ", boss" if as_boss else "", SEEDS, int(SECS)])
+	print("\nARMOR  %s line, %s kit, play=%s, HP held at %d%%%s, %d x %d s a row" % [line, kind, play, roundi(hp_at * 100), ", boss" if as_boss else "", seeds, int(SECS)])
 	var base := 0.0
-	for i in range(0, cells.size(), SEEDS):
-		var row := cells.slice(i, i + SEEDS)
-		var dps := row.map(func(c): return (POOL - c.enemy.hp) / SECS)
-		var mean: float = dps.reduce(func(a, b): return a + b) / SEEDS
+	for i in range(0, cells.size(), seeds):
+		var row := cells.slice(i, i + seeds)
+		var dps := row.map(func(c): return c.pack.reduce(func(sum, o): return sum + POOL - o.hp, 0.0) / SECS)
+		var mean: float = dps.reduce(func(a, b): return a + b) / seeds
 		base = mean if i == 0 else base
 		var pc: PlayerController = row[0].pc
 		var hurt := DamageCalc.physical(0.0, row[0].blow, 0.0, 1.0, pc.stats.defense, 0.0)
 		print("%-58s %7d  %4d%%  (%d-%d)  blows %5.1f" % [" + ".join(row[0].set.map(func(a): return a[0] + (": " + ArmorPerks.display_name(a[1]) if a[1] != &"" else "") + (" +%d" % a[2] if a.size() > 2 and a[2] > 0 else ""))),
-			mean, roundi(mean / base * 100), roundi(dps.min() / base * 100), roundi(dps.max() / base * 100), pc.max_hp / hurt] + ("  lost %3d%% a min" % roundi(row.reduce(func(a, c): return a + c.lost, 0.0) / SEEDS * 60.0 / SECS * 100.0) if foe != "" else ""))
+			mean, roundi(mean / base * 100), roundi(dps.min() / base * 100), roundi(dps.max() / base * 100), pc.max_hp / hurt] + ("  lost %3d%% a min" % roundi(row.reduce(func(a, c): return a + c.lost, 0.0) / seeds * 60.0 / SECS * 100.0) if foe != "" else ""))
 
 
 ## Casts the form's strongest damage spell that is ready. False when there is none (`dry` = the first time MP was the reason).

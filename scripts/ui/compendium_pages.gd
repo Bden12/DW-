@@ -1275,7 +1275,7 @@ static func more_body(id: String, c: Dictionary) -> String:
 				["Job board", "%d small jobs at a time for banked shards; every %dth adds a targeted chest." % [Jobs.SLOTS, Jobs.CHEST_EVERY]],
 				["Records plaque", "Your best time and rank in each dungeon, your Faults and your deepest lampstead."],
 				["Trophy plinth", "Shows a boss you have beaten; pick which one."],
-				["Arms Dealer, Armory", "Plain weapons and armor (no perks, no granted spells)."],
+				["Arms Dealer, Armory", "A gamble for gold: pick the weapon or armor, and its rarity rolls when you pay. %s." % ", ".join(Shop.odds_lines())],
 				["Chip Shop, Disk Shop", "Stat chips and disks."],
 				["Curio Trader", "Themed Rare or better gear, a new theme every return to camp."]], true)
 			b += B.note("A device that sleeps says what wakes it. What the late ones pay, and why, is under The endgame.")

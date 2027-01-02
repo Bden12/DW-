@@ -2,6 +2,8 @@ class_name LinkPlay
 extends RefCounted
 ## Step 724 (docs/PLAN-armor-links.md): the armor links in a fight, one for each player. The worn core's signature goes off (`signature`),
 ## the worn board answers. Numbers and words: ArmorLinks, Tuning.ARMOR_LINK.
+## Step 732: a BLOW is one swing that lands, one pull of a trigger (however many pellets), one bolt or volley of a wand, or one cast, however many
+## enemies it strikes. PlayerController brackets it with `begin` and `over`; `struck` notes what it hit in between. Echoes are outside, so they never count.
 
 var pc: PlayerController
 var loads := 0      ## Siege: signatures waiting for the next charged blow (0 .. LINK_PARRY)
@@ -11,6 +13,12 @@ var blow_load := 0 ## the load the charged blow now in the air took with it
 var bolt := {}     ## a wand's bolt (or its whole volley) landing now; empty otherwise
 var _answer_cd := 0.0
 var _guard_cd := 0.0
+var blows := 0         ## Storm, Gloam: blows landed since the last one that went off
+var dealt := 0.0       ## .. and what they dealt, all enemies together
+var _linger: Array = []   ## Cinder, Gloam: [enemy, damage left, damage a second]
+var _linger_t := 0.0
+var _hits: Array = []  ## [enemy, damage] of the blow landing now
+var _open := false
 
 
 func _init(p: PlayerController) -> void:
@@ -22,11 +30,17 @@ func reset() -> void:
 	kept = 0.0
 	resume = false
 	blow_load = 0
+	blows = 0
+	dealt = 0.0
+	_linger.clear()
+	_hits.clear()
 
 
 func tick(delta: float) -> void:
 	_answer_cd = maxf(_answer_cd - delta, 0.0)
 	_guard_cd = maxf(_guard_cd - delta, 0.0)
+	if not _linger.is_empty():
+		_tick_linger(delta)
 
 
 ## The worn piece of `family`, or null.
@@ -47,9 +61,11 @@ func guarded() -> void:
 		_bark(1)
 
 
-func parried() -> void:
+func parried(attacker: Combatant = null) -> void:
 	if worn("Bark Plate") != null:
 		_bark(int(Tuning.LINK_PARRY))
+	elif worn("Tide Mail") != null:
+		_tide(pc.global_position if pc.is_inside_tree() else Vector3.ZERO, int(Tuning.LINK_PARRY), attacker)
 
 
 func _bark(times: int) -> void:
@@ -61,6 +77,184 @@ func _bark(times: int) -> void:
 func charged_landed() -> void:
 	if worn("Bloodrust Cage") != null:
 		signature(1)
+
+
+func begin() -> void:
+	_hits.clear()
+	_open = true
+
+
+func struck(enemy: Combatant, result: Dictionary) -> void:
+	if _open and not result.get("blocked", false):
+		_hits.append([enemy, float(result.damage)])
+
+
+## The blow is over. `pull`: the shot or wand throw it belongs to (each round and bolt ends by itself, but they are one blow); empty up close.
+func over(heavy: bool, charged: bool, pull: Dictionary = {}) -> void:
+	_open = false
+	var hits := _hits
+	_hits = []
+	if hits.is_empty():
+		return
+	if not pull.is_empty() and pc.weapon != null and pull.has("seen"):   # sized by the shot, not by one pellet of it (as BuildEvents.nova)
+		for h in hits:
+			h[1] *= maxi(pc.weapon.pellets, 1)
+	if worn("Cinder Coat") != null and heavy:
+		if not pull.get("signed", false):
+			signature(1)
+		_burn(hits)
+	if not pull.get("signed", false):
+		_count(hits)
+	if not pull.is_empty():
+		pull["signed"] = true
+
+
+## A cast's first hit counts as one blow, whatever else it strikes.
+func spell_hit(enemy: Combatant, damage: float, cast: int) -> void:
+	if cast != _last_cast:
+		_last_cast = cast
+		_count([[enemy, damage]])
+	else:
+		dealt += damage
+
+var _last_cast := -1
+
+
+## Storm and Gloam: every few blows. Sized by all of them together, so it never matters whether the last was a jab or a charged blow.
+func _count(hits: Array) -> void:
+	var fam := "Storm Harness" if worn("Storm Harness") != null else "Gloam Shroud"
+	if worn(fam) == null:
+		return
+	blows += 1
+	for h in hits:
+		dealt += h[1]
+	if blows < int(ArmorLinks.num(fam, "every")):
+		return
+	var sum := dealt
+	blows = 0
+	dealt = 0.0
+	signature(1)
+	if fam == "Storm Harness":
+		_storm(hits, sum)
+	else:
+		_poison(hits, sum)
+
+
+func _burn(hits: Array) -> void:
+	var share := ArmorLinks.value(worn("Cinder Coat"), "v")
+	if pc.progress.equipment.has_perk(&"kindle"):
+		share *= 1.0 + ArmorPerks.value(&"kindle")
+	for h in hits:
+		_leave(h[0], h[1] * share, ArmorLinks.num("Cinder Coat", "secs"))
+	_afflict(hits, Enums.Status.BURN, Tuning.LINK_STATUS)
+
+
+func _poison(hits: Array, sum: float) -> void:
+	for h in hits:
+		_leave(h[0], sum * ArmorLinks.value(worn("Gloam Shroud"), "v") / hits.size(), ArmorLinks.num("Gloam Shroud", "secs"))
+	_afflict(hits, Enums.Status.POISON, Tuning.LINK_STATUS, true)
+
+
+## `damage` on `enemy`, spread over `secs`. Not a status, so a reaction that uses up the Burn or Poison beside it can't take it away.
+func _leave(enemy: Combatant, damage: float, secs: float) -> void:
+	_linger.append([enemy, damage, damage / secs])
+
+
+func _tick_linger(delta: float) -> void:
+	_linger_t += delta
+	if _linger_t < 1.0:
+		return
+	_linger_t -= 1.0
+	var due := {}
+	for l in _linger:
+		if not is_instance_valid(l[0]) or l[0].is_dead():
+			l[1] = 0.0
+			continue
+		var bite := minf(l[1], l[2])
+		l[1] -= bite
+		due[l[0]] = due.get(l[0], 0.0) + bite
+	_linger = _linger.filter(func(l): return l[1] > 0.01)
+	for c in due:   # one number a second, however many blows left some
+		Reactions._hit(pc, c, due[c])
+
+
+## The bolt: it strikes what the blow hit and leaps on to one other, and Shocks both.
+func _storm(hits: Array, sum: float) -> void:
+	var at: Combatant = hits[0][0]
+	var dmg: float = sum * ArmorLinks.value(worn("Storm Harness"), "v")
+	if not is_instance_valid(at):
+		return
+	var next := BuildEvents.nearest_other(pc, at, ArmorLinks.num("Storm Harness", "radius"))
+	var from := at.global_position + Vector3(0, 5.0, 0) if at.is_inside_tree() else Vector3.ZERO
+	for c: Combatant in [at, next]:
+		if c == null or c.is_dead():
+			continue
+		if pc.is_inside_tree() and c.is_inside_tree():
+			var to := c.global_position + Vector3(0, 0.9, 0)
+			var knee := from.lerp(to, 0.5) + Vector3(0.7, 0, 0.3)   # a crooked bolt: its shape says lightning
+			FinisherFx.streak(pc.get_parent(), from, knee, Color(0.7, 0.9, 1.0), 0.09, 0.25)
+			FinisherFx.streak(pc.get_parent(), knee, to, Color(0.7, 0.9, 1.0), 0.09, 0.25)
+			from = to
+			if c == at:
+				Sfx.play("finish_ricochet", to, -9.0, 1.3, true)
+		pc.inflict(c, Enums.Status.SHOCK, hits[0][1], false)
+		Reactions._hit(pc, c, dmg if c == at else dmg * ArmorLinks.num("Storm Harness", "leap"))
+
+
+## Tide: what stands round `centre`, and the one you parried wherever it stands, is dragged to it, Chilled and caught: it takes more from you for a while (ArmorLinks.rules_for).
+func _tide(centre: Vector3, times: int, attacker: Combatant = null) -> void:
+	signature(times)
+	if not pc.is_inside_tree():
+		return
+	var tide := worn("Tide Mail")
+	var r := ArmorLinks.num("Tide Mail", "radius")
+	var pull := ArmorLinks.num("Tide Mail", "pull")
+	var secs := ArmorLinks.num("Tide Mail", "secs")
+	if pc.progress.equipment.has_perk(&"undertow"):
+		r += ArmorPerks.value(&"undertow", "radius")
+		pull += ArmorPerks.value(&"undertow", "pull")
+		secs += ArmorPerks.value(&"undertow", "secs")
+	pc._show_ring_at(centre, r, Color(0.5, 0.75, 1.0))
+	Sfx.play("whoosh_heavy", centre + Vector3(0, 1, 0), -8.0, 0.7, true)
+	for n in pc.get_tree().get_nodes_in_group("enemies"):
+		var c := n as Enemy
+		if c == null or c.is_dead() or c != attacker and c.global_position.distance_to(centre) > r + c.hit_radius():
+			continue
+		if c.boss_rank == "":
+			var to := centre - c.global_position
+			to.y = 0.0
+			c.move_and_collide(to.normalized() * minf(maxf(to.length() - 1.2 - c.hit_radius(), 0.0), pull))
+		if not is_caught(c):
+			c.popup_text("Caught +%s" % ArmorLinks._pc(ArmorLinks.value(tide, "v")), Color(0.6, 0.85, 1.0))
+		c.set_meta(CAUGHT, Reactions.now() + secs)
+		pc.inflict(c, Enums.Status.CHILL)
+
+
+const CAUGHT := &"tide_until"
+
+static func is_caught(c: Combatant) -> bool:
+	return c != null and Reactions.now() < float(c.get_meta(CAUGHT, -1.0))
+
+
+## A weaker status than the blow would give. A reaction it sets off is a whole one: only the damage over time is `share`.
+func _afflict(hits: Array, status: Enums.Status, share: float, stack := false) -> void:
+	for h in hits:
+		if is_instance_valid(h[0]) and not h[0].is_dead():
+			pc.inflict(h[0], status, h[1], stack, true, -1.0, share)
+
+
+# --- The ward ------------------------------------------------------------------------
+
+## The most ward the worn pieces hold, as a share of max HP: each brings its own room.
+func ward_cap() -> float:
+	var bark := worn("Bark Plate")
+	return (ArmorLinks.value(bark, "cap") if bark != null else 0.0) + (ArmorLinks.num("Bulwark Board", "cap") if worn("Bulwark Board") != null else 0.0)
+
+
+func add_ward(share: float) -> void:
+	var cap := pc.max_hp * ward_cap()
+	if pc.barrier < cap:   # gain_barrier would cut a bigger ward down to the cap
+		pc.gain_barrier(pc.max_hp * share, cap)
 
 
 # --- The boards -----------------------------------------------------------------------
@@ -76,18 +270,6 @@ func signature(times: int) -> void:
 	if worn("Siege Board") != null and loads < int(Tuning.LINK_PARRY):
 		loads = mini(loads + times, int(Tuning.LINK_PARRY))
 		pc.popup_text("Charge %d%%" % roundi(loads * ArmorLinks.num("Siege Board", "fill") * 100), Color(1.0, 0.85, 0.35))
-
-
-## The most ward the worn pieces hold, as a share of max HP: each brings its own room.
-func ward_cap() -> float:
-	var bark := worn("Bark Plate")
-	return (ArmorLinks.value(bark, "cap") if bark != null else 0.0) + (ArmorLinks.num("Bulwark Board", "cap") if worn("Bulwark Board") != null else 0.0)
-
-
-func add_ward(share: float) -> void:
-	var cap := pc.max_hp * ward_cap()
-	if pc.barrier < cap:   # gain_barrier would cut a bigger ward down to the cap
-		pc.gain_barrier(pc.max_hp * share, cap)
 
 
 ## The share of max HP Bulwark would spend of the ward now.

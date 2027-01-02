@@ -299,6 +299,9 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 			"blow":
 				if ctx.get("dot", false):
 					return false
+			"caught":   # step 732: the Tide Mail's parry caught it
+				if not LinkPlay.is_caught(enemy):
+					return false
 			"branded":
 				if not DeepGear.is_branded(enemy):
 					return false
@@ -336,14 +339,13 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null and enemy != null and not enemy.is_dead():
 				var after: bool = e.get("of_reaction", false)
 				var dmg := float(ctx.get("base", 0.0)) if after else float(ctx.get("result", {}).get("damage", 0))
-				dmg *= float(e.get("share", 1.0))   # step 724: a weaker status than the hit would give
 				var st := int(e.status)
 				if ctx.has("spell"):
 					st = spell_status(st)
 				var secs := -1.0
 				if e.has("secs_mult"):
 					secs = float(StatusEffects.cfg(st).get("duration", 0.0)) * float(e.secs_mult)
-				p.inflict(enemy, st, dmg, bool(e.get("add_stack", false)), not after, secs)
+				p.inflict(enemy, st, dmg, bool(e.get("add_stack", false)), not after, secs, float(e.get("share", 1.0)))   # step 724: "share": a weaker status than the hit would give
 		"buff_self":   # step 170: "add_stack": true builds a stack (Fortify from stuns)
 			if p != null:
 				p.apply_status(e.status, 0.0, bool(e.get("add_stack", false)), float(e.get("secs", -1.0)))
