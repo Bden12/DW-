@@ -611,8 +611,8 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"mire_heart", "Mire Heart", "Hits on Poisoned enemies have a 25% chance to Weaken them",
 		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "hit", "chance": 0.25,
 		"conds": [{"k": "enemy_has", "status": Enums.Status.POISON}], "effect": {"kind": "apply_status", "status": Enums.Status.WEAKEN}}))
-	out.append(_unique(&"brood_fang", "Brood Fang", "Crits on Elites and stronger heal 3% of your HP",
-		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "crit", "conds": [{"k": "elite"}], "effect": {"kind": "heal", "v": 0.03}}))
+	out.append(_unique(&"brood_fang", "Brood Fang", "Crits on Elites and bosses heal 3% of your HP",
+		&"gloam_matriarch", "Gloam Matriarch", {"trigger": "crit", "conds": [{"k": "elite_or_boss"}], "effect": {"kind": "heal", "v": 0.03}}))
 	out.append(_unique(&"tide_glass", "Tide Glass", "Hits on Chilled enemies have a 20% chance to heal you for 2% of your HP",
 		&"lunarch", "Lunarch", {"trigger": "hit", "chance": 0.20,
 		"conds": [{"k": "enemy_has", "status": Enums.Status.CHILL}], "effect": {"kind": "heal", "v": 0.02}}))
@@ -644,8 +644,8 @@ static func relics() -> Array[RelicDef]:
 	out.append(_unique(&"star_chart", "Star Chart", "Crits have a 25% chance to apply Shock",
 		&"astrarch", "Astrarch", {"trigger": "crit", "chance": 0.25,
 		"effect": {"kind": "apply_status", "status": Enums.Status.SHOCK}}))
-	out.append(_unique(&"graft_scalpel", "Graft Scalpel", "Crits on Elites and stronger apply Bleed",
-		&"patient_nine", "Patient Nine", {"trigger": "crit", "conds": [{"k": "elite"}],
+	out.append(_unique(&"graft_scalpel", "Graft Scalpel", "Crits on Elites and bosses apply Bleed",
+		&"patient_nine", "Patient Nine", {"trigger": "crit", "conds": [{"k": "elite_or_boss"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.BLEED}}))
 	out.append(_unique(&"custodians_key", "Custodian's Key", "Robot kills hasten you for 3 s",
 		&"custodian", "Custodian", {"trigger": "kill", "conds": [{"k": "robot"}],
@@ -666,8 +666,8 @@ static func relics() -> Array[RelicDef]:
 	# Step 435: the Lode Warden's two uniques: standing your ground, and crits that break armour open.
 	out.append(_unique(&"keepers_wick", "Keeper's Wick", "A parry wards you for 7% of your HP",
 		&"lode_warden", "Lode Warden", {"trigger": "parry", "effect": {"kind": "barrier", "v": 0.07}}))
-	out.append(_unique(&"lodestone_tooth", "Lodestone Tooth", "Charged blows on Elites and stronger Expose them",
-		&"lode_warden", "Lode Warden", {"trigger": "charged", "conds": [{"k": "elite"}],
+	out.append(_unique(&"lodestone_tooth", "Lodestone Tooth", "Charged blows on Elites and bosses Expose them",
+		&"lode_warden", "Lode Warden", {"trigger": "charged", "conds": [{"k": "elite_or_boss"}],
 		"effect": {"kind": "apply_status", "status": Enums.Status.EXPOSED}}))
 	# Step 482: the Wickgulper's: what it swallowed, still burning. With its Burn (75% of the burst more) it adds as much as Second Voice's 45%.
 	out.append(_unique(&"swallowed_ember", "Swallowed Ember", "Charged blows burst: 25% of the blow round the enemy, and it Burns",

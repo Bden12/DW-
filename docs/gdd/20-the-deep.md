@@ -373,7 +373,7 @@ gate bars rise behind you). The dungeon before it is the section above.
 - **Numbers** (`Tuning.LW_*`, first estimates; `boss_hits.gd -- boss=warden`, `royal_run.gd -- "boss=Lode Warden"`, both with depth 12's Overload 5): on
   Normal a big blow is about a third of max HP on the kit you leave region 1 with, a fifth on region 3's; on Hard three quarters and a third. The
   fight takes 5.5, 2.5 or 1.5 minutes at 120, 250 or 600 damage a second.
-- **Rewards:** the uniques Keeper's Wick (a parry wards you) and Lodestone Tooth (charged blows Expose Elites and stronger); two goals.
+- **Rewards:** the uniques Keeper's Wick (a parry wards you) and Lodestone Tooth (charged blows Expose Elites and bosses); two goals.
 
 Check: `tools/deep_check.gd -- gate` plays the dungeon and the fight end to end by script. See it: `tools/screenshot_lode.gd` (one picture a beat); the model alone:
 `DEPTH=12 SEED=31 tools/sh/render.sh screenshot_deep out.png warden` (`warden_side`, `_back`, `_rear`, `_dark`, `_close`).

@@ -475,7 +475,7 @@ func _process(_delta: float) -> bool:
 				GameMenus._push_evolution_form(m, player, arena.evolutions, evo, to)
 				if view.ends_with("tree"):
 					GameMenus.push_tree_preview(m, PassiveTrees.for_form(to.id), to)
-			"forge", "forgepiece", "forgeroot":   # step 707: the pick, one piece, its Prime page
+			"forge", "forgepiece", "forgeroot", "forgepick":   # step 707: the pick, one piece, its Prime page
 				var inv := p.inventory
 				var prime := SliceContent.prime_longblade()
 				prime.prime_level = 2
@@ -490,6 +490,10 @@ func _process(_delta: float) -> bool:
 				if view == "forgepiece":
 					prime.masterwork = 2
 					m.push("Prime " + prime.base_name(), func(): return GameMenus._forge_piece(m, player, prime), "", false, Callable(), GameMenus._on_anvil(prime))
+				elif view == "forgepick":   # step 730: a tier's two effects
+					prime.prime_level = maxi(prime.prime_level, 3)
+					prime.prime_choice = [-1, -1, -1]
+					GameMenus._push_pick(m, player, prime, 0)
 				elif view == "forge":
 					m.push("Upgrade %s" % prime.display_name(), func(): return GameMenus._forge_item(m, player, prime), "", false, Callable(),
 						{"paper": 2, "slots": false, "hold": prime})

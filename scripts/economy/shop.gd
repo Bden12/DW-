@@ -86,7 +86,7 @@ static func curio(p: PlayerProgress) -> Shop:
 	return s
 
 
-## Grades the Arms Dealer and Armory stock: Alpha and Beta, one more once Hard is open, never past
+## Grades the Arms Dealer and Armory stock: Alpha and Beta, Gamma and Delta too once Hard is open (step 737), never past
 ## `Tuning.SHOP_TOP_GRADE`.
 static func _grades(hard_open: bool) -> Array:
 	return range(0, top_grade(hard_open) + 1)
@@ -94,14 +94,14 @@ static func _grades(hard_open: bool) -> Array:
 
 ## The highest grade the camp gear shops sell right now.
 static func top_grade(hard_open: bool) -> int:
-	return mini(Enums.Grade.GAMMA if hard_open else Enums.Grade.BETA, Tuning.SHOP_TOP_GRADE)
+	return mini(Enums.Grade.DELTA if hard_open else Enums.Grade.BETA, Tuning.SHOP_TOP_GRADE)
 
 
 # --- The gamble (step 731) ---------------------------------------------------------------------
 
 ## What one try at `sample` (the plain piece on the shelf) costs.
 static func gamble_price(sample: GearItem) -> int:
-	return roundi(sample.price() * Tuning.GAMBLE_PRICE[sample.grade()])
+	return Tuning.GAMBLE_GOLD.get(sample.grade(), roundi(sample.price() * Tuning.GAMBLE_PRICE[sample.grade()]))
 
 
 static func roll_rarity(rng: RandomNumberGenerator) -> Enums.Rarity:

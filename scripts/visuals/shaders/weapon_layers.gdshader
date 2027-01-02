@@ -3,6 +3,8 @@ shader_type spatial;
 // `veins`: Ascended, cracked-crystal lines in the power's colour, breathing slowly.
 // `forged`: Aetherforged, a faint gold wash, a brighter rim, and a gleam running from grip to tip every few seconds.
 // `lantern`: Deep gear (step 676), soot-dark steel with lamplight banked in pockets along it, flickering like a wick.
+// `prime`: a Prime weapon (step 730), bands of aether inlaid across the steel from the tip down (every family has steel there): one, and one more for each effect it has learned; at +10
+// (2.0) its rim lights too. `ready`: its next blow carries the effect, so the whole weapon shines and a gleam runs along it fast.
 render_mode unshaded, blend_mix, depth_draw_never, cull_back, shadows_disabled;
 
 uniform vec4 vein_color : source_color = vec4(1.0);
@@ -14,6 +16,13 @@ uniform vec4 lantern_color : source_color = vec4(1.0, 0.62, 0.24, 1.0);
 uniform float cells = 9.0;     // cracks per metre of blade
 uniform vec3 axis = vec3(0.0, 0.0, -1.0);   // grip to tip (a fist weapon reaches along -y)
 uniform float reach = 1.2;     // metres from grip to tip
+
+uniform float prime = 0.0;
+uniform float ready = 0.0;
+uniform float bands = 1.0;
+uniform float steel_from = 0.2;
+uniform float steel_to = 1.2;
+uniform vec4 prime_color : source_color = vec4(0.45, 0.9, 1.0, 1.0);
 
 varying vec3 at;
 
@@ -78,6 +87,22 @@ void fragment() {
 		float f = clamp((0.24 + rim + gleam * 0.7) * forged, 0.0, 1.0);
 		col = mix(col, forged_color.rgb * (1.0 + gleam * 0.8), f);
 		alpha = max(alpha, f);
+	}
+	if (prime > 0.0) {
+		float run = (dot(at, axis) - steel_from) / max(steel_to - steel_from, 0.01);
+		float soft = max(fwidth(run), 0.008);
+		float line = 0.0;
+		for (int i = 0; i < 4; i++) {
+			if (float(i) < bands) {
+				line = max(line, 1.0 - smoothstep(0.016, 0.016 + soft, abs(run - 0.85 + float(i) * 0.13)));
+			}
+		}
+		float edge = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.0);
+		float gleam = 1.0 - smoothstep(0.0, 0.22, abs(run - (fract(TIME / 0.55) * 1.6 - 0.3)));
+		float p = max(line * 0.95, edge * (prime > 1.5 ? 0.9 : 0.4));
+		p = max(p, ready * clamp(0.58 + edge * 0.5 + gleam * 0.6, 0.0, 1.0));
+		col = mix(col, prime_color.rgb * (1.0 + 0.6 * line + ready * (0.5 + gleam)), p);
+		alpha = max(alpha, p);
 	}
 	ALBEDO = col;
 	ALPHA = alpha;

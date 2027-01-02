@@ -184,7 +184,7 @@ static func foe(ctx: Dictionary) -> Combatant:
 
 
 ## Conditions: {"k": "enemy_has", "status": S} · {"k": "boss"} (boss or mini-boss) ·
-## {"k": "elite"} (Elite or higher, by variant: never a boss) · {"k": "elite_or_boss"} (step 727) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
+## {"k": "elite_or_boss"} (Elite or higher, or any boss; steps 727, 730) · {"k": "hp_below"/"hp_above", "v": share of your HP) ·
 ## {"k": "enemy_hp_below", "v": share} · {"k": "unblocked"} · {"k": "stacks_on_you", "status": S, "v": n}.
 ## Step 241: {"k": "enemy_full_hp"} · {"k": "has_barrier"} · {"k": "enemy_stunned"} · {"k": "charging"} (holding a
 ## charge) · {"k": "self_has", "status": S} (you have it) · {"k": "charged"} (ctx: this hit is a charged blow) · {"k": "spell"} (ctx: from a spell) ·
@@ -208,9 +208,6 @@ func conditions_hold(conds: Array, ctx: Dictionary) -> bool:
 					return false
 			"boss":
 				if not (enemy is Enemy and (enemy as Enemy).boss_rank != ""):
-					return false
-			"elite":
-				if not (enemy is Enemy and (enemy as Enemy).variant >= Enums.Variant.ELITE):
 					return false
 			"elite_or_boss":
 				if not (enemy is Enemy and ((enemy as Enemy).variant >= Enums.Variant.ELITE or (enemy as Enemy).boss_rank != "")):

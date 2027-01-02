@@ -195,6 +195,12 @@ func _add_item_flourish() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_ring.position.y = -0.23
 	add_child(_ring)
+	if _is_prime():
+		PrimeFx.drop_sign(_orbit)   # it turns with the sparks (step 730)
+
+
+func _is_prime() -> bool:
+	return loot.get("type", "") == "gear" and loot.item.prime
 
 
 func _add_beam() -> void:
@@ -222,7 +228,7 @@ func _add_beam() -> void:
 	pips.position.y = 0.55
 	add_child(pips)
 	var t: String = loot.get("type", "")
-	if not _look.is_empty() or (t == "gear" and loot.item.rarity >= Enums.Rarity.RARE) or t == "key" or t == "material":
+	if not _look.is_empty() or (t == "gear" and (loot.item.rarity >= Enums.Rarity.RARE or _is_prime())) or t == "key" or t == "material":
 		var l := Label3D.new()
 		l.text = loot.name if _look.is_empty() else "◆ %s ◆" % loot.name   # a rule's pick, without relying on colour
 		l.modulate = color

@@ -83,9 +83,21 @@ func test_it_is_a_sink() -> void:
 	for r in 5:
 		back += Tuning.GAMBLE_WEIGHTS[r] / 100.0 * Tuning.SELL_RARITY_VALUE[r]
 	for grade in Shop.top_grade(true) + 1:
-		check(back * Tuning.sell_ratio(grade) / Tuning.GAMBLE_PRICE[grade] < 0.4, "%s sells for under 40%% of a try" % Enums.GRADE_NAMES[grade])
+		var w := GearItem.of_weapon(SliceContent.weapon("Longblade", grade))
+		check(back * Tuning.sell_ratio(grade) * w.price() / Shop.gamble_price(w) < 0.4, "%s sells for under 40%% of a try" % Enums.GRADE_NAMES[grade])
 	eq(_entry(Shop.arms_dealer(), "Longblade Alpha").price, Tuning.PRICE_WEAPON[0], "the first swap costs what it did")
 	eq(_entry(Shop.arms_dealer(true), "Longblade Gamma").price, 1800)
+
+
+## Step 737 (owner): Hard opens Delta, 8,000 a try for a weapon or armor.
+func test_hard_sells_delta_for_8000() -> void:
+	for pair in [[Shop.arms_dealer(true), Shop.arms_dealer(false)], [Shop.armory(true), Shop.armory(false)]]:
+		var delta: Array = pair[0].entries.filter(func(e): return e.name.ends_with("Delta"))
+		check(not delta.is_empty() and delta.all(func(e): return e.price == 8000), "%s: Delta at 8,000" % pair[0].display_name)
+		check(not pair[1].entries.any(func(e): return e.name.ends_with("Delta") or e.name.ends_with("Gamma")), "none before Hard")
+		var p := _rich(8000)
+		eq(Shop.buy(p, delta[0]), "")
+		eq([p.gold, delta[0].got.grade()], [0, Enums.Grade.DELTA])
 
 
 func test_a_refused_try_costs_nothing() -> void:
