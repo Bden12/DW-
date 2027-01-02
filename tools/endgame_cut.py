@@ -18,14 +18,17 @@ import re
 import subprocess
 import sys
 import textwrap
+from concurrent.futures import ThreadPoolExecutor
 
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import trailer_cut as tc
+import trailer_moves as moves
 from trailer_cut import BAR, BEAT, FPS, RATE, TV
 
 LEAD = 0.35            # s from a line's first picture to its first word
+TITLE_LEAD = 1.15      # the same for a chapter: the move comes to rest and its title opens before he speaks
 VOICE_LUFS, MUSIC_LUFS, DUCK = -16.0, -22.0, 7.0   # dB the music steps back while the voice speaks
 GAME_UNDER_VOICE = -10.5   # dB, on top of a shot's own level
 # chapter: (title, the line under it, the music: the beat of the track it starts on, or ("to", beat) = it ends there, an impact on its first beat)
@@ -43,6 +46,8 @@ CHAPTERS = {
     "challenge": ("CHALLENGE RUNS", "From the title screen, in their own save", 96, 0.4),
     "close": ("", "", ("to", 228), 0.6),
 }
+# the move into a chapter (trailer_moves.py); menus dissolve in and out, every other cut is hard
+MOVES = {"siege": "push", "modes": "whip", "below": "dark", "distorted": "tear", "deep": "dark", "wager": "whip", "overload": "push", "fault": "light", "challenge": "whip", "close": "push"}
 # line: the words on the picture, and its shots (clip, start after its REC, share of the line, game sound in dB RMS)
 SHOTS = {}
 CAPS = {}
@@ -52,31 +57,32 @@ def shots(line, cap, *rows):
     SHOTS[line], CAPS[line] = rows, cap
 
 
-shots("open-1", "", ("sovereign", 0.3, 3, -30), ("sovereign", 4.0, 2, -30))
-shots("open-2", "", ("b_stair", 0.3, 1, -36), ("e_gate", 1.0, 1, -36))
-shots("siege-1", "WIN THE SIEGE TO OPEN THE DUNGEON", ("s_wave", 0.0, 1, -32), ("siege", 2.0, 1, -32))
-shots("siege-2", "WARDS  ·  LANES  ·  THE HEART'S BARE SIDE", ("s_wave", 3.6, 1, -32), ("s_heart", 3.4, 2, -30))
-shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 3, -38), ("s_heart", 0.2, 2, -30))
-shots("modes-1", "NORMAL  ·  HARD  ·  VERY HARD  ·  NIGHTMARE", ("m_stone", 1.8, 1, -38))
-shots("modes-2", "BOSSES LEARN A NEW ATTACK, UP TO THREE IN A ROW", ("m_rings", 0.6, 3, -29), ("m_wedge", 0.8, 2, -29))
-shots("modes-3", "BETTER GEAR GRADES IN EVERY MODE", ("v_fight", 0.3, 1, -30), ("f_astrarch", 1.6, 1, -30))
-shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("b_fall", 3.0, 3, -28), ("b_stair", 0.6, 2, -36))
+# A name ending in _b is a second take of that shot (trailer_endgame.sh with SEED=7), renamed.
+shots("open-1", "", ("sovereign", 0.3, 3, -30), ("e_gate", 0.6, 2, -34))
+shots("open-2", "", ("m_rings", 2.0, 1, -31), ("d_court", 1.6, 1, -31), ("w_tide", 2.4, 1, -31), ("f_solarch", 4.6, 1, -31))
+shots("siege-1", "WIN THE SIEGE TO OPEN THE DUNGEON", ("s_wave", 0.0, 4, -32), ("siege", 2.0, 3, -32))
+shots("siege-2", "WARDS  ·  LANES  ·  THE HEART'S BARE SIDE", ("siege_b", 2.0, 1, -32), ("s_heart", 3.4, 2, -30))
+shots("siege-3", "EVERY OFFER HAS A SECOND HALF", ("s_offer", 1.0, 4, -38), ("s_wave_b", 2.6, 2, -32), ("s_heart", 0.2, 3, -30))
+shots("modes-1", "NORMAL  ·  HARD  ·  VERY HARD  ·  NIGHTMARE", ("m_stone", 1.8, 2, -38), ("v_fight_b", 0.4, 1, -31))
+shots("modes-2", "BOSSES LEARN A NEW ATTACK, UP TO THREE IN A ROW", ("m_rings", 0.6, 5, -29), ("m_wedge", 0.8, 3, -29), ("v_fight", 0.4, 2, -30))
+shots("modes-3", "BETTER GEAR GRADES IN EVERY MODE", ("v_fight", 2.8, 1, -30), ("f_astrarch", 1.6, 1, -30))
+shots("below-1", "THE BOSS FALLS, A STAIR OPENS", ("d_court", 3.3, 2, -30), ("b_fall", 3.0, 8, -28), ("b_stair", 0.3, 6, -36))
 shots("below-2", "THREE PUZZLES, THREE CHIMES, ONE KNELLBORN", ("b_locks", 0.9, 3, -34), ("b_tolmarrow", 1.9, 3, -28), ("b_vesper", 0.7, 2, -29))
-shots("distorted-1", "MODIFIERS AND CURSES, ONE REROLL", ("d_page", 1.0, 4, -38), ("d_dark", 0.2, 4, -31), ("b_klaxon", 0.3, 2, -30))
-shots("distorted-2", "PAYS IN AETHER CORES", ("d_court", 0.4, 3, -29), ("v_fight", 3.6, 2, -29))
-shots("deep-1", "STAY IN THE LANTERN'S LIGHT", ("e_walk", 0.3, 2, -36), ("e_ambush", 0.3, 1, -32))
-shots("deep-2", "THE LODE WARDEN AT DEPTH 12, THEN NO LAST DEPTH", ("e_gate", 1.2, 1, -34), ("e_lode", 0.2, 1, -29))
-shots("wager-1", "TAKE A BURDEN, RAISE THE POT", ("w_waves", 0.2, 1, -31), ("w_offer", 1.6, 1, -38))
-shots("wager-2", "FALL, AND THE POT IS GONE", ("w_tide", 0.2, 3, -30), ("w_waves", 5.0, 2, -31))
-shots("overload-1", "PICK A DUNGEON, PICK A LEVEL", ("v_page", 0.3, 1, -38), ("b_bellwether", 0.3, 1, -29))
+shots("distorted-1", "MODIFIERS AND CURSES, ONE REROLL", ("d_page", 1.0, 4, -38), ("d_dark", 0.2, 3, -31), ("b_klaxon", 0.3, 3, -30))
+shots("distorted-2", "PAYS IN AETHER CORES", ("d_dark_b", 0.3, 1, -31), ("d_court", 0.4, 1, -29))
+shots("deep-1", "STAY IN THE LANTERN'S LIGHT", ("e_walk", 0.3, 4, -36), ("e_ambush", 0.2, 2, -32), ("e_ambush_b", 0.3, 2, -32))
+shots("deep-2", "THE LODE WARDEN AT DEPTH 12, THEN NO LAST DEPTH", ("e_gate_b", 1.4, 3, -34), ("e_lode", 0.2, 4, -29), ("e_gate_b", 6.0, 3, -34))
+shots("wager-1", "TAKE A BURDEN, RAISE THE POT", ("w_waves", 0.2, 4, -31), ("w_offer", 1.1, 4, -38), ("w_tide_b", 0.3, 3, -31))
+shots("wager-2", "FALL, AND THE POT IS GONE", ("w_tide", 0.2, 1, -30), ("w_waves", 4.5, 1, -31))
+shots("overload-1", "PICK A DUNGEON, PICK A LEVEL", ("v_page", 0.3, 4, -38), ("b_bellwether", 0.3, 3, -29), ("b_klaxon_b", 0.5, 3, -30))
 shots("overload-2", "MYTHIC AT EACH FIRST CLEAR OF 5, 10, 15", ("f_astrarch", 4.6, 1, -29), ("b_vesper", 3.0, 1, -29))
-shots("fault-1", "SIX ROOMS  ·  ONE WARDEN  ·  TWELVE MINUTES", ("f_gate", 1.4, 3, -38), ("f_room", 0.2, 3, -31), ("f_solarch", 0.2, 2, -29))
-shots("fault-2", "FASTER CLEARS, HIGHER KEYS", ("f_closed", 0.3, 2, -30), ("f_room", 3.0, 4, -30))
-shots("fault-3", "THE WEEKLY FAULT: THE SAME FOR EVERYONE", ("f_weekly", 0.0, 2, -38), ("f_solarch", 2.6, 3, -29))
-shots("challenge-1", "A NEW CREATURE, YOUR OWN RULES", ("c_title", 0.1, 3, -40), ("c_run", 0.2, 4, -31))
-shots("challenge-2", "", ("b_klaxon", 1.9, 1, -29), ("e_lode", 3.2, 1, -29))
-shots("close-1", "", ("b_tolmarrow", 5.6, 1, -29), ("sovereign", 6.2, 1, -29))
-shots("close-2", "", ("sovereign", 2.6, 1, -99))
+shots("fault-1", "SIX ROOMS  ·  ONE WARDEN  ·  TWELVE MINUTES", ("f_gate", 1.4, 1, -38), ("f_room", 0.2, 1, -31), ("f_solarch", 0.2, 1, -29))
+shots("fault-2", "FASTER CLEARS, HIGHER KEYS", ("f_closed", 0.2, 5, -30), ("f_room", 3.0, 9, -30))
+shots("fault-3", "THE WEEKLY FAULT: THE SAME FOR EVERYONE", ("f_weekly", 0.0, 9, -38), ("f_solarch_b", 0.6, 10, -29), ("f_room_b", 1.0, 10, -31))
+shots("challenge-1", "A NEW CREATURE, YOUR OWN RULES", ("c_title", 0.1, 5, -40), ("c_run", 0.2, 5, -31), ("c_run_b", 0.3, 4, -31))
+shots("challenge-2", "", ("d_court_b", 1.0, 1, -29), ("e_lode", 3.2, 1, -29))
+shots("close-1", "", ("s_heart", 5.8, 1, -30), ("b_tolmarrow", 5.5, 1, -29), ("f_solarch_b", 4.6, 1, -30), ("sovereign", 6.5, 1, -29))
+shots("close-2", "", ("sovereign", 2.4, 1, -99))
 TITLE_BEATS = 12
 CARD_BEATS = 8
 shots("card", "", ("sovereign", 2.6, 1, -99))   # --card: the logo after a chapter that is a video of its own
@@ -122,7 +128,8 @@ def lay_out(lines):
         ln["first"] = i == 0 or lines[i - 1]["ch"] != ln["ch"]
         if ln["first"]:
             start = at
-        beats = math.ceil((LEAD + ln["secs"] + ln["gap"]) / BEAT)
+        ln["lead"] = TITLE_LEAD if ln["first"] and CHAPTERS[ln["ch"]][0] else 1.6 if at == 0 else LEAD
+        beats = math.ceil((ln["lead"] + ln["secs"] + ln["gap"]) / BEAT)
         if ln["id"] == "close-2":
             beats = max(beats, TITLE_BEATS)
         if ln["id"] == "card":
@@ -182,7 +189,7 @@ def sound(lines, clips, project, work, total):
     talk = np.zeros(n, np.float32)
     for ln in lines:
         if ln["voice"]:
-            at = ln["at"] * BEAT + LEAD
+            at = ln["at"] * BEAT + ln["lead"]
             x = tc.decode(os.path.join(project, "narration.wav"), ln["voice"]["start"], ln["secs"])
             tc.add(voice, x, at)
             talk[int((at - 0.15) * RATE):int((at + ln["secs"] + 0.1) * RATE)] = 1.0
@@ -196,6 +203,10 @@ def sound(lines, clips, project, work, total):
     else:
         music = level(music, -16.0, os.path.join(work, "music.wav"))   # nothing to make room for
     out = music + game + voice
+    rng = np.random.default_rng(5)
+    for ln in lines:
+        if ln["first"] and ln["at"]:
+            tc.add(out, moves.whoosh(rng, MOVES[ln["ch"]], RATE), ln["at"] * BEAT - 0.45)
     fade = int(2.5 * RATE)
     out[:, -fade:] *= np.linspace(1, 0, fade)
     k = int(0.3 * RATE)
@@ -222,7 +233,7 @@ def shade(tall, dark, spans, height, bar, k):
     """A dark fade up from the lower bar, so words over a menu or pale stone can be read."""
     # One set of boxes for every span: a set per shot makes a command line too long for Windows.
     steps, out = 12, ""
-    when = "+".join(f"between(t,{a:.2f},{b:.2f})" for a, b in spans)
+    when = "+".join(f"between(t,{a - 0.01:.3f},{b:.3f})" for a, b in spans)
     for i in range(steps):
         h = round(tall * k * (i + 1) / steps)
         out += f"drawbox=x=0:y={height - bar - h}:w=iw:h={h}:color=black@{dark}:t=fill:enable='{when}',"
@@ -237,7 +248,7 @@ def subtitles(ln, height, bar, k, font):
             parts[-1] += " " + s.strip()
         else:
             parts.append(s.strip())
-    t, out = ln["at"] * BEAT + LEAD, ""
+    t, out = ln["at"] * BEAT + ln["lead"], ""
     size, count = 25, sum(len(p.split()) for p in parts)
     for i, p in enumerate(parts):
         end = t + ln["secs"] * len(p.split()) / count + (0.3 if i + 1 == len(parts) else 0.0)
@@ -289,20 +300,28 @@ def main():
     # One shot at a time to a lossless-looking piece, then the finish over all of it: thirty decoders at once do not fit in memory.
     parts = []
     last = next((ln["cuts"][-1] for ln in lines if ln["id"] in ENDS), None)   # behind the logo: dimmed, out of focus
+    starts = {ln["at"]: MOVES[ln["ch"]] for ln in lines if ln["first"] and ln["at"]}
+    jobs = []
     for i, cut in enumerate(cuts):
         name, start, _, at, beats = cut
         frames = round((at + beats) * BEAT * FPS) - round(at * BEAT * FPS)
         part = os.path.join(work, f"p{i:02d}.mp4")
-        v = f"setpts=PTS-STARTPTS,fps={FPS},scale={width}:{height}:flags=lanczos:{TV},setsar=1,"
+        look = f"setpts=PTS-STARTPTS,fps={FPS},scale={width}:{height}:flags=lanczos:{TV},setsar=1,"
         if cut is last:
-            v += f"gblur=sigma={9 * k:.1f},eq=brightness=-0.16:saturation=0.9,fade=t=in:st=0:d=0.9:color=white,"
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{rec_of(a.clips, name) + start:.4f}", "-t", f"{frames / FPS + 0.5:.4f}", "-i", file_of(a.clips, name),
-                        "-vf", v + f"tpad=stop_mode=clone:stop_duration=12,trim=end_frame={frames},format=yuv420p", "-an", "-c:v", "libx264", "-preset", "veryfast",
-                        "-crf", "12", "-color_range", "tv", "-colorspace", "bt709", part], check=True)
+            look += f"gblur=sigma={9 * k:.1f},eq=brightness=-0.16:saturation=0.9,fade=t=in:st=0:d=0.9:color=white,"
+        head, tail, before = starts.get(at), starts.get(at + beats), None
+        if i and not head and cut is not last:
+            was = cuts[i - 1]
+            if (name in MENUS) != (was[0] in MENUS):
+                head, before = "mix", (file_of(a.clips, was[0]), rec_of(a.clips, was[0]) + was[1] + was[4] * BEAT)
+        jobs.append((part, file_of(a.clips, name), rec_of(a.clips, name) + start, frames, width, height, look, head, tail, before))
         parts.append(part)
+    with ThreadPoolExecutor(3) as pool:   # the moves are numpy's work, which lets threads run side by side
+        list(pool.map(lambda j: moves.write_part(*j), jobs))
     with open(os.path.join(work, "parts.txt"), "w") as f:
         f.writelines(f"file '{os.path.basename(p)}'\n" for p in parts)
     words = subs = ""
+    cards = []   # (file, when, how far down)
     fades = {}
     said = any(ln["voice"] for ln in lines)
     for ln in lines:
@@ -315,14 +334,15 @@ def main():
                 menu = name in MENUS
                 spans = fades.setdefault((250 if menu and ln["first"] else 130, 0.2 if menu else 0.07), [])
                 if spans and abs(spans[-1][1] - at * BEAT) < 0.02:
-                    spans[-1] = (spans[-1][0], (at + beats) * BEAT - 0.01)
+                    spans[-1] = (spans[-1][0], (at + beats) * BEAT - 0.012)
                 else:
-                    spans.append((at * BEAT, (at + beats) * BEAT - 0.01))
+                    spans.append((at * BEAT, (at + beats) * BEAT - 0.012))
         if ln["first"] and title:
-            end = min(t0 + 3.2, t1)
-            words += text(title, 64, "(w-text_w)/2", f"h-{bar}-{150 * k:.0f}", t0, end, k, font)
-            words += text(sub, 29, "(w-text_w)/2", f"h-{bar}-{66 * k:.0f}", t0 + 0.25, end, k, font, False)
-            t0 = end + 0.1
+            secs = min(3.6, t1 - t0 - 0.2)
+            card = os.path.join(work, f"title-{ln['ch']}.mov")
+            tall = moves.title_card(card, title, sub, secs, width, k, tc.FONT)
+            cards.append((card, t0 + 0.2, height - bar - tall - round(14 * k)))
+            t0 += secs + 0.3
         if CAPS[ln["id"]] and t1 - t0 > 1.2:
             words += text(CAPS[ln["id"]], 31, "(w-text_w)/2", f"h-{bar}-{62 * k:.0f}", t0, t1, k, font)
     words = "".join(shade(tall, dark, spans, height, bar, k) for (tall, dark), spans in fades.items()) + words
@@ -332,10 +352,15 @@ def main():
            f"[g0][bl]blend=all_mode=screen:all_opacity=0.14,format=rgb24,vignette=angle=PI/7,scale={TV},format=yuv420p,{words}"
            f"drawbox=x=0:y=0:w=iw:h={bar}:color=black:t=fill,drawbox=x=0:y=ih-{bar}:w=iw:h={bar}:color=black:t=fill{',' + subs.rstrip(',') if subs else ''}[pic];")
     head = ["ffmpeg", "-v", "error", "-y", "-f", "concat", "-safe", "0", "-i", os.path.join(work, "parts.txt"), "-i", track]
+    for i, (card, t, y) in enumerate(cards):
+        head += ["-itsoffset", f"{t:.3f}", "-i", card]
+        pic += f"[pic][{i + 2}:v]overlay=0:{y}:eof_action=pass:format=auto[pic{i}];".replace("[pic]", f"[pic{i - 1}]" if i else "[pic]", 1)
+    if cards:
+        pic = pic[:pic.rindex("[pic")] + "[pic];"
     if logo:
         t = logo[0]["at"] * BEAT + 0.15
         head += ["-loop", "1", "-framerate", str(FPS), "-t", f"{total:.3f}", "-i", os.path.join(tc.ROOT, tc.LOGO)]
-        pic += (f"[2:v]scale={round(width * 0.5)}:-2:flags=lanczos,format=rgba,fade=t=in:st={t:.3f}:d=0.5:alpha=1[logo];"
+        pic += (f"[{len(cards) + 2}:v]scale={round(width * 0.5)}:-2:flags=lanczos,format=rgba,fade=t=in:st={t:.3f}:d=0.5:alpha=1[logo];"
                 f"[pic][logo]overlay=(W-w)/2:(H-h)/2:enable='gte(t,{t:.3f})':shortest=1,")
     else:
         pic += "[pic]"

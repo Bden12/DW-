@@ -53,8 +53,8 @@ python3 tools/combat_cut.py clips out.mp4
 
 ## The endgame showcase (step 714)
 An all-in-one introduction to what waits after the story: Gate Siege, the difficulty modes, Second Floors, Distorted dungeons, the Lantern Deep, the Long Wager,
-Overload, Aether Faults and Challenge Runs. Each chapter says what it is, how it works and why to try it, over staged real play. 2 min 52 s with the recorded voice, the trailer's
-look and track, narrated by the patch-notes voice (`tools/patch_video/narrate.py`, which needs `$PATCH_VOICE`, so the PC).
+Overload, Aether Faults and Challenge Runs. Each chapter says what it is, how it works and why to try it, over staged real play. 3 min 39 s, the trailer's look and track, narrated by **Alfred,
+the saved voice `butler`** (`narrate.py --voice butler`, which needs `$PATCH_VOICE`, so the PC): he shows a guest the rest of the house.
 - **Words**: `docs/trailer/endgame_script.json` (one entry a line; `narrate.py build` reads it). Facts in it were checked against the GDD and `compendium_endgame.gd`.
 - **Shots**: `tools/trailer_endgame.gd`, one `s_<name>()` each: it builds the real screen, room or boss through the game's own calls, then a pilot plays it. `s_` shots are the
   siege, `m_` the modes, `b_` bosses and second floors, `d_` Distorted, `e_` the Deep, `w_` the Wager, `v_` Overload, `f_` Faults, `c_` Challenge Runs.
@@ -62,14 +62,18 @@ look and track, narrated by the patch-notes voice (`tools/patch_video/narrate.py
   Lines last as long as they are spoken, so the cut re-times itself once the voice exists; without it the length is a guess and the words are subtitles in the lower bar (`--subs` keeps them with the voice).
 ```
 . tools/sh/env.sh; mkdir -p proj; cp docs/trailer/endgame_script.json proj/script.json
-$PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py takes proj         # on the PC (skill patch-video): four takes a line
+$PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py takes proj --voice butler   # on the PC (skill patch-video): four takes a line
 $PATCH_VOICE/venv/Scripts/python tools/patch_video/narrate.py page proj          # listen and pick, then: narrate.py build proj "picks"
 TRAILER_DIR=clips JOBS=4 tools/sh/trailer_endgame.sh $(python3 tools/endgame_cut.py clips proj x --shots)
 python3 tools/endgame_cut.py clips proj out.mp4                        # --only siege,modes  --draft
 STRIP=1 SIZE=640x360 JOBS=3 tools/sh/trailer_endgame.sh m_wedge:6      # a contact sheet, two pictures a second
 TIMES=1 $GODOT --headless --path . --fixed-fps 60 --audio-driver Dummy --script res://tools/trailer_endgame.gd -- m_wedge 6   # no picture: hits, foes, errors (20 s)
 ```
-- **As short videos, one a section (what the owner chose, 1 Jan 2027)**: recorded at 2560x1440 and 240 pictures a second, blended to 60 with motion blur, then `tools/sh/endgame_clips.sh`: ten videos of
+- **Moves and titles**: `tools/trailer_moves.py`. `MOVES` in the cutter names the move into each chapter (push, whip, tear, dark, light); it lives in the last 15 and first 24 frames of the two
+  shots, so the cut stays on its beat. Menus dissolve. Look at every join a few frames apart: a push into a bare floor, or a clip that opens on fog, shows only there.
+- **Second takes** (`siege_b`, `c_run_b` ...): the same shot recorded with `SEED=7` into another folder, renamed with `_b`: `c_run f_room f_solarch v_fight s_wave siege w_tide d_court e_gate:10 d_dark b_klaxon e_ambush`.
+- **Whole video at its best**: clips recorded as below, `WIDTH=2560` for the cutter, then scale that down for the 1080p and phone copies.
+- **As short videos, one a section **: recorded at 2560x1440 and 240 pictures a second, blended to 60 with motion blur, then `tools/sh/endgame_clips.sh`: ten videos of
   18-25 s, each with its title, music and the logo; 1080p60 under 30 MB, and a 1440p master.
 ```
 printf '[display]\nwindow/size/borderless=true\n[editor]\nmovie_writer/mjpeg_quality=0.95\n' > override.cfg     # Windows cuts a window with a title bar to the monitor's height; delete it afterwards

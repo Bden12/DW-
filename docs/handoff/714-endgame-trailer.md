@@ -3,7 +3,7 @@ Branch: claude/festive-faraday-pl2y5j (pushed: yes, main merged in, not merged t
 Model/effort suggested: Sonnet, medium: the building is done; what is left is the voice, recording, looking and cutting.
 The owner's words: "cinematic trailers showing the various game modes and end game activities in this game and how they work ... gameplay and scenes from it and should look
 super AAA ... an all in one video showing each endgame activity and also siege and the difficulty modes ... an introduction to each and entice the player to try these things out.
-You can use the Alfred voice for it we use for the patch notes." **Alfred is the saved voice `rival`** (owner, 1 Jan 2027).
+You can use the Alfred voice for it we use for the patch notes." **Alfred is the saved voice `butler`** (this note said `rival` at first: wrong).
 ## Done (verified)
 - Words: `docs/trailer/endgame_script.json`, facts checked against the GDD and the Compendium. The owner has not read or approved them yet.
 - All 35 shots: `tools/trailer_endgame.gd`, each looked at as a small contact sheet. Not re-looked at after the last edits: `b_fall`'s later start, `c_run` without the HUD log, `e_lode` without the shield bubble.
