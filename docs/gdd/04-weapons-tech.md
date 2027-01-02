@@ -118,7 +118,7 @@ Melee families (everything not ranged) get a flat **+8%** (`Tuning.MELEE_ATK_BON
 The requirement is a **hard gate**. A weapon is greyed out until your tech in its type is high enough.
 
 All seven grades exist for every family. Where they come from (as built):
-- **Shops** stock Alpha–Beta, and Gamma once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type and rolls the rarity when you buy (step 731, GDD 06).
+- **Shops** stock Alpha–Beta, and Gamma and Delta once Hard is unlocked (GDD 10). The Arms Dealer groups its stock by weapon type and rolls the rarity when you buy (step 731, GDD 06).
 - **Drops** follow the enemy level and mode ([07](07-loot.md#grade-of-a-drop)): Normal stops at Gamma, Hard at Delta, Very Hard at Epsilon and Nightmare at Zeta, with a rare Omega (step 276).
 - **The grade shows on the weapon** (step 138): each family has its own trim ladder for its guards, sockets, bands and cuffs, from a plain metal at Alpha to rarer ones at Zeta. Omega is aether-forged for every family, the only trim that glows. Higher grades have smoother steel and brighter edges, and every grade adds one small part, stacking: Beta grip bands, Gamma a bright collar, Delta studs, Epsilon a dark plate or inlay, Zeta spurs, Omega aether lines and an aura of aether haze and rising motes. The silhouette and reach never change ([art README §7](../art/README.md#weapon-models)).
 

@@ -2486,7 +2486,7 @@ func _hard_phase(player: PlayerController) -> void:
 		arena.announce_mode_unlock(player.progress.unlock_after_master(Enums.Mode.NORMAL))
 		hard_unlocked = player.progress.mode_unlocked(Enums.Mode.HARD)
 		hard_shops = arena.shops[&"chip_shop"].entries.any(func(e): return e.name.ends_with("Beta")) \
-			and arena.shops[&"arms_dealer"].entries.any(func(e): return e.name.ends_with("Gamma"))
+			and arena.shops[&"arms_dealer"].entries.any(func(e): return e.name.ends_with("Delta"))
 		arena.set_mode(Enums.Mode.HARD)
 		return
 	if phase_frame == 3:
