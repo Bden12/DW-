@@ -35,7 +35,7 @@ static func socket_line(g: GearItem, slot: int) -> String:
 	var c := g.worn_chip(slot)
 	if c == null:
 		return "%s, empty: %s" % [SocketMods.display_name(id), SocketMods.describe(id)]
-	return "%s: %s%s" % [SocketMods.display_name(id), effect_line(c), "" if SocketMods.helps(id, c) else " (%s chips only)" % Tuning.SOCKET_MODS[id].on]
+	return "%s: %s%s%s" % [SocketMods.display_name(id), effect_line(c), " (half here)" if g.chip_fit(c) < 1.0 else "", "" if SocketMods.helps(id, c) else " (%s chips only)" % Tuning.SOCKET_MODS[id].on]
 
 
 ## The lines above a chip's card on the socket pages: what this socket does ("" for a plain one), and whether it helps `c`.
@@ -48,9 +48,27 @@ static func socket_note(id: StringName, c: ChipDef = null) -> String:
 	return t + "\n\n"
 
 
+## Step 723: why a chip is at half in this piece, and where it isn't ("" when it is full here).
+static func fit_note(g: GearItem, c: ChipDef) -> String:
+	if g.chip_fit(c) == 1.0:
+		return ""
+	return "HALF STRENGTH HERE, counted below. %s\n\n" % home_line(c.family)
+
+
+## "Power chips are full in weapons, Cinder Coat, Bloodrust Cage and Siege Board; half in other armor." ("" for a family that is full everywhere).
+static func home_line(f: ChipDef.Family) -> String:
+	var home: Array = Tuning.ARMOR_CHIP_HOME.get(ChipDef.FAMILY_KEYS[f], [])
+	if home.is_empty():
+		return ""
+	return "%s chips are full in weapons, %s and %s; half in other armor." % [ChipDef.FAMILY_NAMES[f], ", ".join(home.slice(0, -1)), home[-1]]
+
+
 ## The card shown when a chip is highlighted.
 static func tooltip(c: ChipDef) -> String:
-	var lines: Array[String] = [effect_line(c), what(c), "Grade: %s (%d of %d)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1, Tuning.CHIP_GRADES]]
+	var lines: Array[String] = [effect_line(c), what(c)]
+	if home_line(c.family) != "":
+		lines.append(home_line(c.family))
+	lines.append("Grade: %s (%d of %d)" % [Enums.GRADE_NAMES[c.grade], c.grade + 1, Tuning.CHIP_GRADES])
 	if c.grade < Tuning.CHIP_GRADES - 1:
 		var nxt := c.at_grade(c.grade + 1)
 		lines.append("Next grade, %s: %s" % [Enums.GRADE_NAMES[nxt.grade], nxt._describe_base()])

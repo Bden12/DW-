@@ -759,7 +759,7 @@ in shares of Bark Plate + Bulwark Board without perks. Rows wander by about 5%, 
 | Bloodrust Cage + Siege Board, plain swings | 122% | 11.9 |
 | Gloam Shroud: Harvest + Catalyst: Volatile | 106-110% (one enemy: no spreading, no bursts on others) | 12.8 |
 | Longsight Board alone, Rifle / Scattergun | 105% / 109%; Spotter +2 points on the Rifle | 15.8 |
-| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream | **151%**; magmaul at the settings below **141%** | 12.3 |
+| *Already in the game:* Cinder Coat: Stoke + Scout: Slipstream (140% since step 723, a finisher spends Stoke) | **151%**; magmaul at the settings below **141%** | 12.3 |
 | Magmaul, a boss, every 4th blow charged, held at 35% HP (Bark: 34.6 blows): Blood Price + Breaker | 152% | 23.8 |
 | the same with Red Line + Breaker | 158% | 23.8 |
 

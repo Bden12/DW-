@@ -1171,7 +1171,7 @@ static func _chip_slot_page(menu: MenuScreen, player: PlayerController, g: GearI
 		var c := g.worn_chip(i)
 		var mod: StringName = g.socket_mod(i)
 		out.append({"text": c.display_name() if c else "(empty)", "tag": "SLOT %d" % (i + 1) + ("" if mod == &"" else "  ·  " + String(Tuning.SOCKET_MODS[mod].name).to_upper()), "icon": "chip",
-			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.tooltip(c) if c else "Empty slot."),
+			"color": UiStyle.AQUA if c else UiStyle.FAINT, "desc": ChipHelp.socket_note(mod, c) + (ChipHelp.fit_note(g, c) + ChipHelp.tooltip(c) if c else "Empty slot."),
 			"action": func(): menu.push("Slot %d of %s" % [i + 1, g.display_name()],
 				func(): return _chip_pick_page(menu, player, g, i))})
 		out[-1].merge(chip_reacts(player, c))
@@ -1210,8 +1210,8 @@ static func _chip_pick_page(menu: MenuScreen, player: PlayerController, g: GearI
 			continue
 		var id: StringName = c.id()
 		var ok: bool = g.can_socket(c, slot)
-		out.append({"text": c.display_name(), "tag": "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
-			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.tooltip(SocketMods.worn(mod, c)), "disabled": not ok,
+		out.append({"text": c.display_name(), "tag": ("half here  ·  " if g.chip_fit(c) < 1.0 else "") + "x%d" % inv.chip_count(id) if ok else "weapons only", "icon": "chip",
+			"color": UiStyle.AQUA, "pips": c.grade + 1, "desc": ChipHelp.socket_note(mod, c) + ChipHelp.fit_note(g, c) + ChipHelp.tooltip(g.as_worn(c, slot)), "disabled": not ok,
 			"on_reacts": chip_reacts(player, c).get("on_reacts"),
 			"on_sort": BagSort.cycle_chips, "sort_name": BagSort.chip_mode_name(),
 			"action": func():

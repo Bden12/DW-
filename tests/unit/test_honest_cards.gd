@@ -84,7 +84,7 @@ func test_compares_real_totals() -> void:
 	better.affixes = []
 	better.socket(ChipDef.make(ChipDef.Family.POWER, 2), 0)
 	var chip := _rows(p, better)
-	near(chip["weapon damage, perks aside"].delta, 12.0, 0.01, "a Power chip is in the damage line")
+	near(chip["weapon damage, perks aside"].delta, 6.0, 0.01, "a Power chip is in the damage line (half in a Bark Plate, step 723)")
 	check(not chip.has("weapon damage (chips)"), "and isn't said twice")
 
 

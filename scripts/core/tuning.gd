@@ -1801,7 +1801,7 @@ const PERK := {
 	&"deep_roots": {"v": 0.08, "stacks": 3, "every": 1.5},   # still 1.5 s per stack: -8% damage each
 	&"groundbreaker": {"radius": 3.5, "stun": 0.8},          # a charged blow's shockwave knocks down
 	&"undertow": {"radius": 5.0, "pull": 2.5},               # a parry drags enemies in and Chills them
-	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow, lost when hit
+	&"stoke": {"v": 0.05, "stacks": 5},                      # +5% damage per landed blow; a finisher or charged blow (a gun: every 5th shot) spends it, a hit on you puts it out (step 723)
 	&"ember_trail": {"secs": 4.0, "every": 0.35, "life": 2.0, "radius": 1.1},   # after a kill, embers burn
 	# Step 133: Sage (spells) and Bulwark (health) boards
 	&"quickcast": {"v": 0.75},                               # spell cooldown multiplier
@@ -1848,6 +1848,16 @@ const CHIP_VALUES := {
 	"power": [0.04, 0.08, 0.12, 0.16], "ward": [0.05, 0.10, 0.16, 0.21], "focus": [0.05, 0.10, 0.16, 0.21],
 	"haste": [0.02, 0.04, 0.06, 0.08], "resist": [40.0, 100.0, 200.0, 260.0], "keen": [0.03, 0.06, 0.10, 0.13],
 	"leech": [0.01, 0.02, 0.04, 0.05], "element": [0.0, 0.05, 0.10, 0.14], "trigger": [0.0, 0.0, 0.0, 0.0],
+}
+## Step 723 (PLAN-armor-links AL2): these chip families work at ARMOR_CHIP_AWAY of their strength in armor that isn't made for them, so
+## the same six Power chips are no longer right for every build. ARMOR_CHIP_HOME lists where each is full; weapons always are, and Ward,
+## Resist, Leech and trigger chips are full everywhere. Read by GearItem.chip_fit.
+const ARMOR_CHIP_AWAY := 0.5
+const ARMOR_CHIP_HOME := {
+	"power": ["Cinder Coat", "Bloodrust Cage", "Siege Board"],
+	"keen": ["Storm Harness", "Scout Board", "Longsight Board"],
+	"haste": ["Storm Harness", "Gloam Shroud", "Scout Board"],
+	"focus": ["Tide Mail", "Sage Board", "Catalyst Board"],
 }
 ## Step 169 (Builds B11, GDD 22 Trade-offs, GDD 06): GLASS chips and perks, from Hard. A big upside and a real
 ## downside: every point of upside costs GLASS_DOWN_RATIO of itself as extra damage TAKEN (owner: about half to

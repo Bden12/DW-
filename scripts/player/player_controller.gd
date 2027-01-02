@@ -1767,6 +1767,8 @@ func swing() -> void:
 	_finishing = finisher
 	build.fire(BuildEvents.ATTACK, {"finisher": finisher})
 	var any_hit := _melee_hits(mult, weapon.reach, weapon.arc_degrees)
+	if finisher and any_hit:
+		_spend_stoke()
 	_finishing = false
 	_hit_pitch = 1.0
 	_prime_melee(mult)
@@ -1810,6 +1812,8 @@ func _bolt_hit(t: Combatant, mult: float, how: Dictionary) -> void:
 	if how.get("echo", false):
 		t.popup_text("echo", Color(0.7, 0.9, 1.0))
 	var result := weapon_strike(t, mult)
+	if _finishing or _charged_blow:
+		_spend_stoke()
 	_finishing = was[0]
 	_charged_blow = was[1]
 	_hit_pitch = was[2]
@@ -2312,7 +2316,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 	_start_swing(weapon.swing_time / (1.0 + stats.speed / 2000.0) / attack_speed())
 	_combo_idle = 0.0
 	_shots_fired += 1
-	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {}}   # before the specials below change mult
+	var pull := {"charged": mult > 1.0, "aimed": is_aiming_gun(), "crit": _take_window_shot(), "hit": false, "seen": {},
+		"stoke_go": mult > 1.0 or _stoke >= int(ArmorPerks.value(&"stoke", "stacks")) - 1}   # before the specials below change mult
 	build.fire(BuildEvents.ATTACK, {"charged": pull.charged})   # step 520: one a pull, so this very shot has the buff
 	var shot: String = moves().shot
 	animate(shot, MoveSets.length(shot, _swing_cd * (1.4 if mult > 1.0 else 1.0)))
@@ -2655,6 +2660,8 @@ func charge_attack() -> void:
 		arc = 360.0
 		_burst_look(weapon.reach * 1.15)
 	var any := _melee_hits(mult, weapon.reach * 1.15, arc)
+	if any:
+		_spend_stoke()
 	if _perk(&"groundbreaker"):
 		_groundbreaker()
 	if _relic_is(RelicDef.Effect.QUAKE_RING):
@@ -3719,8 +3726,28 @@ func _perk_damage_mult(enemy: Combatant, mult: float) -> float:
 	if _perk(&"flashpoint") and (mult >= 1.5 or _finishing) and enemy.statuses.has(Enums.Status.BURN):
 		m += ArmorPerks.value(&"flashpoint")
 	if _perk(&"stoke"):
-		m += ArmorPerks.value(&"stoke") * _stoke
+		m += ArmorPerks.value(&"stoke") * _stoke_now()
 	return m
+
+
+## Step 723: the Stoke this blow hits with. A gun's shot that spends it (`stoke_go`, set as it is fired) takes it all as it lands, for every
+## pellet of the pull; a blow spends it once it is over (_spend_stoke), so everything it struck had it.
+func _stoke_now() -> int:
+	if not _shot.get("stoke_go", false):
+		return _stoke
+	if not _shot.has("stoke"):
+		_shot["stoke"] = _stoke
+		_spend_stoke()
+	return _shot.stoke
+
+
+func _spend_stoke() -> void:
+	if _stoke <= 0:
+		return
+	popup_text("Stoke spent", Color(1.0, 0.6, 0.25))
+	if is_inside_tree():
+		ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(1.0, 0.55, 0.2), 6 + _stoke)
+	_stoke = 0
 
 
 ## After one of your hits lands: Firebrand on a crit, Slipstream on a kill.
@@ -3733,8 +3760,11 @@ func _perk_after_hit(enemy: Combatant, result: Dictionary) -> void:
 		caster.mp = minf(caster.mp + caster.max_mp * ArmorPerks.value(&"wellspring"), caster.max_mp)
 	if enemy.is_dead() and _perk(&"ember_trail"):
 		_ember_t = ArmorPerks.value(&"ember_trail", "secs")
-	if _perk(&"stoke") and not result.get("blocked", false) and _stoke < int(ArmorPerks.value(&"stoke", "stacks")):
+	var pull_done: bool = _shot.get("stoke_go", false) or _shot.get("stoked", false)   # a pull stokes once, however many pellets land
+	if _perk(&"stoke") and not result.get("blocked", false) and not pull_done and _stoke < int(ArmorPerks.value(&"stoke", "stacks")):
 		_stoke += 1
+		if not _shot.is_empty():
+			_shot["stoked"] = true
 		popup_text("Stoke %d" % _stoke, Color(1.0, 0.6, 0.25))   # the count is the cue, not the colour
 		if is_inside_tree():
 			ImpactFx.burst(get_parent(), global_position + Vector3(0, 1.0, 0), Vector3.UP, Color(1.0, 0.55, 0.2), 3 + _stoke)

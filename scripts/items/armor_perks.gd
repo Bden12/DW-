@@ -33,7 +33,7 @@ const INFO := {
 	&"flashpoint": ["Flashpoint", "Finishers and charged blows hit burning enemies {v%} harder."],
 	&"overheat": ["Overheat", "You hit bosses and mini-bosses {v%} harder (their break gauges fill faster)."],
 	&"firebrand": ["Firebrand", "A critical hit Weakens the enemy ({WEAKEN} damage from it)."],
-	&"stoke": ["Stoke", "Each blow you land makes you hit {v%} harder, up to {stacks} times; getting hit puts it out."],
+	&"stoke": ["Stoke", "Each blow you land makes you hit {v%} harder, up to {stacks} times. Your finisher or charged blow uses it up (a gun: every fifth shot); getting hit puts it out."],
 	&"ember_trail": ["Ember Trail", "For {secs} s after a kill your steps leave embers that burn enemies."],
 	# Step 223: the lab's answer to lasers, rolled on every core (and fixed on the schematic pieces)
 	&"insulated": ["Insulated", "The first laser hit every {cd} s is cut by {v%}."],
