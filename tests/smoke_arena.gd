@@ -736,6 +736,11 @@ func _hook_region() -> void:
 	_field = arena.field
 	_field_id = _field.get_instance_id()
 	_field_route = _field.route()
+	if _field is GloamfenField:   # step 720: the event spot by the nest is not on the route: its fight came to the bot, its chest doesn't
+		var nest := _field_route.find_custom(func(w): return w.get("action", "") == "nest")
+		for ev in _field.events:
+			if _flat_dist(ev.at, _field_route[nest].at) < 20.0 and not _field_route.any(func(w): return _flat_dist(w.at, ev.at) < 1.0):
+				_field_route.insert(nest + 1, {"at": ev.at, "action": "event"})
 	_field.npc_spoke.connect(func(_n, _t): scout_spoke = true)
 	_field.chest_opened.connect(func(c, _p):
 		if _field.events.any(func(ev): return ev.get("reward_chest") == c):
