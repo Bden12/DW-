@@ -879,15 +879,10 @@ func _field_phase(player: PlayerController) -> void:
 	if player.ride != null:   # aboard: the leaf goes where it goes, whatever is on the bank
 		_ride_bot.step(player, player.ride, _last_delta, _step_to)
 		return
-	_dbg(player)
-	if f is SaltmereFlats and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump" and OS.get_environment("OLD") == "":
-		# Step 720: from the ramp's foot to the last pier no fight or pickup pulls it away, as on the hooks: this bot sets its own
-		# position, so coming back at the start ledge from the side pressed it through the ledge and out of the world.
-		var foot: Vector3 = f.course.position + SaltmereCourses.RAMP_BASE
-		if _field_route[_fwp].link == 0 and player.global_position.y < 0.4 and absf(player.global_position.x - foot.x) > 1.3:
-			_walk_to(player, foot)
-		else:
-			_fwp = _jump_step(player, _field_route, _fwp)
+	if f is SaltmereFlats and _fwp < _field_route.size() and _field_route[_fwp].get("action", "") == "jump":
+		# Step 720: no fight or pickup on the Broken Aqueduct, as on the hooks: an enemy seen over the river pulled it off a pier
+		# in mid-jump, against the course's wall and into the water.
+		_fwp = _jump_step(player, _field_route, _fwp)
 		return
 	var nearest := _nearest_enemy(player, 22.0)
 	if nearest:
@@ -1784,11 +1779,24 @@ func _walk_to(player: Node3D, p: Vector3) -> void:
 ## One frame's walk toward `to`: this bot moves the body itself, at 0.18 m a frame (about 11 m/s) whatever the player's speed is.
 ## tools/balance_run.gd --hands walks with the stick instead (step 598).
 func _step(player: Node3D, to: Vector3) -> void:
-	var step := to.normalized() * minf(0.18, to.length())
+	var step := _round_chests(player, to.normalized() * minf(0.18, to.length()))
 	player.global_position += step
 	# The bot moves the body directly; tell the model how fast so it walks (and steps) as in play.
 	if _last_delta > 0.0:
 		(player as CharacterBody3D).velocity = Vector3(step.x, 0, step.z) / _last_delta
+
+
+## Step 722: `step`, turned aside where it would put the body inside a field chest. Players stop at one; this bot sets its own
+## position, and the physics pressed it out through the ground.
+func _round_chests(player: Node3D, step: Vector3) -> Vector3:
+	if arena.zone != "field" or not is_instance_valid(arena.field):
+		return step
+	for c in arena.field.chests:
+		if is_instance_valid(c) and c.is_solid() and c.covers(player.global_position + step, 0.55) and not c.covers(player.global_position, 0.55):
+			var side: Vector3 = (player.global_position - c.global_position).cross(Vector3.UP)
+			side.y = 0.0
+			return side.normalized() * step.length() * (1.0 if side.dot(step) >= 0.0 else -1.0)
+	return step
 
 
 ## Straight at `p`, no nav: onto a leaf over water and off it again.
@@ -4964,33 +4972,3 @@ func _orrery_checks() -> Dictionary:
 func _start_at_orrery(player: PlayerController) -> void:
 	arena.progress.quests_done[OrreryCitadel.ORREY_STONE] = true
 	_start_at_citadel(player)
-
-
-var _trace: Array = []
-var _trace_falls := 0
-var _trace_dumps := 0
-func _dbg(player: PlayerController) -> void:   # TEMPORARY: the frames before a fall at the Broken Aqueduct
-	if not (_field is SaltmereFlats) or _fwp >= _field_route.size():
-		return
-	var w: Dictionary = _field_route[_fwp]
-	var c: JumpCourse = (_field as SaltmereFlats).course
-	var hits: Array = []
-	for k in player.get_slide_collision_count():
-		var sc := player.get_slide_collision(k)
-		var o = sc.get_collider()
-		hits.append("%s@%s n%s" % [o.get_class() if o else "?", o.global_position.snappedf(0.1) if o is Node3D else "-", sc.get_normal().snappedf(0.1)])
-	var e := _nearest_enemy(player, 22.0)
-	var it := _nearest_item(player, 16.0)
-	_trace.append("  t%.2f pf%d ph%d wp%d %s/%s %s pos%s v%s floor%s air%s det%.1f %s aim%s enemy %s item %s safe %s hits %s" % [_game_time, Engine.get_process_frames(), Engine.get_physics_frames(), _fwp,
-		w.get("action", "-"), w.get("link", "-"), _jump_bot.phase, player.global_position.snappedf(0.01), player.velocity.snappedf(0.1), player.is_on_floor(), player._airborne, _detour, _walk_branch, _walk_aim.snappedf(0.1),
-		"%s %s" % [e.name, e.global_position.snappedf(0.1)] if e else "-", it.global_position.snappedf(0.1) if it else "-", c.safe.get(player.get_instance_id(), "-"), hits])
-	if _trace.size() > 150:
-		_trace.pop_front()
-	var under := player.global_position.y < -1.5 and not c.over_pool(player.global_position)
-	if (c.falls > _trace_falls or under) and _trace_dumps < 3:
-		_trace_dumps += 1
-		_trace_falls = c.falls
-		print("TRACE begin (%s)\n%s\nTRACE end" % ["under the world" if under else "course fall %d" % c.falls, "\n".join(_trace)])
-		_trace.clear()
-	if Engine.get_process_frames() % 60 == 0:
-		print("DBG wp %d/%d pf%d ph%d" % [_fwp + _fwp_base, _field_route.size(), Engine.get_process_frames(), Engine.get_physics_frames()])

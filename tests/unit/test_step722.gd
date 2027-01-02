@@ -112,3 +112,26 @@ func test_an_events_piece_is_gear_and_never_a_disk() -> void:
 		eq(LootFactory.make(rng, d, Enums.Mode.NORMAL, Enums.Element.NEUTRAL, false, {}, "gear").type, "gear", "gear")
 	var fam: String = SliceContent.FAMILIES[2]
 	eq(LootFactory.make(rng, d, Enums.Mode.NORMAL, Enums.Element.NEUTRAL, false, {}, "weapon", fam).item.weapon.family, fam, "the family you hold")
+
+
+func test_a_chest_in_the_air_is_not_solid() -> void:
+	var c := Chest.new()
+	c.loot_table = "event_rich"
+	TestCase.tree.root.add_child(c)
+	check(c.is_solid(), "one that stands there is")
+	c.fly()
+	check(not c.is_solid(), "thrown up it is not: it pressed players into the ground")
+	var who := PlayerController.new()
+	who.setup(PlayerProgress.new(), SliceContent.form(&"cindrel"))
+	TestCase.tree.root.add_child(who)
+	who.global_position = Vector3(0.9, 0, 0)
+	c.land()
+	c._physics_process(0.016)
+	check(not c.is_solid(), "nor while someone stands in it")
+	who.global_position = Vector3(3, 0, 0)
+	c._physics_process(0.016)
+	check(c.is_solid(), "solid once they have stepped out")
+	check(not c.is_physics_processing(), "and it stops looking")
+	for n in [c, who]:
+		TestCase.tree.root.remove_child(n)
+		n.free()

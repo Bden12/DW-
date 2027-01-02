@@ -214,6 +214,7 @@ static func toss(chest: Chest, high := 2.6) -> void:
 		return
 	var at := chest.position
 	chest.enabled = false
+	chest.fly()
 	chest.position = at - Vector3(0, 0.6, 0)
 	var turn := chest.rotation.y
 	chest.rotation.y = turn - TAU
@@ -225,6 +226,7 @@ static func toss(chest: Chest, high := 2.6) -> void:
 	tw.tween_property(chest, "position", at, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func():
 		chest.enabled = true
+		chest.land()
 		dust(chest.get_parent() as Node3D, at, 1.2)
 		Sfx.play("impact_earth", at, -4.0)
 		var sq := chest.create_tween()

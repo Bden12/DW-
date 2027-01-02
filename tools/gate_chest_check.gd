@@ -106,8 +106,40 @@ func _run() -> void:
 	c = await _cross(4, &"gate")
 	_ok(c.skipped and c.lit() == 0, "no lamps for a trip that began at the gate")
 	_ok(arena._timer_text().contains("events 4 of"), "the panel counts events there instead")
+	await _chest_on_head()
 	print("gate_chest_check: %d failures" % fails)
 	SaveService.erase(SAVE)
 	arena.queue_free()
 	await _frames(3)
 	quit(1 if fails else 0)
+
+
+## Step 722: an event's chest comes down where the player stands: it never presses them into the ground, and is solid once they leave.
+func _chest_on_head() -> void:
+	var f: FieldArea = arena.field
+	f.events.clear()
+	for e in get_nodes_in_group("enemies"):
+		e.queue_free()
+	var spot := Vector3(40, 0, 426)
+	var low := 0.0
+	var early := 0
+	var loose := 0
+	for n in 9:
+		p.hp = p.max_hp
+		p.global_position = spot + Vector3(6, 0.05, 0)
+		var c: Chest = FieldEventKit._reward_chest(f, {"at": spot}, spot, "event_rich")
+		await _frames(20)
+		p.velocity = Vector3.ZERO
+		p.global_position = spot + Vector3((n % 3 - 1) * 0.5, 0.05, (n / 3 - 1) * 0.5)   # under it while it is up
+		for t in 60:
+			await physics_frame
+			low = minf(low, p.global_position.y)
+		early += int(c.is_solid())
+		p.global_position = spot + Vector3(6, 0.05, 0)
+		await _frames(4)
+		loose += int(not c.is_solid() or not c.enabled)
+		f.chests.erase(c)
+		c.queue_free()
+		await _frames(1)
+	_ok(low > -0.1, "a chest landing on you does not press you into the ground (lowest %.2f m)" % low)
+	_ok(early == 0 and loose == 0, "it turns solid once you step out of it (%d too early, %d never)" % [early, loose])

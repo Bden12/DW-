@@ -73,7 +73,7 @@ Each time you set out from camp, the field rolls its events: `EVENTS_PER_TRIP` (
 | Aether well | Drink once for a 3-minute (`WELL_SECONDS` 180) trip buff, picked from three: Swift Stream (+30% move), Warding Pool (-25% damage taken), Roaring Spring (+25% attack speed, +15% move). Or wish, for 60 gold: an `event_rich` chest (65%) or an Elite keeper that gives it up when beaten |
 | Will-o'-wisp | `WispRun`: touch it and run its line of light rings along the field's paths; each gives back 2.1 s of a 5 s bank and pays 6 shards. All of them: an `event_rich` chest. The one event about moving, not fighting |
 
-**What an event pays (step 720, owner: "rare items are a better reward than shards").** Every event you win throws up a chest with **one piece of gear, never Common and never a disk or chip** (`test_arena.chest_kind`). The event names its prize as it starts (`FieldEventKit.prize_line`).
+**What an event pays (step 720, owner: "rare items are a better reward than shards").** Every event you win throws up a chest with **one piece of gear, never Common and never a disk or chip** (`test_arena.chest_kind`). The event names its prize as it starts (`FieldEventKit.prize_line`). A chest in the air is not solid, and once down it turns solid only when nobody stands in it (`Chest.fly` / `land`): one that came down on you used to press you into the ground.
 
 | Chest (`DROP_TABLE`) | Epic or better, Normal | From |
 |---|---|---|

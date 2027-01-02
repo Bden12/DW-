@@ -6,6 +6,8 @@ var opened := false
 ## Which Tuning.DROP_TABLE entry the scene rolls when it opens.
 var loot_table := "chest"
 var _lid: Node3D
+var _wall: CollisionShape3D
+var _landing := false   # down from a toss, not solid until nobody stands in it
 ## The seam colour of the model: deep star gold (amber, so the glow does not bleach to white), never a danger or safe colour.
 const STAR_GOLD := Color(1.0, 0.6, 0.12)
 
@@ -25,9 +27,45 @@ func _ready() -> void:
 	shape.size = Vector3(1.2, 0.7, 0.8) * RANK_SIZE[rank]
 	cs.shape = shape
 	body.add_child(cs)
+	_wall = cs
 	add_child(body)
 	body.position = Vector3(0, 0.35 * RANK_SIZE[rank], 0)
 	talk_range = 2.2
+	set_physics_process(_landing)
+
+
+## Step 722: a chest in the air is nothing to bump into: one that came down solid on whoever stood there pressed them into the
+## ground. Once it has landed (`land`) it turns solid as soon as nobody stands in it.
+func fly() -> void:
+	_landing = false
+	set_physics_process(false)
+	_wall.disabled = true
+
+
+func land() -> void:
+	_landing = true
+	set_physics_process(true)
+
+
+func is_solid() -> bool:
+	return not _wall.disabled
+
+
+func _physics_process(_delta: float) -> void:
+	for g in ["players", "enemies"]:
+		for b in get_tree().get_nodes_in_group(g):
+			if b is Combatant and covers(WorldPos.of(b), (b as Combatant).body_radius * b.scale.x):
+				return
+	_wall.disabled = false
+	_landing = false
+	set_physics_process(false)
+
+
+## Whether a body of `radius` at `p` would stand in the chest.
+func covers(p: Vector3, radius: float) -> bool:
+	var q := WorldPos.xform(self).affine_inverse() * p
+	var half := (_wall.shape as BoxShape3D).size * 0.5
+	return absf(q.x) < half.x + radius and absf(q.z) < half.z + radius and absf(q.y) < 2.5
 
 
 ## Step 721: how good a chest is, told by its shape: 0 plain, 1 an event's prize, 2 the best kind. Gold diamonds hang over the
