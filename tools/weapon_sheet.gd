@@ -7,10 +7,11 @@ extends SceneTree
 
 ## LAYERS=1: an Omega bare, Aetherforged, Ascended (two powers), then both (two powers) (step 419).
 ## LAYERS=deep: Alpha, Gamma and Omega, bare and as Lantern Deep gear (Longblade, Warhammer, Rifle; step 676).
+## LAYERS=prime: Gamma plain, then as a Prime at +0, +3, +10, and +10 with its blow ready (step 730).
 ## PANEL_SCALE=2 (environment) draws bigger panels, to judge a model rather than a lineup.
 var PANEL := Vector2i(220, 240) * maxi(1, int(OS.get_environment("PANEL_SCALE"))) if true else Vector2i(220, 240)
 const BG := Color(0.86, 0.87, 0.89)
-var COLS := 7 if OS.get_environment("GRADES") != "" else 6
+var COLS := 7 if OS.get_environment("GRADES") != "" else (5 if OS.get_environment("LAYERS") == "prime" else 6)
 ## [camera direction, ortho size, show the creature]
 const ROWS := [[Vector3(1, 0.05, 0), 1.9, false], [Vector3(0.001, 1, 0), 1.9, false], [Vector3(0.35, 1.2, 0.8), 2.9, true]]
 
@@ -43,6 +44,9 @@ func _initialize() -> void:
 			for g in [0, 2, 6]:
 				entries.append([f, g])
 				entries.append([f, g, &"", false, true])
+		elif OS.get_environment("LAYERS") == "prime":   # step 730: plain, Prime, +3, +10, and +10 with its blow ready
+			for l in [[-1, 0.0], [0, 0.0], [3, 0.0], [10, 0.0], [10, 1.0]]:
+				entries.append([f, Enums.Grade.GAMMA] + l)
 		elif OS.get_environment("LAYERS") != "":
 			for l in [[&"", false], [&"", true], [&"stormcaller", false], [&"quaking", false], [&"hungering", true], [&"searing", true]]:
 				entries.append([f, Enums.Grade.OMEGA] + l)
@@ -84,6 +88,13 @@ func _initialize() -> void:
 
 func _shape(w: WeaponDef, e: Array) -> Node3D:
 	var g := GearItem.of_weapon(w)
+	if OS.get_environment("LAYERS") == "prime":
+		g.prime = e[2] >= 0
+		g.prime_level = maxi(e[2], 0)
+		var shape := ModelLibrary.item_shape(g)
+		if g.prime:
+			ModelLibrary.layer_material(shape).set_shader_parameter("ready", e[3])
+		return shape
 	if e.size() > 2:
 		g.implicit = e[2]
 		g.aetherforged = e[3]

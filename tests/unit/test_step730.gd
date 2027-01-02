@@ -88,3 +88,68 @@ func test_the_bigger_version_needs_the_effect_it_grows() -> void:
 	eq(page[0].disabled, true)
 	check(String(page[0].tag).contains("swapped out"), page[0].tag)
 	eq(page[1].disabled, false)
+
+
+# --- The ready light, the trim, the drop and the sounds ---------------------------------------------
+
+func test_ready_is_exactly_the_attack_before_the_effect() -> void:
+	for fam in ["Longblade", "Honed Axe", "Rifle", "Lance", "Warhammer", "Launcher", "Gauntlets", "Staff"]:
+		for awakened in [false, true]:
+			for opt in [0, 1]:
+				var pc := _player()
+				var g := SliceContent.prime_of(fam)
+				g.prime_level = 10
+				g.prime_choice = [opt, 0, opt]
+				g.implicit = &"awakened" if awakened else &""
+				pc.weapon_item = g
+				pc.weapon = g.weapon
+				var lit := 0
+				for i in 12:
+					var said := pc.prime_ready()
+					lit += int(said)
+					eq(pc._prime_tick() > 0, said, "%s, attack %d, option %d" % [fam, i + 1, opt])
+				eq(lit, 0 if opt == 1 else 12 / Implicits.prime_every(g), fam)
+
+
+func test_a_low_or_plain_weapon_is_never_ready() -> void:
+	var pc := _player()
+	check(not pc.prime_ready(), "bare hands")
+	pc.weapon_item = _prime(2)
+	pc.weapon = pc.weapon_item.weapon
+	pc._prime_count = 3
+	check(not pc.prime_ready(), "+2 has no effect yet")
+
+
+func test_every_family_wears_the_prime_trim() -> void:
+	for fam in SliceContent.FAMILIES:
+		var g := SliceContent.prime_of(fam)
+		var seen := []
+		for level in [0, 3, 6, 10]:
+			g.prime_level = level
+			var m := ModelLibrary.layer_material(own(ModelLibrary.item_shape(g)))
+			check(m != null, "%s: on its steel" % fam)
+			if m == null:
+				continue
+			seen.append([m.get_shader_parameter("prime"), m.get_shader_parameter("bands")])
+			check(m.get_shader_parameter("steel_to") > m.get_shader_parameter("steel_from") + 0.02, "%s: %s" % [fam, [m.get_shader_parameter("steel_from"), m.get_shader_parameter("steel_to")]])
+		eq(seen, [[1.0, 1.0], [1.0, 2.0], [1.0, 3.0], [2.0, 4.0]], fam)
+	var both := SliceContent.prime_of("Longblade")
+	both.aetherforged = true
+	var m := ModelLibrary.layer_material(own(ModelLibrary.item_shape(both)))
+	check(m.get_shader_parameter("forged") == 1.0 and m.get_shader_parameter("prime") == 1.0, "beside the Forge's gleam, not instead")
+
+
+func test_a_common_prime_drop_has_its_sign_and_its_name() -> void:
+	for prime in [false, true]:
+		var g := GearItem.of_weapon(SliceContent.weapon("Longblade"), Enums.Rarity.COMMON)
+		g.prime = prime
+		var root: Node3D = own(Node3D.new())
+		tree.root.add_child(root)
+		var drop := Pickup.spawn(root, Vector3.ZERO, Pickup.Kind.ITEM, 1, {"type": "gear", "item": g, "name": g.display_name(), "color": Color.WHITE}, Callable(), RandomNumberGenerator.new())
+		eq(drop.find_child("PrimeSign", true, false) != null, prime, "the sign")
+		eq(not drop.find_children("*", "Label3D", true, false).is_empty(), prime, "the name")
+
+
+func test_each_type_has_a_sound_of_its_own() -> void:
+	for t in Enums.WEAPON_TYPE_NAMES:
+		check(SfxSynth.SOUNDS.has("prime_" + String(t).to_lower()), t)

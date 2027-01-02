@@ -71,6 +71,8 @@ var _holding: bool = false
 var _shots_fired: int = 0
 ## Attacks made with a Prime weapon, for its every-4th-attack effect.
 var _prime_count: int = 0
+var _prime_looks: Array = []      # the held weapon's Prime trim (and its twin's), for the ready light
+var _ready_lit := 0.0
 ## How many Prime effects have fired (for tests and feedback).
 var prime_procs: int = 0
 var _cast_lock: float = 0.0
@@ -331,8 +333,12 @@ func wear_coat(id: StringName) -> void:
 
 ## The weapon in the model's hand (and a second one in the other hand for a pair).
 func _arm_model() -> void:
-	model.hold(_held_shape())
-	model.hold_off(_held_shape() if moves().get("dual", false) else null)
+	var held := _held_shape()
+	var off: Node3D = _held_shape() if moves().get("dual", false) else null
+	_prime_looks = [held, off].map(func(w): return ModelLibrary.layer_material(w) if w != null else null).filter(func(m): return m != null)
+	_ready_lit = 0.0
+	model.hold(held)
+	model.hold_off(off)
 
 
 func _held_shape() -> Node3D:
@@ -1106,6 +1112,7 @@ func _read_attack(delta: float) -> void:
 			animate("recover")
 		_hold = 0.0
 	_update_charge_ring()
+	_show_prime_ready()
 
 
 ## Jump: a hop with a bit more speed in the air; a short grace after leaving a ledge, a press just
@@ -1968,16 +1975,33 @@ func impact_point(reach: float) -> Vector3:
 
 # --- Prime effects (GDD 04) -------------------------------------------------------------
 
+## Whether attacks count towards the every-4th-attack effect: a Prime at +3 or more that kept it (step 160: the +3 slot may hold the
+## rule option instead).
+func _prime_counts() -> bool:
+	return weapon_item != null and weapon_item.prime and PrimeUpgrade.effects_unlocked(weapon_item.prime_level) >= 1 and PrimeEffects.chosen(weapon_item, 0) == 0
+
+
+## Step 730: the next attack is the one with the effect. The weapon shows it (`_show_prime_ready`).
+func prime_ready() -> bool:
+	return _prime_counts() and (_prime_count + 1) % Implicits.prime_every(weapon_item) == 0
+
+
+## Read from the state every frame, never switched by an event: a swap, a new form or the Forge can't leave it lit.
+func _show_prime_ready() -> void:
+	var on := 1.0 if prime_ready() and not is_dead() else 0.0
+	if on == _ready_lit:
+		return
+	_ready_lit = on
+	for m in _prime_looks:
+		m.set_shader_parameter("ready", on)
+
+
 ## Counts a Prime attack. Returns the effect tier that fires on this attack: 0 = none,
 ## 1 = the +3 effect, 3 = the +10 version of it.
 func _prime_tick() -> int:
-	if weapon_item == null or not weapon_item.prime:
+	if not _prime_counts():
 		return 0
 	var unlocked := PrimeUpgrade.effects_unlocked(weapon_item.prime_level)
-	if unlocked < 1:
-		return 0
-	if PrimeEffects.chosen(weapon_item, 0) == 1:   # step 160: the +3 slot holds the rule option instead
-		return 0
 	_prime_count += 1
 	if _prime_count % Implicits.prime_every(weapon_item) != 0:
 		return 0
@@ -1990,6 +2014,8 @@ func _prime_melee(mult: float) -> void:
 		return
 	prime_procs += 1
 	var big := 1 if tier >= 3 else 0
+	if weapon.type not in [Enums.WeaponType.CRUSH, Enums.WeaponType.CAST]:   # theirs sound when they land
+		PrimeFx.sound(weapon.type, global_position)
 	match weapon.type:
 		Enums.WeaponType.SLASH:
 			var angles := [0.0] if tier < 3 else [-20.0, 0.0, 20.0]
@@ -2001,10 +2027,11 @@ func _prime_melee(mult: float) -> void:
 					func(t: Combatant): _prime_wave_hit(t, mult, seen),
 					Color(1.0, 0.85, 0.5), true, 0.45)
 				wave.hit_radius = sz[1]
-				ShotFx.attach(wave, dir, "wind_wave", _shot_element(), sz[2])
+				ShotFx.attach(wave, dir, "prime_wave", _shot_element(), sz[2])
+				PrimeFx.ride(wave, 0.55 * sz[2])
 		Enums.WeaponType.BLUNT:
 			var r: float = Tuning.PRIME_QUAKE_RADIUS[big]
-			_show_ring(r, Color(1.0, 0.75, 0.3))
+			PrimeFx.shockwave(get_parent(), global_position, r)
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, 360.0):
@@ -2016,12 +2043,13 @@ func _prime_melee(mult: float) -> void:
 				Tuning.PRIME_SPIKE_RANGE[big], func(t: Combatant): weapon_strike(t, mult * Tuning.PRIME_SPIKE_POWER[big]),
 				Color(0.75, 0.95, 1.0), true, 0.2)
 			ShotFx.attach(spike, dir, "prime_spike", _shot_element())
+			PrimeFx.ride(spike, 0.45)
 		Enums.WeaponType.CRUSH:
 			_aftershock(impact_point(weapon.reach), Tuning.PRIME_AFTERSHOCK_RADIUS[big], mult * Tuning.PRIME_QUAKE_POWER[big])
 		Enums.WeaponType.FORCE:
 			# A force palm: a cone of pressure thrown out ahead.
 			var r: float = Tuning.PRIME_PALM_RANGE[big]
-			_show_arc(r, Color(0.8, 0.9, 1.0), 0.5)
+			PrimeFx.palm(get_parent(), global_position, forward(), r, Tuning.PRIME_PALM_ARC)   # the cone that hits, not the weapon's own arc
 			for e in get_tree().get_nodes_in_group("enemies"):
 				var enemy := e as Combatant
 				if enemy and not enemy.is_dead() and _in_arc(enemy, r, Tuning.PRIME_PALM_ARC):
@@ -2047,7 +2075,10 @@ func _call_star(radius: float, mult: float) -> void:
 	if is_dead() or not is_inside_tree() or weapon == null:
 		return
 	var now = ref.get_ref() if ref != null else null
-	_star_lands(now.global_position if now != null else at, radius, mult)
+	var lands: Vector3 = now.global_position if now != null else at
+	PrimeFx.mark(get_parent(), lands, radius * 0.6)
+	PrimeFx.sound(Enums.WeaponType.CAST, lands)
+	_star_lands(lands, radius, mult)
 
 
 func _star_lands(at: Vector3, radius: float, mult: float) -> void:
@@ -2140,7 +2171,8 @@ func _aftershock(at: Vector3, radius: float, mult: float) -> void:
 	await get_tree().create_timer(Tuning.PRIME_AFTERSHOCK_DELAY).timeout
 	if is_dead() or not is_inside_tree():
 		return
-	_show_ring_at(at, radius, Color(1.0, 0.7, 0.3))
+	PrimeFx.aftershock(get_parent(), Vector3(at.x, global_position.y, at.z), radius)
+	PrimeFx.sound(Enums.WeaponType.CRUSH, at)
 	for e in get_tree().get_nodes_in_group("enemies"):
 		var enemy := e as Combatant
 		if enemy == null or enemy.is_dead():
@@ -2392,6 +2424,9 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 			force_pierce = true
 			mult *= Tuning.RIFLE_SPECIAL_POWER
 		_shake(0.2)
+	var prime_round := tier >= 1
+	if prime_round:
+		PrimeFx.sound(weapon.type, global_position)
 	var heavy := Tuning.PRIME_RIFLE_POWER if tier >= 1 and fam == "Rifle" else 1.0   # step 727: the middle round's
 	var aim := _aim_direction()
 	var from := global_position + Vector3(0, 0.9, 0) + aim * 0.6
@@ -2425,6 +2460,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				weapon.color, weapon.lob, 0.16 if pellets > 1 else 0.24)
 			blast_round.burst_radius = maxf(radius, 1.0)
 			RoundFx.attach(blast_round, dir, fam)
+			if prime_round and i == pellets / 2:
+				PrimeFx.ride(blast_round, 0.6)
 			if weapon.lob:
 				blast_round.show_landing(radius)
 		else:
@@ -2440,6 +2477,8 @@ func shoot(mult: float = 1.0, force_pierce: bool = false) -> void:
 				weapon.color, weapon.pierce or force_pierce,
 				0.12 if pellets > 1 else 0.18)
 			RoundFx.attach(gun_round, dir, fam)
+			if prime_round and i == pellets / 2:
+				PrimeFx.ride(gun_round, 0.5)
 
 
 ## Lands one round (or burst) of `pull`: what it strikes counts as that pull's, however many were fired since.

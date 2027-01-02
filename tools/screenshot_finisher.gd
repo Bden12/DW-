@@ -1,6 +1,7 @@
 extends SceneTree
 ## Renders one finisher effect (FinisherFx) on the first meadow, a few frames apart:
 ##   tools/sh/render.sh screenshot_finisher <quake|wave|needle|cone|ricochet|rifle|afterburst|fire> out.png
+## prime_<family> fires a +10 Prime of that family's effect for real (step 730; LEVEL=3 for the small one).
 ## Saves out_0.png, out_1.png, out_2.png (early, middle, late in the effect).
 
 var arena: Node
@@ -46,11 +47,16 @@ func _process(_delta: float) -> bool:
 		spawned_at = frames
 	if spawned_at > 0:
 		var n := frames - spawned_at
-		if n in [1, 4, 10]:
-			var i := [1, 4, 10].find(n)
+		if n in _at():
+			var i := _at().find(n)
 			root.get_viewport().get_texture().get_image().save_png(out_path.replace(".png", "_%d.png" % i))
-		return n >= 10
+		return n >= _at()[-1]
 	return false
+
+
+## The frames kept: two of the Primes' go off a moment after the blow.
+func _at() -> Array:
+	return [5, 11, 24] if effect.begins_with("prime_") else [1, 4, 10]
 
 
 func _spawn(player: PlayerController) -> void:
@@ -59,6 +65,20 @@ func _spawn(player: PlayerController) -> void:
 	var at := player.global_position + fwd * 3.0
 	var fs := minf(Tuning.FINISH_SCALE_BASE * (1.0 + Tuning.FINISH_SCALE_PER_GRADE * grade), Tuning.FINISH_SCALE_MAX)
 	var eye := player.global_position + Vector3(0, 0.9, 0)
+	if effect.begins_with("prime_"):
+		var g := SliceContent.prime_of(effect.trim_prefix("prime_").capitalize())
+		g.prime_level = int(OS.get_environment("LEVEL")) if OS.get_environment("LEVEL") != "" else 10
+		player.progress.inventory.add_gear(g)
+		player.progress.equipment.weapon = g
+		player.weapon_item = g
+		player.weapon = g.weapon
+		player._arm_model()
+		player._prime_count = Implicits.prime_every(g) - 1
+		if g.weapon.type in [Enums.WeaponType.SHOT, Enums.WeaponType.BLAST]:
+			player.shoot()
+		else:
+			player._prime_melee(1.0)
+		return
 	match effect:
 		"quake":
 			FinisherFx.quake(p, at, 3.8 * fs)
