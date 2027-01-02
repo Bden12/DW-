@@ -61,5 +61,25 @@ AL2, step 723, Hard start, three 30 s fights a row against one enemy that never 
 | Stoke + Scout, Rifle | not measured | 128% |
 | Stoke + Scout, Magmaul on charged blows only | not measured | 128% |
 
-Still open for AL3 and AL4: Power chips in Bloodrust + Siege (rule 3), and Cinder + Scout with Stoke, still the best plain row; its stat cut comes with AL4.
+Still open for AL4 (Power chips in Bloodrust + Siege: answered below): Cinder + Scout with Stoke, still the best plain row; its stat cut comes with AL4.
 `tools/power_table.gd -- armor chips=power` now fills the sockets, which the balance tables never did.
+
+### AL3, step 724
+Same kit and fights as above, final numbers, % of Bark + Bulwark in the same test. **Nobody has played these.** "Parry" and "guard": a scripted blow every 3 s is parried or guarded, every third one gets through twice as hard; "lost" = HP lost a minute.
+Charged blows are judged on Magmaul's axe: charging a Longblade deals about half of its plain swings.
+
+| Pair, no affixes | Plain swings | Charged, a boss | the same + six Power chips | Charged, parry | lost, swings with parry |
+|---|---|---|---|---|---|
+| Bark + Bulwark | 100 | 100 | 100 | 98 | 88% |
+| Bark + Siege | 102 (was 106) | 104 (108) | 104 (118) | 96 | 44% |
+| Bloodrust + Bulwark | 106 (116) | 131 (114) | 143 (126) | 115 | 113% |
+| Bloodrust + Siege | 108 (122) | **138** (122) | **152** (146) | **126** | 128% |
+
+- **Rule 3, charged blows:** Bloodrust with Siege 145, Bulwark 138, Scout 136, Longsight 132, Sage and Catalyst 126, so the best is 7% above the third; with six Power chips 159 / 151 / 150, 6%. Flarelock's charged shots: Siege 142, Bulwark and Scout 134, 6%
+  (before: 129 / 124 / 121). Plain swings, all 36: Cinder + Scout 119, Storm + Longsight 117, Storm + Scout 116. Not fought: a pack, and spells.
+- **Watch:** Bloodrust + Siege leads on charged blows *and* on charged shots, and with three key rolls on each piece it is 175 against 158 for Bloodrust + Bulwark (11%). Fair only while no other core has a signature: AL4 must measure it against a charged Cinder.
+- **What the cuts to rule 3 cost:** the first version (fill 35%, blow 20%, Bloodrust STR 8, Siege 3) had Bloodrust + Siege at 168. Blood Price + Breaker, the old best stack, stays level without chips (168, was 169) and falls with Power chips (184, was 202).
+- **Rule 4, one key affix in its own build:** Bloodrust HP +5%; Siege STR +5.5% with Bloodrust, +2 to 4% with Bark; Bulwark DEF +6% with Bloodrust, +8% with Bark when it parries. Bark's DEF adds no damage: with Siege it takes the HP lost in a parry fight from 44% to 17% a minute.
+  **Missed:** on plain swings a Bulwark roll is worth 2-3% at most, and a Siege roll about 2% to any build, because STR is also plain damage.
+- **Guarding:** Bark + Siege keeps its HP best of the four when it guards (80% lost against 103% for Bark + Bulwark, which spends its ward on blows). Bulwark's reward is the blow, so this is the pair to judge by hand.
+- To repeat: `tools/power_table.gd -- armor pairs` (skill `balance-pass`).
