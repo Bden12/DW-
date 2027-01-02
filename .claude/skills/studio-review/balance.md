@@ -68,7 +68,7 @@ Seconds: `hits_table`, `boss_hits`, `mob_hits`, `special_hits`, `build_table`, `
 - `python tools/balance_card.py show` prints what has already been played for this exact game, for free.
 - **Seeds:** compare before and after on the same seeds, 6 or more, with the 90% range. A range that holds 0 is "no difference seen", not "fine".
 - Say which hands (new / average / skilled) and which build (thin / expected / strong). One that only works for skilled hands on a strong build isn't tuned.
-- The bot can't learn, bait or kite, and may be blind to a new hazard ("mark: none on it"). Hard and up stand on estimated builds.
+- The bot can't learn, bait or kite, and may be blind to a new hazard ("mark: none on it"): step 728 called Nightmare's Leviathan 2.8x because the bot never jumped the Riptide; it was 0.7x. Hard and up stand on estimated builds.
 
 **Try a change without touching the game.** Save this as `.logs/try.py` and run it from the repo's root; it builds a private copy in `.logs/lab/` and prints its folder:
 ```
