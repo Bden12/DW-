@@ -2481,7 +2481,7 @@ static func _forge_piece(menu: MenuScreen, player: PlayerController, g: GearItem
 		var next := g.prime_level + 1
 		var top := next > Tuning.PRIME_MAX_LEVEL
 		out.append(_work_row("Prime +%d" % g.prime_level if top else "Prime: raise to +%d" % next, "parts", "" if top else PrimeUpgrade.blocker(g, p), "max" if top else "%d Parts" % PrimeUpgrade.parts_needed(next),
-			"Each level adds to its ATK, and +%s teach it an effect. Weapon Parts, and a Prime Heart at some levels." % ", +".join(Tuning.PRIME_EFFECT_LEVELS.map(func(v): return str(v))) + ("" if top else "\n\n" + Materials.cost_line(p, Materials.PARTS, PrimeUpgrade.parts_needed(next))
+			"Each level adds to its ATK, and +%s teach it an effect. Weapon Parts, and a Prime Heart at some levels. " % ", +".join(Tuning.PRIME_EFFECT_LEVELS.map(func(v): return str(v))) + _levels_move(g) + ("" if top else "\n\n" + Materials.cost_line(p, Materials.PARTS, PrimeUpgrade.parts_needed(next))
 				+ ("\n" + Materials.cost_line(p, Materials.HEART, 1) if PrimeUpgrade.needs_material(next) else "")),
 			func(): menu.push("Prime: %s" % g.display_name(), func(): return _forge_item(menu, player, g), "", false, Callable(), _on_anvil(g))))
 	var mk := g.masterwork >= Tuning.MASTERWORK_MAX
@@ -2502,6 +2502,12 @@ static func _forge_piece(menu: MenuScreen, player: PlayerController, g: GearItem
 				"Use this one up to lift another %s weapon: its level and effect picks move over, and its Masterwork if you pay the gold.\n\n%s" % [Enums.WEAPON_TYPE_NAMES[g.weapon.type], Materials.cost_line(p, Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS)],
 				func(): menu.push("Imprint: the weapon to lift", func(): return _forge_imprint_to(menu, player, g)), PrimeUpgrade.imprint_source_blocker(p, g) != ""))
 		var from := _imprint_sources(p, g)
+		var held_back := PrimeUpgrade.imprint_held_back(p, g) if from.is_empty() else []
+		if not held_back.is_empty():   # step 730: most often the one in your hand
+			var src: GearItem = held_back[0].from
+			out.append(_work_row("Lift it with your %s" % src.row_name(), "prime_heart", held_back[0].why, "",
+				"Its level and effect picks can move to this weapon, for %s. It is used up, so it can't be worn or locked when you do." % Materials.amount(Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS),
+				func(): pass, true))
 		if not from.is_empty():
 			out.append(_work_row("Lift it with a Prime you have", "prime_heart", "", "%d to use up" % from.size(),
 				"Use up another %s Prime: this weapon takes its level and effect picks, and its Masterwork if you pay the gold.\n\n%s" % [Enums.WEAPON_TYPE_NAMES[g.weapon.type], Materials.cost_line(p, Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS)],
@@ -2524,6 +2530,11 @@ static func _forge_piece(menu: MenuScreen, player: PlayerController, g: GearItem
 static func _work_row(text: String, icon: String, why: String, price: String, desc: String, go: Callable, off := false) -> Dictionary:
 	return {"text": text, "icon": icon, "color": UiStyle.GOLD if why == "" and not off else UiStyle.AQUA, "tag": why if why != "" else price, "tag_color": UiStyle.loss() if why != "" else UiStyle.GOLD,
 		"desc": desc, "disabled": off, "span": true, "action": go}
+
+
+## Step 730: a better weapon doesn't mean starting again, and every page of a Prime says so.
+static func _levels_move(g: GearItem) -> String:
+	return "Its levels aren't stuck to it: a Prime Imprint moves them to another %s weapon for %s." % [Enums.WEAPON_TYPE_NAMES[g.weapon.type], Materials.amount(Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS)]
 
 
 ## The Primes in the bag that could be used up to lift `to`.
@@ -2560,6 +2571,9 @@ static func _imprint_pick(menu: MenuScreen, player: PlayerController, from: Gear
 	var atk := roundi(to.shown_atk() * PrimeUpgrade.atk_mult(from.prime_level) / (PrimeUpgrade.atk_mult(to.prime_level) if to.prime else 1.0))
 	var fe := gear_entry(player, shown, {"tag": "no Prime Heart" if why != "" else "ATK %d → %d" % [roundi(to.shown_atk()), atk]})
 	fe.erase("compare")
+	if why == "" and PrimeUpgrade.tech_warning(player.progress, to) != "":
+		fe["tag"] = "%s · needs tech %d" % [fe.tag, to.weapon.tech_required()]
+		fe["tag_color"] = UiStyle.loss()
 	fe["disabled"] = why != ""
 	fe["action"] = func():
 		if from.masterwork > to.masterwork:   # step 706: its Mks can come too, for the gold between the two weapons
@@ -2585,7 +2599,7 @@ static func _ask_imprint(menu: MenuScreen, player: PlayerController, from: GearI
 	var gone: Array = (["Mk %d" % from.masterwork] if from.masterwork > 0 and not carry else []) + from.layers()
 	var price := Materials.amount(Materials.HEART, Tuning.PRIME_IMPRINT_HEARTS) + (" and %d gold" % PrimeUpgrade.carry_gold(from, to) if carry else "")
 	menu.ask("Imprint %s?" % to.base_name(), _sentences(["Your %s is used up for good." % from.row_name(), "Lost with it: %s." % ", ".join(gone) if not gone.is_empty() else "", Shop.chips_line(from),
-		"%s becomes Prime +%d%s, for %s." % [to.base_name(), from.prime_level, " at Mk %d" % from.masterwork if carry else "", price], Loadouts.note(p, from)]),
+		"%s becomes Prime +%d%s, for %s." % [to.base_name(), from.prime_level, " at Mk %d" % from.masterwork if carry else "", price], PrimeUpgrade.tech_warning(p, to), Loadouts.note(p, from)]),
 		"Yes, imprint it", "No, keep both", func():
 			if not PrimeUpgrade.imprint(p, from, to, carry):
 				return
@@ -2744,6 +2758,30 @@ static func _forge_chest_themes(menu: MenuScreen, player: PlayerController, them
 	return out
 
 
+static func _push_pick(menu: MenuScreen, player: PlayerController, g: GearItem, tier: int) -> void:
+	menu.push("+%d: pick an effect" % Tuning.PRIME_EFFECT_LEVELS[tier], func(): return _forge_pick(menu, player, g, tier), "", false, Callable(), _on_anvil(g))
+
+
+## Step 730: a tier's two effects side by side, the first time. Free; going back picks nothing and keeps it free.
+static func _forge_pick(menu: MenuScreen, player: PlayerController, g: GearItem, tier: int) -> Array:
+	var p := player.progress
+	var out := []
+	for opt in 2:
+		var says := PrimeEffects.text(g.weapon.type, tier, opt, g.weapon.family)
+		var why := PrimeEffects.blocker(g, tier, opt, p)
+		var pick: int = opt
+		out.append({"text": says, "icon": "stats", "color": UiStyle.GOLD, "tag": why if why != "" else "pick", "tag_color": UiStyle.loss() if why != "" else UiStyle.gain(),
+			"disabled": why != "", "span": true, "desc": "Free now. Changing it later costs %d gold." % Tuning.PRIME_SWITCH_FEE[tier],
+			"action": func():
+				if PrimeEffects.choose(g, tier, pick, p):
+					player.recompute_stats()
+					menu.back()
+					menu.flash("+%d effect: %s" % [Tuning.PRIME_EFFECT_LEVELS[tier], says])})
+	out.append({"text": "Decide later", "icon": "back", "desc": "It stays free. Until you pick: %s." % PrimeEffects.text(g.weapon.type, tier, PrimeEffects.chosen(g, tier), g.weapon.family),
+		"action": func(): menu.back()})
+	return out
+
+
 ## A Prime weapon's page: the next level with its whole price (step 706: Weapon Parts, and a Prime Heart at four of them).
 static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem) -> Array:
 	var p := player.progress
@@ -2759,7 +2797,8 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 			info.append(Materials.cost_line(p, Materials.HEART, 1))
 		var idx: int = Tuning.PRIME_EFFECT_LEVELS.find(next)
 		if idx >= 0:
-			info.append("Unlocks a choice: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0, g.weapon.family), PrimeEffects.text(g.weapon.type, idx, 1, g.weapon.family)])
+			info.append("Then you pick one: %s, or %s." % [PrimeEffects.text(g.weapon.type, idx, 0, g.weapon.family), PrimeEffects.text(g.weapon.type, idx, 1, g.weapon.family)])
+		info.append(_levels_move(g))
 		var have := Materials.count(p, Materials.PARTS)
 		out.append({"header": true, "disabled": true, "text": "Weapon Parts %d / %d" % [have, need] + ("  ·  Prime Heart %d / 1" % Materials.count(p, Materials.HEART) if PrimeUpgrade.needs_material(next) else ""),
 			"tag": "", "desc": "", "meter": [have, need]})
@@ -2768,12 +2807,21 @@ static func _forge_item(menu: MenuScreen, player: PlayerController, g: GearItem)
 		"action": func():
 			if PrimeUpgrade.upgrade(g, p):
 				player.recompute_stats()
+				var tier: int = Tuning.PRIME_EFFECT_LEVELS.find(g.prime_level)
+				if tier >= 0 and PrimeEffects.unpicked(g, tier):   # step 730: a real choice, not one made for you
+					_push_pick(menu, player, g, tier)
 				menu.flash("%s is now +%d!" % [g.display_name().split(" +")[0], g.prime_level])
 			else:
 				menu.flash("Not yet: %s." % PrimeUpgrade.blocker(g, p))})
 	# Step 160 (B9): each unlocked tier offers two effects; the first pick is free, a switch costs gold.
 	for tier in Tuning.PRIME_EFFECT_LEVELS.size():
 		if not PrimeEffects.unlocked(g, tier):
+			continue
+		if PrimeEffects.unpicked(g, tier):
+			var t: int = tier
+			out.append({"text": "+%d effect: pick one of two" % Tuning.PRIME_EFFECT_LEVELS[tier], "tag": "free", "tag_color": UiStyle.gain(), "icon": "stats", "color": UiStyle.GOLD, "span": true,
+				"desc": "You haven't picked yet. Until you do: %s." % PrimeEffects.text(g.weapon.type, tier, PrimeEffects.chosen(g, tier), g.weapon.family),
+				"action": func(): _push_pick(menu, player, g, t)})
 			continue
 		var cur := PrimeEffects.chosen(g, tier)
 		var other := 1 - cur

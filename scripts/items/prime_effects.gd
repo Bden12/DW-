@@ -85,6 +85,11 @@ static func unlocked(g: GearItem, tier: int) -> bool:
 	return g != null and g.prime and g.is_weapon() and g.prime_level >= Tuning.PRIME_EFFECT_LEVELS[tier]
 
 
+## An unlocked tier nobody has picked for yet: both are open and the pick is free (step 730).
+static func unpicked(g: GearItem, tier: int) -> bool:
+	return unlocked(g, tier) and int(g.prime_choice[tier]) == -1
+
+
 ## Gold to switch a tier's effect: the first pick of a tier is free, later switches cost the fee.
 static func switch_fee(g: GearItem, tier: int) -> int:
 	return 0 if int(g.prime_choice[tier]) == -1 else Tuning.PRIME_SWITCH_FEE[tier]
