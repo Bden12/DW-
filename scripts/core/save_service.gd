@@ -90,7 +90,7 @@ static func to_dict(p: PlayerProgress) -> Dictionary:
 		"laser_run_gold": p.laser_run_gold.duplicate(),
 		"unique_pity": _string_keys(p.unique_pity),
 		"mythics": {"found": _keys(p.mythics_found), "misses": _string_keys(p.mythic_misses),   # step 735
-			"marks": _string_keys(p.mythic_marks)},
+			"marks": _string_keys(p.mythic_marks), "rises": _string_keys(p.mythic_rises)},
 		"overload_open": p.overload_open,   # step 400
 		"deep": {"open": p.deep_open, "glass": p.deepglass, "best": p.deep_best,   # step 404
 			"ranks": _string_keys(p.deep_ranks), "met": p.deep_met, "slots": _string_keys(p.deep_slots),   # step 409
@@ -467,6 +467,9 @@ static func from_dict(d: Dictionary) -> PlayerProgress:
 		for k in myth.get("marks", {}):
 			if BossMythics.of_boss(StringName(k)).has(StringName(str(myth.marks[k]))):
 				p.mythic_marks[StringName(k)] = StringName(str(myth.marks[k]))
+		for k in myth.get("rises", {}):   # step 741
+			if BossMythics.has(StringName(k)):
+				p.mythic_rises[StringName(k)] = clampi(int(myth.rises[k]), 0, Enums.Grade.OMEGA)
 	for k in d.get("met_kinds", []):
 		p.met_kinds[String(k)] = true
 	for h in d.get("met_hazards", []):

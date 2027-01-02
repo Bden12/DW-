@@ -149,3 +149,85 @@ static func make(rng: RandomNumberGenerator, id: StringName, drop: Dictionary) -
 	g = LootFactory.finish_gear(rng, g, drop)
 	g.perk = id
 	return g
+
+
+# --- Take it home (step 741, decision D1) ------------------------------------------------------------------
+# Beat its boss with the piece on you and it rises to that mode's best grade. What you can't wear yet waits in
+# PlayerProgress.mythic_rises (piece id -> the grade it is owed) and comes as soon as you can.
+
+## The grade a kill in `mode` raises a boss's own pieces to, or -1 (Normal).
+static func home_grade(mode: Enums.Mode, overload := 0) -> int:
+	if mode == Enums.Mode.NORMAL:
+		return -1
+	return Enums.Grade.OMEGA if mode == Enums.Mode.NIGHTMARE and overload >= Tuning.BOSS_MYTHIC_OMEGA else int(Tuning.MODE_TOP_GRADE[mode])
+
+
+static func worn(p: PlayerProgress) -> Array:
+	return [p.equipment.weapon, p.equipment.core, p.equipment.board].filter(func(g): return is_on(g))
+
+
+## `boss` fell with you wearing some of its pieces: each below the mode's grade is owed it. `settle` pays.
+static func owe(p: PlayerProgress, boss: StringName, mode: Enums.Mode, overload := 0) -> void:
+	var to := home_grade(mode, overload)
+	for g: GearItem in worn(p):
+		if ROWS[g.perk].boss == boss and int(g.grade()) < to:
+			p.mythic_rises[g.perk] = maxi(to, int(p.mythic_rises.get(g.perk, 0)))
+
+
+## Raises what you wear as far as it is owed and you can wear. Returns the pieces that rose.
+static func settle(p: PlayerProgress) -> Array:
+	var out: Array = []
+	for g: GearItem in worn(p):
+		var to := int(p.mythic_rises.get(g.perk, -1))
+		var best := int(g.grade())
+		while best < to and wearable(p, g, best + 1):
+			best += 1
+		if best > int(g.grade()):
+			raise(g, best)
+			out.append(g)
+		if best >= to:
+			p.mythic_rises.erase(g.perk)
+	return out
+
+
+## Could you wear this piece at `grade`?
+static func wearable(p: PlayerProgress, g: GearItem, grade: int) -> bool:
+	return Equipment.blocker(_base(g, grade), p) == ""
+
+
+static func _base(g: GearItem, grade: int) -> GearItem:
+	return GearItem.of_weapon(SliceContent.weapon(g.weapon.family, grade)) if g.is_weapon() else GearItem.of_armor(SliceContent.armor(g.armor.family, grade))
+
+
+## The same piece at a higher grade: its roll, perks, chips, layers and levels stay, and each affix keeps its roll quality at the new size.
+static func raise(g: GearItem, grade: int) -> void:
+	var was := int(g.grade())
+	var at := _base(g, grade)
+	g.weapon = at.weapon
+	g.armor = at.armor
+	for a: Dictionary in g.affixes:
+		match String(a.kind):
+			"pct":
+				a.value = snappedf(float(a.value) * Tuning.AFFIX_PCT_GRADE_MULT[grade] / Tuning.AFFIX_PCT_GRADE_MULT[was], 0.001)
+			"res":
+				a.value = roundf(float(a.value) * Tuning.ARMOR_GRADE_MULT[grade] / Tuning.ARMOR_GRADE_MULT[was])
+			"crit":
+				a.value = float(a.value) * (1.0 + grade * 0.25) / (1.0 + was * 0.25)
+	if g.pure:
+		for i in g.affixes.size():
+			g.affixes[i] = PureCut.topped(g.affixes[i], grade)
+
+
+## What the card and the collection page say about it ("" = nothing owed).
+static func owed_text(p: PlayerProgress, id: StringName) -> String:
+	if not p.mythic_rises.has(id):
+		return ""
+	return "Owed: it rises to %s as soon as you wear it and can use it at that grade." % Enums.GRADE_NAMES[int(p.mythic_rises[id])]
+
+
+## "Hard Delta, Very Hard Epsilon, Nightmare Zeta, Overload 5 and up Omega".
+static func home_text() -> String:
+	var out: Array = []
+	for mode in range(Enums.Mode.NORMAL + 1, Enums.Mode.size()):
+		out.append("%s %s" % [Enums.MODE_NAMES[mode], Enums.GRADE_NAMES[home_grade(mode)]])
+	return ", ".join(out) + ", Overload %d and up Omega" % Tuning.BOSS_MYTHIC_OMEGA

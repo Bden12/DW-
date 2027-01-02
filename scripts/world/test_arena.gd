@@ -2163,6 +2163,7 @@ func _on_enemy_died(who: Combatant) -> void:
 			hud.message("Unique relic: %s! %s. Equip it in relic slot 2." % [found.display_name, found.description], 10.0)
 	if e.boss_rank == "boss" and e.reward_mult > 0.0:
 		_boss_mythic(ub, e, at)
+		_take_home(ub, e)
 	# Step 340 (R4-24, GDD 11): a boss's Blightseed, from its own pool, on Hard+ at level 50+; no pity.
 	if ub != &"" and e.boss_rank == "boss" and e.reward_mult > 0.0:
 		var seed_type := BlightSeeds.roll(rng, ub, e.level, _run_mode(), e.overload)
@@ -3008,6 +3009,16 @@ func _boss_mythic(boss: StringName, e: Enemy, at: Vector3) -> GearItem:
 	drop_item(at, {"type": "gear", "item": g, "name": g.full_name(), "color": LootFactory.RARITY_COLORS[g.rarity]})
 	hud.message("Only the %s gives this: %s! %s: %s" % [e.kind, g.base_name(), g.perk_name(), g.perk_text()], 12.0, true)
 	return g
+
+
+## Step 741: the pieces of this boss you beat it with rise to the mode's best grade, now or once you can use them at it.
+func _take_home(boss: StringName, e: Enemy) -> void:
+	BossMythics.owe(progress, boss, _run_mode(), e.overload)
+	player.myth.settle()
+	for g: GearItem in BossMythics.worn(progress):
+		if BossMythics.ROWS[g.perk].boss == boss and progress.mythic_rises.has(g.perk):
+			hud.message("%s is owed %s: it rises as soon as you can use it. It %s." % [BossMythics.piece_name(g.perk),
+				Enums.GRADE_NAMES[int(progress.mythic_rises[g.perk])], Equipment.blocker(BossMythics._base(g, int(g.grade()) + 1), progress)], 9.0)
 
 
 ## What a kill down here may leave. The Lode Warden's light bearers pay nothing and keep coming, so one a fight is rolled for.

@@ -1057,6 +1057,7 @@ const BOSS_MYTHIC_SHOT := 5   # a gun has no finisher: every 5th shot is its big
 ## The odds a boss's kill drops one, by Enums.Mode: x `part` with its breakable part broken, +`miss` for each miss on that boss, the whole
 ## x `fault` for a Fault's Warden. `mark`: how many times likelier the piece you marked is than each other.
 const BOSS_MYTHIC_DROP := {"chance": [0.0, 0.03, 0.05, 0.08], "part": 1.5, "miss": 0.01, "fault": 0.5, "mark": 5}
+const BOSS_MYTHIC_OMEGA := 5   # step 741: the Overload level whose boss raises its own pieces to Omega (below it, each mode's MODE_TOP_GRADE)
 const DEEP_LOST_KEEP := 0.5             # share of the trip's deepglass kept when you fall or leave early
 ## Resistance shortens a status like it cuts damage (DamageCalc.elem_mult), within these bounds.
 ## Step 150 (Builds B2, GDD 22): the default status every weapon family applies, as [status, chance per

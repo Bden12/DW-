@@ -21,6 +21,7 @@ var wave := 0              ## Ninth Wave: blows counted
 var ward_whole := 0.0      ## Breakwater: what the ward you hold was worth when whole
 var spots: Array[MythicSpot] = []   ## every well, tile, pool and pup of yours, oldest first
 var _once_at := {}         # power -> the swing that last set it off
+var _settle_t := 0.0       # until it next looks for a rise you can take (step 741)
 var _cast_t := 0.0         # a charged spell is on its way: its first hit is the big blow
 
 
@@ -52,6 +53,10 @@ func reset() -> void:
 
 func tick(delta: float) -> void:
 	_cast_t = maxf(_cast_t - delta, 0.0)
+	_settle_t -= delta
+	if _settle_t <= 0.0:
+		_settle_t = 1.0
+		settle()
 	if wave > 0 and not wears(NINTH):
 		wave = 0
 	if pc.barrier <= 0.0:
@@ -63,6 +68,15 @@ func tick(delta: float) -> void:
 			_drop(s)
 		elif s.power == PUPS:
 			_pup(s, delta)
+
+
+## Step 741: the rises your worn pieces are owed and can now take (BossMythics.settle), shown and told.
+func settle() -> void:
+	if pc.progress == null or pc.progress.mythic_rises.is_empty() or pc.is_dead():
+		return
+	for g: GearItem in BossMythics.settle(pc.progress):
+		pc.regraded(g)
+		pc.notify.emit("%s rose to %s!" % [BossMythics.piece_name(g.perk), Enums.GRADE_NAMES[g.grade()]])
 
 
 # --- What the player tells it -----------------------------------------------------------

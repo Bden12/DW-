@@ -667,6 +667,16 @@ func equip_weapon(g: GearItem) -> bool:
 	return true
 
 
+## A piece you wear changed its grade where it is (BossMythics, step 741): its numbers and look, without putting it on again.
+func regraded(g: GearItem) -> void:
+	if g == weapon_item:
+		weapon = g.weapon
+		if model:
+			_arm_model()
+	_armor_model()
+	recompute_stats()
+
+
 ## Puts on armor (or takes it off if it's already worn) and refreshes stats.
 func toggle_armor(g: GearItem) -> bool:
 	var eq := progress.equipment

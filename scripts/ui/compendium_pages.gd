@@ -493,6 +493,7 @@ static func mythic_entries(c: Dictionary) -> Array:
 		["For each miss on that boss"] + [1, 2, 3].map(func(_i): return "+" + B.pct(t.miss))])
 	b += B.p("Normal never drops one. Overload counts as Nightmare. A Fault's Warden gives %s of these odds." % B.pct(t.fault))
 	b += B.p("Open a piece below to mark it: it is then %d times as likely as each other piece of that boss. You can't get one twice until you have found all of that boss's, except the one you marked." % t.mark)
+	b += B.h("Take it home") + B.p("Beat a piece's own boss with it on and it rises to that mode's best grade, for certain and for nothing: %s. Its affixes grow with it; its roll, chips and power stay. If you can't use it at the next grade yet, the rise waits until you can." % BossMythics.home_text())
 	var rows := []
 	for boss in BossMythics.bosses():
 		var mark: StringName = p.mythic_marks.get(boss, &"")
@@ -514,6 +515,9 @@ static func _mythic_entry(c: Dictionary, id: StringName) -> Dictionary:
 	var have := p.mythics_found.has(id)
 	var b := B.p("A %s only the %s drops, on Hard and up. Always Mythic." % [row.family, boss]) + B.h(row.power) + B.p(BossMythics.describe(id))
 	b += B.p("Found." if have else "Not found yet.")
+	b += B.p("Beat the %s with it on and it rises to that mode's best grade: %s." % [boss, BossMythics.home_text()])
+	if BossMythics.owed_text(p, id) != "":
+		b += B.p(BossMythics.owed_text(p, id))
 	b += B.p(("Marked: %d times as likely as each other piece of the %s. Press to take the mark off." if marked
 		else "Press to mark it: %d times as likely as each other piece of the %s.") % [Tuning.BOSS_MYTHIC_DROP.mark, boss])
 	return _e(row.name, weapon_icon(SliceContent.weapon(row.family)) if row.weapon else ("core" if SliceContent.armor(row.family).slot == ArmorDef.Slot.CORE else "board"),

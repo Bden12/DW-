@@ -67,6 +67,7 @@ var unique_pity: Dictionary = {}
 var mythics_found: Dictionary = {}
 var mythic_misses: Dictionary = {}
 var mythic_marks: Dictionary = {}
+var mythic_rises: Dictionary = {}   ## step 741: piece id -> the grade it is owed (BossMythics.settle)
 ## Step 165 (B10): the Curio Trader's visit counter (a new themed stock each return to camp) and which of the
 ## stock's slots (0..) are already sold this visit.
 var curio_visit := 0
