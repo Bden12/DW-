@@ -556,6 +556,10 @@ read true: a Normal clear covers early rerolls, a first Prime switch and a hub s
 2.3 Hard clears. One run's selling swings with its loot (Normal 2,146 here vs ~3,500 worked out); the bot's
 `shardkeeper sold a tree node` FAIL predates this step (all 3 baseline runs). `--full` plays region 1 only: regions 2-3 fall by the same shares but were not measured.
 
+**The gear shops gamble (step 731).** Owner: the Arms Dealer and the Armory should stay useful, as gold sinks where you pick the piece and its rarity rolls. A Gamma try is 1,800-1,950 gold, so a Hard clear (~35,000) is about 19 tries: about 4 Rares and
+1 Epic of the exact family you want, and a Legendary or better about every 4 clears (1.4%, ~129,000 gold; near a Mk 10 at 81,600). Per Rare-or-better that is 5.4x the Common price against the Curio Trader's 5x for one you can see first, so the Curio stays the sure buy and this the targeted one.
+The average try sells back for 34% of an Alpha's price, 23% above: a loss by design (`test_step731` keeps it under 40%). Worked out, not measured: the bots don't gamble.
+
 ## Build variety and GDD 09 re-measure (step 183, plan row B15 part 2)
 **Tools.** `BuildPresets` (data: tree arm, ascendancy, primary element tree, chips, perk, relics) puts a named build on the
 player at the start of any bot run: `-- --spire --build cindrel_crit` (also `_parry`, `_burn`, `_tank`, `_caster`; `_early` = the
