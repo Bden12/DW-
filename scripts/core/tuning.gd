@@ -1813,18 +1813,31 @@ const PERK := {
 	&"contagion": {"v": 1.0, "radius": 6.0},                 # Poison passes on from a dying enemy within 6 m
 	&"harvest": {"v": 1.0},                                  # a finisher deals the Poison left at once
 	&"red_line": {"v": 0.25, "below": 0.4},                  # under 40% HP: weapons and spells +25%
-	&"blood_price": {"v": 0.35, "cost": 0.05},               # a charged blow costs 5% of max HP and hits 35% harder
+	&"blood_price": {"v": 0.15, "cost": 0.03},               # a charged blow costs 3% of max HP more and hits 15% harder, on top of the Cage's own (step 724: was 35% for 5%)
 	&"cornered": {"v": 0.1, "below": 0.4},                   # a kill under 40% HP: a ward of 10% of max HP
 	&"volatile": {"v": 2.0},                                 # reaction bursts reach 2 m further (4 -> 6)
 	&"chain_lab": {"v": 2.0},                                # an enemy you made react can again after 2 s (REACTION_CD 3)
 	&"residue": {"v": 0.4, "secs": 4.0},                     # a reaction: the next blow within 4 s +40%
-	&"braced": {"v": 0.25},                                  # -25% damage taken while charging
-	&"breaker": {"v": 0.25},                                 # charged blows +25% on bosses and mini-bosses
+	&"braced": {"v": 0.15},                                  # -15% damage taken while charging (step 724: was 25%)
+	&"breaker": {"v": 0.15},                                 # charged blows +15% on bosses and mini-bosses (step 724: was 25%)
 	&"aftershock": {"v": 1.0, "secs": 4.0},                  # a charged kill: a charge within 4 s starts full
 	&"steady_hand": {"v": 0.4},                              # a shot at a full-health enemy +40%, all its pellets
 	&"point_blank": {"v": 1.0, "within": 5.0},               # a shot within 5 m pushes 1 m, once per enemy
 	&"spotter": {"v": 0.15, "beyond": 8.0},                  # 15% per shot to Expose from beyond 8 m
 }
+## Step 724 (PLAN-armor-links AL3): what every piece of a family does by itself (ArmorLinks, LinkPlay). Shares of max HP unless said otherwise.
+## "stat" is the key stat: each average roll of it on the piece makes the numbers ArmorLinks.value reads LINK_PER_ROLL stronger, up to LINK_ROLL_MAX.
+const ARMOR_LINK := {
+	"Bark Plate": {"stat": Enums.Stat.DEF, "v": 0.03, "cap": 0.09},                    # ward from a guarded blow, and the most it holds
+	"Bloodrust Cage": {"stat": Enums.Stat.HP, "cost": 0.05, "v": 0.15, "bleed": 0.33},  # a charged blow's price, +damage, share of a full Bleed
+	"Bulwark Board": {"stat": Enums.Stat.DEF, "v": 0.04, "cap": 0.12, "spend": 0.08, "per": 7.0, "roll": 0.75},   # ward a signature, its room, the most a blow spends, +damage for each 1.0 of max HP spent; its rolls count for more, as it only pays on finishers and charged blows
+	"Siege Board": {"stat": Enums.Stat.STR, "fill": 0.20, "v": 0.15},                  # share of a charge a signature fills, +damage of that blow
+}
+const LINK_PER_ROLL := 0.45    # what an average roll adds, unless the row has its own "roll"
+const LINK_ROLL_MAX := 1.0
+const LINK_PARRY := 2.0        # a parry is worth this many signatures (and is the most Siege holds)
+const LINK_CD := 1.0           # s between two answers of a board, and two guarded blows that count; a parry always does
+const LINK_START_MAX := 0.7    # the fullest a fresh press starts a charge: a tap must stay a tap
 ## Level needed to wear armor of each grade.
 const ARMOR_LEVEL_REQ := [1, 8, 18, 30, 45, 60, 75]
 ## Chip values by grade (Alpha, Beta, Gamma, Delta). Step 152 (Builds B3, GDD 22): power, ward, focus and haste are
@@ -1841,7 +1854,7 @@ const CHIP_VALUES := {
 ## Resist, Leech and trigger chips are full everywhere. Read by GearItem.chip_fit.
 const ARMOR_CHIP_AWAY := 0.5
 const ARMOR_CHIP_HOME := {
-	"power": ["Cinder Coat", "Bloodrust Cage", "Siege Board"],
+	"power": ["Cinder Coat", "Bloodrust Cage"],   # step 724: no longer the Siege Board: with its link, six full ones put Bloodrust + Siege 16% over the third best pair
 	"keen": ["Storm Harness", "Scout Board", "Longsight Board"],
 	"haste": ["Storm Harness", "Gloam Shroud", "Scout Board"],
 	"focus": ["Tide Mail", "Sage Board", "Catalyst Board"],

@@ -18,6 +18,9 @@ extends SceneTree
 ##   ... -- armor [stage=hard tier=expected form=pyrefang kind=crit play=swing|charge|mix hp=0.35 boss weapon=Rifle only=Siege,Bloodrust]   the ARMOR page (step 519): one kit, with
 ##       each armor perk in turn (and the stacks in STACKS), against the same enemy. hp= holds the player at that share of HP (Red Line);
 ##       chips=power (or keen, haste, focus) fills every core and board socket with Beta ones (step 723); `boss` gives the training enemy a boss's rank (Breaker, Overheat). play=mix: every fourth blow is a charged one.
+##       pairs (step 724): the four AL3 pairs bare, and each with one key-stat affix on its core, its board, both, and as many as it takes, instead of the perk rows. pairs=bare: no affixes at all. pairs=all: all 36 pairs, no perks.
+##       foe=guard|parry (step 724): every FOE_EVERY s the stage's middle regular lands a plain blow that you guard or parry, for GUARD_SECS of not hitting (every third is twice as hard and hits you);
+##       `lost` is then the share of your HP those blows and your own prices took in a minute. Pair it with `boss`: a parried regular is stunned for good here.
 ##       A hit looks at every enemy, so many fights in one world are slow: run it as `part=1/3` ... `part=3/3` side by side (about 80 s).
 ##
 ## Columns: dps = damage a second after the enemy's defence; regular / elite / boss = seconds to kill the stage's middle
@@ -49,6 +52,12 @@ var armor := false      # the ARMOR page
 var hp_at := 1.0
 var neutral := false
 var as_boss := false
+var foe := ""           # ARMOR: "guard" or "parry" (step 724)
+var pairs := false
+var bare := false
+var every := false
+const FOE_EVERY := 3.0
+const GUARD_SECS := 0.35
 var fill := ""          # ARMOR: the chip family in every core and board socket
 var spells := false     # the SPELLS page
 var cast_tech := 1.0    # SPELLS: Cast tech as a share of the kit's weapon tech (a guess until row F0 measures a real caster)
@@ -90,6 +99,10 @@ func _go() -> void:
 	armor = "armor" in opt
 	hp_at = float(opt.get("hp", "1.0"))
 	as_boss = "boss" in opt
+	foe = opt.get("foe", "")
+	pairs = "pairs" in opt
+	bare = opt.get("pairs", "") == "bare"
+	every = opt.get("pairs", "") == "all"
 	fill = opt.get("chips", "")
 	neutral = "neutral" in opt
 	seed(369)
@@ -137,11 +150,15 @@ func _go() -> void:
 			var pc: PlayerController = c.pc
 			pc.global_position = c.at
 			pc.look_at(c.enemy.global_position, Vector3.UP)
+			c["lost"] = float(c.get("lost", 0.0)) + maxf(0.0, pc.max_hp * hp_at - pc.hp) / pc.max_hp if t > step * 1.5 else 0.0
 			pc.hp = pc.max_hp * hp_at
 			c.hold -= step
+			if foe != "" and _foe_blow(c, pc, step):
+				continue
 			if c.how == "free":
 				pc.caster.mp = pc.caster.max_mp
-			if pc._swing_cd > 0.0 or pc._cast_lock > 0.0 or c.hold > 0.0:
+			var release: bool = armor and (c.held or play == "mix" and int(c.get("swings", 0)) == 3)   # letting a full charge go doesn't wait for the tap's swing to end
+			if pc._swing_cd > 0.0 and not release or pc._cast_lock > 0.0 or c.hold > 0.0:
 				continue
 			if c.charging >= 0:   # a staff's hold is full: the spell goes
 				if pc.charged_cast(c.charging):
@@ -156,13 +173,13 @@ func _go() -> void:
 					pc.charge_attack()
 				else:
 					pc.attack_once()
-					c.hold = pc.charge_needed() if c.swings == 3 else 0.0
+					c.hold = _to_charge(pc) if c.swings == 3 else 0.0
 				continue
 			if play == "charge" and c.held:
 				pc.charge_attack()
 			else:
 				pc.attack_once()
-				c.hold = pc.charge_needed() if play == "charge" else 0.0
+				c.hold = _to_charge(pc) if play == "charge" else 0.0
 			c.held = not c.held
 	if armor:
 		_armor()
@@ -174,6 +191,38 @@ func _go() -> void:
 		return
 	_report(opt.get("csv", ""))
 	quit(0)
+
+
+## Seconds a fresh press has to hold: a Siege Board's signature has filled part of it (step 724).
+func _to_charge(pc: PlayerController) -> float:
+	return pc.charge_needed() * (1.0 - (pc.links.start() if pc.get("links") != null else 0.0))
+
+
+## Step 724: the blow you guard or parry. True while the guard is up (no hitting then).
+func _foe_blow(c: Dictionary, pc: PlayerController, step: float) -> bool:
+	c["foe_t"] = float(c.get("foe_t", 1.0)) - step
+	if pc.guarding:
+		pc.guard_down()   # no button is held here, so the game would drop it anyway: GUARD_SECS is kept by foe_t below
+	if c.foe_t > FOE_EVERY - GUARD_SECS:
+		c.hold += step   # a charge waits for the guard
+		return true
+	if c.foe_t > 0.0 or pc._swing_cd > 0.0 or pc._cast_lock > 0.0:
+		return false
+	c.foe_t = FOE_EVERY
+	pc.guard_up()
+	pc._parry_t = 1.0 if foe == "parry" else 0.0
+	pc._window_caught = false
+	var blow := roundi(DamageCalc.physical(0.0, c.blow, 0.0, 1.0, pc.stats.defense, 0.0))
+	c["blows_met"] = int(c.get("blows_met", 0)) + 1
+	if c.blows_met % 3 == 0:   # every third one gets through, twice as hard: what a ward is worth
+		pc.guard_down()
+		pc._parry_t = 0.0
+		pc.receive({"damage": blow * 2, "crit": false, "blocked": false}, c.enemy)
+		return false
+	pc.receive({"damage": blow, "crit": false, "blocked": false, "guardable": true}, c.enemy)
+	if c.held and not (pc.get("links") != null and pc.links.worn("Siege Board") != null):   # only a Siege Board keeps the charge
+		c.hold = pc.charge_needed()
+	return true
 
 
 func _add(world: Node3D, s: Dictionary, tier: StringName, p: PlayerProgress) -> void:
@@ -235,6 +284,7 @@ const STACKS := [
 	[["Bloodrust Cage", &"blood_price"], ["Siege Board", &"breaker"]],
 	[["Bloodrust Cage", &"red_line"], ["Siege Board", &"breaker"]],
 ]
+const KEY := {"Bark Plate": Enums.Stat.DEF, "Bloodrust Cage": Enums.Stat.HP, "Bulwark Board": Enums.Stat.DEF, "Siege Board": Enums.Stat.STR}
 const SEEDS := 3   # fights a row: crits and procs are dice
 
 func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, only: String) -> void:
@@ -248,12 +298,30 @@ func _add_armor(world: Node3D, s: Dictionary, tier: StringName, part: String, on
 	sets += STACKS
 	if only != "":
 		sets = sets.filter(func(x): return Array(only.split(",")).any(func(f): return String(x[0][0]).begins_with(f) or String(x[1][0]).begins_with(f)))
+	if pairs:
+		sets = []
+		for a in ["Bark Plate", "Bloodrust Cage"]:
+			for b in ["Bulwark Board", "Siege Board"]:
+				for n in [[0, 0], [1, 0], [0, 1], [1, 1], [3, 3]] if not bare else [[0, 0]]:
+					sets.append([[a, &"", n[0]], [b, &"", n[1]]])
+	if every:
+		sets = []
+		for a in SliceContent.ARMOR_FAMILIES.filter(func(x): return SliceContent.armor(x).slot == ArmorDef.Slot.CORE):
+			for b in SliceContent.ARMOR_FAMILIES.filter(func(x): return SliceContent.armor(x).slot == ArmorDef.Slot.BOARD):
+				if only == "" or Array(only.split(",")).any(func(f): return a.begins_with(f) or b.begins_with(f)):
+					sets.append([[a, &""], [b, &""]])
 	var of := part.split("/")
 	for set_ in [PLAIN] + range(sets.size()).filter(func(n): return n % int(of[1]) == int(of[0]) - 1).map(func(n): return sets[n]):
 		for i in SEEDS:
 			var p := BuildStages.make(s.key, tier, line, kind)
 			for a in set_:
 				BuildPresets.wear(p, a[0], a[1])
+				if a.size() > 2:   # pairs: only key-stat affixes, `a[2]` of them
+					var g: GearItem = p.equipment.core if SliceContent.armor(a[0]).slot == ArmorDef.Slot.CORE else p.equipment.board
+					var key: int = KEY[a[0]]
+					g.affixes = []
+					for k in a[2]:
+						g.affixes.append({"kind": "pct", "key": key, "value": (Tuning.AFFIX_PCT_BASE.hp if key == Enums.Stat.HP else Tuning.AFFIX_PCT_BASE.stat) * Tuning.AFFIX_PCT_GRADE_MULT[g.grade()]})
 			if fill != "":
 				for g: GearItem in [p.equipment.core, p.equipment.board]:
 					g.unsocket_all()
@@ -287,8 +355,8 @@ func _armor() -> void:
 		base = mean if i == 0 else base
 		var pc: PlayerController = row[0].pc
 		var hurt := DamageCalc.physical(0.0, row[0].blow, 0.0, 1.0, pc.stats.defense, 0.0)
-		print("%-58s %7d  %4d%%  (%d-%d)  blows %5.1f" % [" + ".join(row[0].set.map(func(a): return a[0] + (": " + ArmorPerks.display_name(a[1]) if a[1] != &"" else ""))),
-			mean, roundi(mean / base * 100), roundi(dps.min() / base * 100), roundi(dps.max() / base * 100), pc.max_hp / hurt])
+		print("%-58s %7d  %4d%%  (%d-%d)  blows %5.1f" % [" + ".join(row[0].set.map(func(a): return a[0] + (": " + ArmorPerks.display_name(a[1]) if a[1] != &"" else "") + (" +%d" % a[2] if a.size() > 2 and a[2] > 0 else ""))),
+			mean, roundi(mean / base * 100), roundi(dps.min() / base * 100), roundi(dps.max() / base * 100), pc.max_hp / hurt] + ("  lost %3d%% a min" % roundi(row.reduce(func(a, c): return a + c.lost, 0.0) / SEEDS * 60.0 / SECS * 100.0) if foe != "" else ""))
 
 
 ## Casts the form's strongest damage spell that is ready. False when there is none (`dry` = the first time MP was the reason).

@@ -30,7 +30,8 @@ const DOT_KILL := &"dot_kill"    ## step 507: damage over time you put on an ene
 const RUN := &"run"              ## step 507: Tuning.RUN_TRIGGER_SECS of unbroken running (no swing, aim, guard or stop), and again each time after
 const SHOT_HIT := &"shot_hit"    ## step 511: a gun shot's first unblocked hit (ctx as HIT): once per pull of the trigger, however many pellets or enemies
 const AIM_END := &"aim_end"      ## step 527: you let go of Aim with a gun in hand (a lens does not count)
-const ALL := [AIM_END, HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
+const SIGNATURE := &"signature"  ## step 724: the worn core's signature went off (ctx: times, 2 for a parry); boards answer to it (LinkPlay)
+const ALL := [SIGNATURE, AIM_END, HIT, CRIT, FINISHER, CHARGED, PARRY, GUARD, KILL, SPELL_CAST, SPELL_HIT, TAKEN, DISK, DODGE, ATTACK, STUN, STATUS, REACTION, REACTION_BURST, DOT_KILL, RUN, SHOT_HIT]
 
 ## Step 241 (tree rework T1): MODIFIERS ride the same list. A rule with "mod" instead of "trigger" is a standing
 ## value, read by gameplay code at its own moment with `mod(key, ctx)`; `fire` never runs it, `clear_source` drops it:
@@ -335,6 +336,7 @@ func run_effect(e: Dictionary, ctx: Dictionary) -> void:
 			if p != null and enemy != null and not enemy.is_dead():
 				var after: bool = e.get("of_reaction", false)
 				var dmg := float(ctx.get("base", 0.0)) if after else float(ctx.get("result", {}).get("damage", 0))
+				dmg *= float(e.get("share", 1.0))   # step 724: a weaker status than the hit would give
 				var st := int(e.status)
 				if ctx.has("spell"):
 					st = spell_status(st)

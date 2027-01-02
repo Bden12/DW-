@@ -46,7 +46,7 @@ func _enemy(pc: PlayerController, metres: float = 1.5, variant: Enums.Variant = 
 func test_bloodrust_is_strength_and_no_resistance() -> void:
 	var a := SliceContent.armor("Bloodrust Cage")
 	eq(a.slot, ArmorDef.Slot.CORE)
-	near(a.base.strength, 16.0)
+	near(a.base.strength, 6.0)
 	for e in range(1, a.base.resistances.size()):
 		near(a.base.resistances[e], 0.0)
 	eq(a.bonus, &"")
@@ -72,7 +72,7 @@ func test_blood_price_hits_harder_only_when_charged() -> void:
 	pc.build.fired.connect(func(t, c): if t == BuildEvents.HIT: got.append(roundi(pc.build.mod(BuildEvents.MOD_HIT_DMG, c) * 100)))
 	pc.charge_attack()
 	pc.swing()
-	eq(got, [35, 0])
+	eq(got, [30, 0], "15 from the Cage's signature, 15 from the perk (step 724)")
 
 
 func test_blood_price_is_paid_once() -> void:
@@ -83,12 +83,12 @@ func test_blood_price_is_paid_once() -> void:
 				_enemy(pc, 1.0)
 			pc.hp = pc.max_hp
 			pc.charge_attack()
-			near(pc.hp, pc.max_hp * 0.95, 0.01, "%s, %d enemies" % [fam, enemies])
+			near(pc.hp, pc.max_hp * 0.92, 0.01, "%s, %d enemies" % [fam, enemies])
 			if pc.weapon.ranged:
 				pc.shoot()
 			else:
 				pc.swing()
-			near(pc.hp, pc.max_hp * 0.95, 0.01, "%s: a plain blow is free" % fam)
+			near(pc.hp, pc.max_hp * 0.92, 0.01, "%s: a plain blow is free" % fam)
 			free_owned()
 
 

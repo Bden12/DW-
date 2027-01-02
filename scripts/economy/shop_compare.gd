@@ -76,6 +76,8 @@ static func real_changes(p: PlayerProgress, form: CreatureFormDef, g: GearItem, 
 		if not mine.has(n):   # a perk your weapon can't use is no gain
 			var dead: bool = idle != "" and n == g.perk_name()
 			rows.append({"label": n, "delta": 0.0 if dead else 1.0, "text": "✕ %s: no use with your weapon" % n if dead else "▲ gain %s" % n, "good": not dead})
+	if ArmorLinks.of(g) and ArmorLinks.of(worn) and g.armor.family == worn.armor.family:   # step 724: the same half, fed by other rolls
+		add.call(ArmorLinks.title(g), (ArmorLinks.strength(g) - ArmorLinks.strength(worn)) * 100.0, "%")
 	for n in mine:
 		if not new.has(n):
 			rows.append({"label": n, "delta": -1.0, "text": "▼ lose %s%s" % [n, ": " + mine[n] if mine[n] != "" else ""], "good": false})
@@ -126,6 +128,8 @@ static func _powers(g: GearItem) -> Dictionary:
 	var out := {}
 	if g == null:
 		return out
+	if ArmorLinks.of(g):   # step 724
+		out[ArmorLinks.title(g)] = ArmorLinks.text(g)
 	if g.perk != &"":
 		out[g.perk_name()] = g.perk_text()
 	if g.implicit != &"":
@@ -142,6 +146,8 @@ static func piece_delta(g: GearItem, worn: GearItem) -> Dictionary:
 	var out := {}
 	for k in (["ATK"] if g.is_weapon() else []) + GearItem.STAT_SHORT + GearItem.SHARES:
 		out[k] = g.figure(k) - (worn.figure(k) if worn else 0.0)
+	if ArmorLinks.of(worn):   # step 724: losing its half, or some of its rolls, is a loss
+		out["LINK"] = (ArmorLinks.strength(g) if ArmorLinks.of(g) and g.armor.family == worn.armor.family else 0.0) * 100.0 - ArmorLinks.strength(worn) * 100.0
 	return out
 
 
