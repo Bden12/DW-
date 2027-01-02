@@ -295,7 +295,7 @@ func test_every_tree_rule_uses_an_effect_the_bus_runs() -> void:
 	for c in consts:
 		if str(c).begins_with("MOD_") or str(c).begins_with("LOCK_"):
 			mods.append(consts[c])
-	var conds := ["enemy_has", "boss", "elite", "unblocked", "hp_below", "hp_above", "enemy_hp_below", "stacks_on_you",
+	var conds := ["enemy_has", "boss", "elite_or_boss", "unblocked", "hp_below", "hp_above", "enemy_hp_below", "stacks_on_you",
 		"self_has", "enemy_full_hp", "has_barrier", "enemy_stunned", "charging", "charged", "near", "status_is", "gun", "aimed", "aiming", "shot_first", "enemy_within", "enemy_beyond", "mp_above", "mp_below", "by_spell"]
 	for form in [&"cindrel", &"pyrefang", &"magmaul", &"flarelock", &"ashveil"]:
 		var t := PassiveTrees.for_form(form)

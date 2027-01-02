@@ -20,7 +20,11 @@ const EFFECTS := {
 	"gale_gust": {"default": "needle", "len": 2.8, "width": 1.2, "weight": 0.55,
 		"by_element": {Enums.Element.FIRE: "crescent", Enums.Element.WATER: "wave", Enums.Element.THUNDER: "bolt",
 			Enums.Element.GROUND: "thorn", Enums.Element.DARK: "shard"}},
-	"prime_spike": {"default": "needle", "len": 1.5, "width": 0.4, "weight": 0.3,
+	# Step 730: a Prime's own wave, a second crescent riding behind the first (a relic's Wind Seam has one). The star on it is PrimeFx.ride.
+	"prime_wave": {"default": "crescent", "len": 1.3, "width": 1.5, "weight": 0.45, "twin": 0.75,
+		"by_element": {Enums.Element.WATER: "wave", Enums.Element.THUNDER: "bolt", Enums.Element.GROUND: "thorn",
+			Enums.Element.DARK: "shard"}},
+	"prime_spike": {"default": "needle", "len": 2.6, "width": 0.45, "weight": 0.3,
 		"by_element": {Enums.Element.THUNDER: "bolt", Enums.Element.GROUND: "thorn", Enums.Element.DARK: "shard",
 			Enums.Element.WATER: "shard"}},
 }
@@ -47,6 +51,13 @@ static func attach(shot: Projectile, dir: Vector3, effect: String, element: int,
 	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	core.position.y = 0.01
 	pivot.add_child(core)
+	if fx.has("twin"):
+		var second := MeshInstance3D.new()
+		second.mesh = mesh_for(shape, fx.len * 0.7 * size_mult, fx.width * 0.7 * size_mult)
+		second.material_override = _mat(PrimeFx.COLOR, 0.7)
+		second.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		second.position = Vector3(0, 0.0, fx.twin * size_mult)
+		pivot.add_child(second)
 	var w: float = fx.weight
 	var parent := shot.get_parent()
 	SpellFx.cast_flash(parent, shot.global_position, element, w)   # the launch burst

@@ -182,7 +182,7 @@ func _score(relic: RelicDef, rule: Dictionary) -> void:
 				"hp_below": cond_f *= 0.3
 				"enemy_hp_below": cond_f *= 0.25
 				"enemy_has": cond_f *= 0.5
-				"elite", "boss": cond_f *= 0.15
+				"elite_or_boss", "boss": cond_f *= 0.15
 				"enemy_within", "enemy_beyond": cond_f *= 0.5
 		var ev := rates * chance * cond_f   # effects per second
 		var eff: Dictionary = rule.get("effect", {})

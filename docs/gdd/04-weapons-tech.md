@@ -198,6 +198,11 @@ Non-specialty weapons take twice as many hits. The player-level factor also slow
 the Blunt +6 choice B works on bosses, as it says (`elite_or_boss`); the Crush +3 and +10 choices B pay on finishers too (Fortified for 2 s; a ward of 6%), so a lone boss is worth something.
 Measured at Very Hard's start, +10 over no Prime on one enemy: 1.3 to 1.8 times for every type tried (a Rifle at point blank 2.0), 1.3 to 2.8 before.
 
+**Step 730 (PLAN-primes row PR3), seen and understood:** a Prime wears bands of aether across its steel, one and one more for each effect learned, its rim lit at +10; the whole weapon shines while its
+next attack carries the effect (`PlayerController.prime_ready`, read from the state each frame). Each type's first-choice effect has a shape and a sound of its own (art README section 7, audio README), all under one
+sign, a pale four-pointed star, which also lies under a Prime on the ground with its name, whatever its rarity. Reaching +3, +6 or +10 opens a page to **pick one of the two** (free; "Decide later" keeps it free and acts
+as the first). The Forge says levels move by Imprint, shows that row for the Prime in your hand ("Unequip first"), and an Imprint warns when the target needs more tech than you have.
+
 ### Mastery perks (step 154)
 Tech also unlocks each family's **mastery perks** at 150 / 400 / 800 / 1300 of that weapon type (GDD 06 Weapon perks).
 
