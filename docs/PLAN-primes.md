@@ -69,3 +69,21 @@ The same test as section 2 (two seeds; damage as a multiple of no Prime, every e
 - **Kept:** Crush's kill heal and kill ward; finishers were added beside them (Fortified, a ward, never a heal).
 - **Left alone:** the Pierce and Blast +6 second choices still pay only on kills (speed and MP). Five other pieces that said "Elites and stronger" or "Elites and up" also skipped
   main bosses (Brood Fang, Graft Scalpel, Lodestone Tooth, Crushing Arc, Couched Charge): fixed in step 730, all five on the owner's word; their texts now say "Elites and bosses".
+
+## 5. PR3, the design (step 730)
+Approved by the owner, 2 January ("yes please", typed in the front desk). No change to damage, counts or timing; no lights, no per-weapon particle systems; visual code never draws from the player's dice.
+One commit a part, in this order:
+
+1. **Forge.** The Prime's page says its level can move to another weapon. A weapon a *held* Prime could lift shows the row, disabled, "Unequip first" (today `_imprint_sources` hides it); same for "Imprint this Prime".
+   The imprint warns, never blocks, when the target needs more tech than you have. Reaching +3, +6 or +10 opens a page with both effects to pick from, also reached from the Prime's page; Back leaves -1 (free, acts as the
+   first), and old saves with a -1 see "pick one, free". +3 second choice: the +10 first choice shows disabled with its reason. The bot's Forge steps (`tests/smoke_arena.gd`) must survive the page.
+2. **Drops** (`pickup.gd`). A Prime mark by shape, and its name label always; survives a loot filter's colour; not `◆` (that means a filter rule). Rarity pips stay.
+3. **Ready cue.** `prime_ready()`: will the next attack fire? Same conditions as `_prime_tick` (`Implicits.prime_every`; +3 second choice = never). The visual follows that state each frame, so a swap, form change or
+   death can't leave it on. It shares the `glow` slot with `_staff_glow`. Called "ready" ("primed" is the reaction marker, "loaded" is PR6). No sound, or a very quiet one.
+4. **The eight first-choice effects**, a shape and a sound each; second choices keep the shared buff, ward and ring-again feedback. Slash gets its own `ShotFx` entry (it borrows the relic's `wind_wave`); Force draws its
+   real cone (`PRIME_PALM_ARC`; today the weapon's own arc); Blunt and Crush stop sharing one orange ring; Shot, Rifle (the middle round) and Blast mark the special round; Pierce needs a sound; Cast the signature.
+   Sound: one short Prime signature over a body for each type, once a proc.
+5. **Weapon look.** Trim or material only, no new outline: Prime, and a stronger +10. In the hand and on the Forge. Never overwrite an existing `next_pass`; the material must be per instance.
+
+**Checks:** unit tests (ready = the next tick, every type and choice; pick, Back, old -1; the held Prime's row; the tech warning; a Common Prime drop), the whole unit suite, `--split`, `menu-fit`, Vulkan crops.
+**Tell the owner:** Brood Fang now heals 3% a crit on main bosses; their yes covered all five, though leaving it out was the pick.
