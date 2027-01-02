@@ -117,10 +117,10 @@ func test_shop_buy_and_sell() -> void:
 	p.gold = 1000
 	eq(Shop.buy(p, arms.entries[0]), "")
 	var bought: GearItem = p.inventory.gear[0]
-	eq(bought.chip_slots, 1)
+	check(bought.chip_slots >= 1, "always a chip slot (step 731: the rest of it is rolled)")
 	bought.socket(ChipDef.make(ChipDef.Family.POWER), 0)
 	var gold := Shop.sell(p, bought)
-	eq(gold, roundi(Tuning.PRICE_WEAPON[0] * Tuning.SELL_RATIO))
+	eq(gold, roundi(Tuning.PRICE_WEAPON[0] * Tuning.SELL_RARITY_VALUE[bought.rarity] * Tuning.SELL_RATIO))
 	eq(p.inventory.chip_count(&"power_0"), 1, "socketed chips come back on sale")
 	check(not p.inventory.gear.has(bought), "a sold piece leaves the bag")
 	eq(Shop.sell(p, bought), 0, "and can't be sold twice")

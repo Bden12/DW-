@@ -409,6 +409,22 @@ func _process(_delta: float) -> bool:
 				GameMenus.open_shop(m, player, arena.shops[&"armory"])
 				m.push("Armory: buy", func(): return GameMenus._buy_page(m, player, arena.shops[&"armory"]),
 					arena.shops[&"armory"].greeting)
+			"gamble", "gamblewin":   # step 731: a shelf row of the Arms Dealer, and a try that paid
+				var gm: MenuScreen = arena.menu
+				var dealer: Shop = Shop.arms_dealer(true)
+				var on_shelf: Dictionary = dealer.entries.filter(func(x): return x.name == "Longblade Gamma")[0]
+				p.gold = 24000
+				GameMenus.open_shop(gm, player, dealer)
+				gm.push("Arms Dealer: " + on_shelf.group, func(): return GameMenus._buy_page(gm, player, dealer, on_shelf.group), dealer.greeting)
+				if view == "gamblewin":
+					for i in 5000:
+						p.gold = 24000
+						Shop.buy(p, on_shelf)
+						if on_shelf.got.rarity == Enums.Rarity.LEGENDARY:
+							break
+						p.inventory.remove_gear(on_shelf.got)
+					var won := {"g": on_shelf.got}
+					gm.push("Bought: " + on_shelf.name, func(): return GameMenus._gamble_page(gm, player, on_shelf, won))
 			"loot", "lootcolors":
 				if view == "lootcolors":
 					_loot_rules()

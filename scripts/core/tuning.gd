@@ -2018,6 +2018,13 @@ const PRICE_CHIP := [150, 900, 4000, 12000]
 ## Step 197 (owner's call, for now): the Arms Dealer, Armory and Curio Trader sell gear up to this grade and
 ## no higher, whatever modes are open. Higher grades come from drops (GDD 06, GDD 10).
 const SHOP_TOP_GRADE := Enums.Grade.GAMMA
+## Step 731 (owner): the Arms Dealer and the Armory are a gamble. You pick the piece, the rarity rolls when you pay (`Shop.roll`),
+## any of the five on any mode. Chance in % by Rarity, a shade under a plain drop's (RARITY_WEIGHTS); no bad-luck protection.
+const GAMBLE_WEIGHTS := [72.0, 21.0, 5.6, 1.3, 0.1]
+## The price of a try, x the grade's Common price, by grade. Alpha stays at 1 (a new player's first swap of weapon). At Gamma
+## a try is 1,800-1,950 gold: a Hard clear (~35,000) is about 19 tries, 1 in 3.6 of them Rare or better; the average piece sells for under a
+## quarter of its price, so buying to sell always loses (test_step731).
+const GAMBLE_PRICE := [1.0, 1.5, 1.5, 1.5, 1.5, 1.5, 1.5]
 ## What a drop turns into: weights for weapon / armor / chip / disk.
 ## Disks were 10 until the step 31 balance pass (6-7 a run on top of the 4 you carry).
 ## Playtest 1: chips drop 15% more often (the chip weight is scaled by this).

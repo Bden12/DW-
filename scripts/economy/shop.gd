@@ -2,6 +2,8 @@ class_name Shop
 extends RefCounted
 ## A camp shop (GDD 06). Each entry makes a fresh item when bought:
 ## {"name", "price", "desc", "type": "gear"|"chip"|"disk", "make": Callable}
+## Step 731: a "gamble" entry (Arms Dealer, Armory) makes its plain Common as the sample on the shelf; paying rolls the real piece (`roll`).
+## After a buy, "got" holds the piece that was handed over.
 
 var id: StringName
 var display_name: String
@@ -41,24 +43,23 @@ static func chip_shop(hard_open: bool = false, lab_open: bool = false, sky_chips
 
 ## `families`: what this save can find (ArmorPool.open). Past 24 rows the page asks for cores or boards first.
 static func armory(hard_open: bool = false, families: Array = ArmorPool.ORIGINAL) -> Shop:
-	var s := _new(&"armory", "Armory", "Cores take the hits, boards fine-tune you. Every piece has one chip slot.")
+	var s := _new(&"armory", "Armory", "You pick the piece, luck picks the rarity. Cores take the hits, boards fine-tune you.")
 	for g in _grades(hard_open):
 		for fam in families:
 			var sample := GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)
-			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
-				"type": "gear", "group": "Cores" if sample.armor.slot == ArmorDef.Slot.CORE else "Boards",
+			s.entries.append({"name": sample.display_name(), "price": gamble_price(sample), "desc": sample.describe(),
+				"type": "gear", "gamble": true, "group": "Cores" if sample.armor.slot == ArmorDef.Slot.CORE else "Boards",
 				"make": func(): return GearItem.of_armor(SliceContent.armor(fam, g), Enums.Rarity.COMMON, 1)})
 	return s
 
 
 static func arms_dealer(hard_open: bool = false) -> Shop:
-	var s := _new(&"arms_dealer", "Arms Dealer", "Every weapon family, Alpha to %s. Your tech decides what you can swing." %
-		Enums.GRADE_NAMES[top_grade(hard_open)])
+	var s := _new(&"arms_dealer", "Arms Dealer", "You pick the weapon, luck picks the rarity. Your tech decides what you can swing.")
 	for g in _grades(hard_open):
 		for fam in SliceContent.FAMILIES:
 			var sample := GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)
-			s.entries.append({"name": sample.display_name(), "price": sample.price(), "desc": sample.describe(),
-				"type": "gear", "group": Enums.WEAPON_TYPE_NAMES[sample.weapon.type],
+			s.entries.append({"name": sample.display_name(), "price": gamble_price(sample), "desc": sample.describe(),
+				"type": "gear", "gamble": true, "group": Enums.WEAPON_TYPE_NAMES[sample.weapon.type],
 				"make": func(): return GearItem.of_weapon(SliceContent.weapon(fam, g), Enums.Rarity.COMMON, 1)})
 	return s
 
@@ -96,6 +97,45 @@ static func top_grade(hard_open: bool) -> int:
 	return mini(Enums.Grade.GAMMA if hard_open else Enums.Grade.BETA, Tuning.SHOP_TOP_GRADE)
 
 
+# --- The gamble (step 731) ---------------------------------------------------------------------
+
+## What one try at `sample` (the plain piece on the shelf) costs.
+static func gamble_price(sample: GearItem) -> int:
+	return roundi(sample.price() * Tuning.GAMBLE_PRICE[sample.grade()])
+
+
+static func roll_rarity(rng: RandomNumberGenerator) -> Enums.Rarity:
+	var total := 0.0
+	for w in Tuning.GAMBLE_WEIGHTS:
+		total += w
+	var r := rng.randf() * total
+	for i in Tuning.GAMBLE_WEIGHTS.size():
+		r -= Tuning.GAMBLE_WEIGHTS[i]
+		if r < 0.0:
+			return i as Enums.Rarity
+	return Enums.Rarity.COMMON
+
+
+## Finishes a bare piece as a drop of a rolled rarity: its own stat roll, chip slots, affixes, perk, a Mythic's unique. Two
+## differences from a drop: never Prime (gold must not buy Prime levels, step 706), and always at least one chip slot.
+static func roll(g: GearItem, rng: RandomNumberGenerator) -> GearItem:
+	var rarity := roll_rarity(rng)
+	return LootFactory.finish_gear(rng, g, {"rarity": rarity, "grade": g.grade(), "prime": false,
+		"chip_slots": maxi(1, LootRoller.chip_slots(rng, rarity)), "stat_roll": LootRoller.stat_roll(rng, rarity),
+		"affixes": Tuning.AFFIX_COUNT[rarity]})
+
+
+## "Common 72%", "Rare 21%" ...: the chances, a line each.
+static func odds_lines() -> Array[String]:
+	var total := 0.0
+	for w in Tuning.GAMBLE_WEIGHTS:
+		total += w
+	var out: Array[String] = []
+	for i in Tuning.GAMBLE_WEIGHTS.size():
+		out.append("%s %s%%" % [Enums.RARITY_NAMES[i], String.num(Tuning.GAMBLE_WEIGHTS[i] / total * 100.0, 1).trim_suffix(".0")])
+	return out
+
+
 static func _new(p_id: StringName, n: String, hello: String) -> Shop:
 	var s := Shop.new()
 	s.id = p_id
@@ -104,8 +144,8 @@ static func _new(p_id: StringName, n: String, hello: String) -> Shop:
 	return s
 
 
-## Buys an entry. Returns "" on success, or why it failed.
-static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> String:
+## Buys an entry. Returns "" on success, or why it failed. `rng`: the dice of a gamble (fresh ones if null).
+static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1, rng: RandomNumberGenerator = null) -> String:
 	if entry.type == "gear":
 		qty = 1   # gear is one at a time
 	qty = maxi(qty, 1)
@@ -123,8 +163,11 @@ static func buy(progress: PlayerProgress, entry: Dictionary, qty: int = 1) -> St
 	var item = entry.make.call()
 	match entry.type:
 		"gear":
+			if entry.get("gamble", false):
+				item = roll(item, rng if rng != null else Sim.dice())
 			item.bought = true
 			inv.add_gear(item)
+			entry["got"] = item
 		"chip": inv.add_chip(item, qty)
 		"disk": inv.add_disk(item, qty)
 		"material": inv.add_material(entry.id, qty)

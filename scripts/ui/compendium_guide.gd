@@ -398,10 +398,10 @@ static func _where(c: Dictionary) -> Dictionary:
 		["Gold", "Sell what you don't need. Dismantling gives none: it pays in Weapon Parts and shards."],
 		["A respec stone", _from_goals(p, "respec")]])
 	b += B.h("Gear") + B.table(["I want", "Go"], [
-		["One weapon family or armor", "The Curio Trader shows a new theme each time you come back to camp. A targeted chest lets you choose it."],
+		["One weapon family or armor", "The Arms Dealer and the Armory sell every one up to %s, and roll the rarity when you pay. The Curio Trader shows a new theme each time you come back to camp. A targeted chest lets you choose it." % Enums.GRADE_NAMES[Tuning.SHOP_TOP_GRADE]],
 		["A targeted chest", _from_goals(p, "chest") + " Every %dth job adds one." % Jobs.CHEST_EVERY],
 		["A better grade", "A harder mode: %s." % ", ".join(Enums.Mode.values().map(func(m): return "%s up to %s" % [Enums.MODE_NAMES[m], Enums.GRADE_NAMES[Tuning.MODE_TOP_GRADE[m]]]))],
-		["A perk or a granted spell", "Drops, targeted chests and the Curio Trader. The Arms Dealer and the Armory sell plain pieces only."],
+		["A perk or a granted spell", "Drops, targeted chests, the Curio Trader, and every piece from the Arms Dealer and the Armory."],
 		["A Prime weapon", "A lucky weapon drop, more often on harder modes, or the first Spire Leviathan clear: that one is of the kind of weapon in your hands."],
 		["Chips", "Drops, or the Chip Shop for plain ones. Fuse two at the Shardkeeper for one you can't find."],
 		["Resistance", "Enemies with a colour drop gear and chips that resist their own element."]])
