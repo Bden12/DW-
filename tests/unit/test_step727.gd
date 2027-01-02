@@ -10,6 +10,14 @@ class Till extends "res://scripts/world/test_arena.gd":
 		return null
 
 
+class Striker extends PlayerController:
+	var struck: Array = []
+
+	func weapon_strike(_enemy: Combatant, mult: float, _can_block: bool = true, _sure_crit: bool = false) -> Dictionary:
+		struck.append(mult)
+		return {}
+
+
 func _pc(family: String, level := 10, choice: Array = [-1, -1, -1]) -> PlayerController:
 	var p := PlayerProgress.new()
 	SliceContent.starter_kit(p)
@@ -70,25 +78,16 @@ func _dummy(boss := "", variant := Enums.Variant.NORMAL) -> Enemy:
 
 
 func test_one_enemy_takes_one_slash_wave_in_full() -> void:
-	var pc := _pc("Longblade")
-	pc.weapon.crit_chance = 0.0
-	(Engine.get_main_loop() as SceneTree).root.add_child(pc)
-	var e := _dummy()
-	e.max_hp = 1.0e7
-	var lost := []
+	var pc := Striker.new()
 	var seen := {}
-	for i in 3:
-		e.hp = e.max_hp
-		pc._prime_wave_hit(e, 20.0, seen)   # a big blow, so the roll's spread stays small beside the share
-		lost.append(e.max_hp - e.hp)
-	for i in [1, 2]:
-		check(lost[i] > 0.0 and lost[i] < lost[0] * 0.45, "wave %d: %.0f after %.0f" % [i + 1, lost[i], lost[0]])
-	var other := _dummy()
-	other.max_hp = 1.0e7
-	other.hp = other.max_hp
-	pc._prime_wave_hit(other, 20.0, seen)
-	check(other.max_hp - other.hp > lost[1] * 1.8, "another enemy takes its own in full")
-	for n in [pc, e, other]:
+	var one := _dummy()
+	var two := _dummy()
+	for e in [one, one, two, one]:
+		pc._prime_wave_hit(e, 2.0, seen)
+	var full := 2.0 * Tuning.PRIME_WAVE_POWER
+	var again := full * Tuning.PRIME_WAVE_AGAIN
+	eq(pc.struck, [full, again, full, again], "each enemy takes its first wave in full, the others at a share")
+	for n in [pc, one, two]:
 		n.free()
 
 
