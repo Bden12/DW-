@@ -51,8 +51,8 @@ static func has_model(g: GearItem) -> bool:
 static func look_key(g: GearItem) -> String:
 	if not g.is_weapon():
 		return "armor/%s/%d/%d/%s/%s/%s" % [g.armor.family, g.armor.grade, g.rarity, g.implicit, g.aetherforged,
-			g.perk if DeepGear.is_deep(g) else &""]
-	return "%s/%d/%s/%s/%s" % [g.weapon.family, g.weapon.grade, g.implicit, g.aetherforged, g.perk if DeepGear.is_deep(g) else &""]
+			g.perk if FixedPower.is_on(g) else &""]
+	return "%s/%d/%s/%s/%s" % [g.weapon.family, g.weapon.grade, g.implicit, g.aetherforged, g.perk if FixedPower.is_on(g) else &""]
 
 
 func _build_stage() -> void:

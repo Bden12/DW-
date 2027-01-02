@@ -2797,7 +2797,8 @@ static func grade_polish(grade: int) -> float:
 ## §7, Weapon models), or by weapon type for anything else. Origin at the grip, -Z along the
 ## blade or barrel. Swords are flat across (their edges lead a sweep); axe blades stand below
 ## the haft (their edge leads a chop).
-static func weapon_shape(w: WeaponDef) -> Node3D:
+## `art`: a boss Mythic's own model in place of the family's (MythicLooks.art).
+static func weapon_shape(w: WeaponDef, art: String = "") -> Node3D:
 	var root := Node3D.new()
 	root.name = "Weapon"
 	var c := w.color if w else Color(0.8, 0.8, 0.8)
@@ -2823,9 +2824,9 @@ static func weapon_shape(w: WeaponDef) -> Node3D:
 		mi.scale = Vector3(size.x, size.y * (0.5 if kind == "pill" else 1.0), size.z)
 		root.add_child(mi)
 	if use_art:
-		var art_mesh := _weapon_mesh_at(family, grade)
+		var art_mesh := _weapon_mesh_at(family if art == "" else art, grade)
 		if art_mesh != null:
-			_weapon_from_art(root, art_mesh, w, c, steel, edge, trim, grip)
+			_weapon_from_art(root, art_mesh, w, c, steel, edge, trim, grip, art)
 			if grade == Enums.Grade.OMEGA:
 				root.add_child(omega_aura(art_mesh.get_aabb()))
 			return root
@@ -3152,7 +3153,7 @@ const LAYER_SHADER := preload("res://scripts/visuals/shaders/weapon_layers.gdsha
 static func item_shape(g: GearItem) -> Node3D:
 	if g and g.armor:
 		return ArmorShapes.item_shape(g)
-	var root := weapon_shape(g.weapon if g else null)
+	var root := weapon_shape(g.weapon if g else null, MythicLooks.art(g))
 	if g:
 		dress_layers(root, g)
 	return root
@@ -3253,7 +3254,7 @@ static func _slot_grades(slot: String) -> Vector2i:
 ## Dresses the glb's surfaces by slot name: metal, edge, dark, grip as the primitives had them;
 ## cloth takes the weapon's own colour (dulled), glow is aether in it, bone is horn.
 static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Color, p_metal: Material,
-		_edge: Material, p_dark: Material, grip: Material) -> void:
+		_edge: Material, p_dark: Material, grip: Material, art: String = "") -> void:
 	var wc := w.color if w else Color(0.8, 0.8, 0.8)
 	var p := grade_polish(int(w.grade) if w else 0)   # higher grades: smoother steel, brighter edges
 	var mats := {
@@ -3264,6 +3265,8 @@ static func _weapon_from_art(root: Node3D, mesh: ArrayMesh, w: WeaponDef, c: Col
 		"glow": _weapon_mat(wc.lightened(0.1), 0.0, 0.3, 1.1),
 		"bone": _weapon_mat(Color(0.86, 0.8, 0.66), 0.0, 0.7, 0.0),
 	}
+	if art != "":
+		MythicLooks.recolour(mats, art)
 	var mi := MeshInstance3D.new()
 	mi.name = "Mesh"
 	mi.mesh = mesh

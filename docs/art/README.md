@@ -581,6 +581,14 @@ grow out to the sides (step 637). Omega alone may build with `glow` (the Alpha m
 
 ![Guns, fists and casters, Alpha to Omega](weapon_shapes_ranged.png)
 
+**Boss Mythics (step 740)** don't wear their family's model: each piece has one of its own, made from its boss (`tools/blender/build_mythics.py` →
+`art/weapons/mythic/<id>.glb`, `art/armor/mythic/<id>.glb`; colours and wiring `MythicLooks`). Grip, off-hand grip, reach and moves stay the
+family's (`test_step740`), one shape serves every grade, and the `dark` slot wears the grade's metal. The ideas taken, and the rules for a new one:
+`docs/PLAN-boss-mythics.md` section 8. View: `tools/sh/render.sh mythic_sheet out.png <boss> [grade] [form]` (the family beside the piece, in hand, blacked
+out), `FORMS=1` for all five forms.
+
+![The Spire Leviathan's six beside their families](boss_mythics_leviathan.jpg)
+
 **The endgame layers (step 419)** are one second pass over the steel (slots `metal` and `edge`; `weapon_layers.gdshader`,
 `ModelLibrary.item_shape` / `dress_layers`), two draws per weapon and only on one that has a layer. **Ascended**: cracked-crystal
 veins in the power's colour (`VEIN_COLORS`: never red, never Omega's aether blue). **Aetherforged**: a faint gold wash, a brighter

@@ -31,7 +31,7 @@ var _face := Vector3.FORWARD
 
 ## Who is playing now, from the player in the world.
 static func who_is(p: PlayerController) -> Dictionary:
-	return {"form": p.form, "coat": Coats.color(p.progress), "weapon": p.weapon, "armor": [p.progress.equipment.core, p.progress.equipment.board]}
+	return {"form": p.form, "coat": Coats.color(p.progress), "weapon": p.weapon, "weapon_art": MythicLooks.art(p.weapon_item), "armor": [p.progress.equipment.core, p.progress.equipment.board]}
 
 
 func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> void:
@@ -42,10 +42,10 @@ func _cast_forms(from: CreatureFormDef, to: CreatureFormDef, coat: Color) -> voi
 	wear_armor(me, who.get("armor", [null, null]))
 	var w: WeaponDef = who.get("weapon", null)
 	if w != null:
-		var held := ModelLibrary.weapon_shape(w)
+		var held := ModelLibrary.weapon_shape(w, who.get("weapon_art", ""))
 		me.model.hold(held)
 		if MoveSets.of(w.family).get("dual", false):
-			me.model.hold_off(ModelLibrary.weapon_shape(w))
+			me.model.hold_off(ModelLibrary.weapon_shape(w, who.get("weapon_art", "")))
 	prop = ToolProp.of(tool_id, 1.0)
 	add_child(prop)
 

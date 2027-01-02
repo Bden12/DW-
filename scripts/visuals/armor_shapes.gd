@@ -83,8 +83,8 @@ static func part_mesh(family: String, part: StringName, grade: int, form: String
 
 
 ## One part's MeshInstance3D in the family's colours and the grade's trim, or null.
-static func _piece(a: ArmorDef, part: StringName, mats: Dictionary, form: StringName = CARD_FORM) -> MeshInstance3D:
-	var mesh := part_mesh(a.family, part, int(a.grade), form)
+static func _piece(a: ArmorDef, part: StringName, mats: Dictionary, form: StringName = CARD_FORM, art: String = "") -> MeshInstance3D:
+	var mesh := part_mesh(a.family if art == "" else art, part, int(a.grade), form)
 	if mesh == null:
 		return null
 	var mi := MeshInstance3D.new()
@@ -100,13 +100,13 @@ static func _piece(a: ArmorDef, part: StringName, mats: Dictionary, form: String
 
 ## Slot -> material. A family without a LOOKS row wears plain steel. Glossy clean plates, a dark liner, the
 ## grade's colour round the main plate and a thin aether inlay.
-static func materials(a: ArmorDef) -> Dictionary:
+static func materials(a: ArmorDef, art: String = "") -> Dictionary:
 	var look: Dictionary = LOOKS.get(a.family, LOOKS["Bark Plate"])
 	var grade := int(a.grade)
 	var omega := grade == Enums.Grade.OMEGA
 	var aether: Color = ModelLibrary.GRADE_TRIM[Enums.Grade.OMEGA]
 	var trim: Color = aether if omega else look.trim[grade]
-	return {
+	var out := {
 		"metal": ModelLibrary._weapon_mat(look.metal, 0.55, 0.3, 0.0),
 		"edge": ModelLibrary._weapon_mat(look.edge, 0.6, 0.28, 0.0),
 		"dark": ModelLibrary._weapon_mat(trim, 0.65, 0.3, 0.8 if omega else 0.0),
@@ -115,6 +115,9 @@ static func materials(a: ArmorDef) -> Dictionary:
 		"glow": ModelLibrary._weapon_mat(aether.darkened(0.15), 0.0, 0.3, 1.0 if omega else 0.6),
 		"bone": ModelLibrary._weapon_mat(Color(0.86, 0.8, 0.66), 0.0, 0.7, 0.0),
 	}
+	if art != "":   # step 740: a boss Mythic's own colours
+		MythicLooks.recolour(out, art)
+	return out
 
 
 ## Family -> metal, edge, grip, cloth and the trim ladder Alpha -> Zeta (docs/art/armor.md "Palettes"). No saturated
@@ -171,7 +174,8 @@ static func _key(g: GearItem) -> String:
 
 static func _wear(model: CreatureModel, g: GearItem) -> void:
 	var a := g.armor
-	var mats := materials(a)
+	var art := MythicLooks.art(g)
+	var mats := materials(a, art)
 	var form: StringName = model.id if FIT.has(model.id) else CARD_FORM
 	var fit: Dictionary = FIT[form]
 	var k: float = fit.k
@@ -180,7 +184,7 @@ static func _wear(model: CreatureModel, g: GearItem) -> void:
 		if how.get("deep", false) and not DeepGear.is_deep(g):
 			continue
 		for side: float in ([1.0, -1.0] if how.pair else [-1.0 if part == &"mark_l" else 1.0]):
-			var mi := _piece(a, part, mats, form)
+			var mi := _piece(a, part, mats, form, art)
 			if mi == null:
 				break
 			var at := Node3D.new()
@@ -242,7 +246,8 @@ static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 	root.name = "Armor"
 	root.set_meta(&"family", g.armor.family)
 	var a := g.armor
-	var mats := materials(a)
+	var art := MythicLooks.art(g)
+	var mats := materials(a, art)
 	for part: StringName in PARTS:
 		if PARTS[part].get("deep", false) and not DeepGear.is_deep(g):
 			continue
@@ -253,7 +258,7 @@ static func item_shape(g: GearItem, small: bool = false) -> Node3D:
 			continue
 		var both: bool = PARTS[part].pair and not (small and part == &"shoulder")
 		for side: float in ([1.0, -1.0] if both else [-1.0 if part == &"mark_l" else 1.0]):
-			var mi := _piece(a, part, mats)
+			var mi := _piece(a, part, mats, CARD_FORM, art)
 			if mi == null:
 				break
 			if part in [&"shoulder", &"cap", &"mark_l", &"mark_r"]:

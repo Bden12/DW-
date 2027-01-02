@@ -92,12 +92,13 @@ func _arm(_form: CreatureFormDef) -> void:
 	var w: WeaponDef = who.get("weapon", null)
 	if w == null or not (w.family in fits):
 		w = SliceContent.weapon(fits[0])
+		who["weapon_art"] = ""   # a boss Mythic not made for this finish
 	who["weapon"] = w
-	var held := ModelLibrary.weapon_shape(w)
+	var held := ModelLibrary.weapon_shape(w, who.get("weapon_art", ""))
 	me.model.hold(held)
 	me.set_meta(&"weapon", held)
 	if MoveSets.of(w.family).get("dual", false):
-		me.model.hold_off(ModelLibrary.weapon_shape(w))
+		me.model.hold_off(ModelLibrary.weapon_shape(w, who.get("weapon_art", "")))
 
 
 func _cast_boss(kind: String) -> void:
